@@ -123,7 +123,13 @@ test("une expédition démarre, un tour se joue et le combat survit à une sauve
     assert.ok(saved.run?.active);
 
     await page.reload({ waitUntil: "load" });
-    assert.equal(await page.locator("#combatPanel").isVisible(), true);
+    const combatDebug = await page.evaluate(() => ({
+      combatClass: document.querySelector("#combatPanel").className,
+      mapClass: document.querySelector("#mapPanel").className,
+      enemy: document.querySelector("#enemyName").textContent,
+      storedBattle: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle ?? null
+    }));
+    assert.equal(await page.locator("#combatPanel").isVisible(), true, JSON.stringify(combatDebug));
     assert.ok((await page.locator("#enemyName").innerText()).length > 0);
     await page.locator("#endTurn").click();
     assert.match(await page.locator("#turnLabel").innerText(), /Tour 2/);
@@ -136,7 +142,7 @@ test("une expédition démarre, un tour se joue et le combat survit à une sauve
 test("une sauvegarde hostile est bornée et son contenu textuel ne devient pas du HTML", async () => {
   const { page, pageErrors } = await openGame();
   try {
-    await page.evaluate(() => {
+    await page.addInitScript(() => {
       const hostileName = '<img src=x onerror="window.__xss=true">';
       localStorage.setItem("forbiddenCodexSave", JSON.stringify({
         name: hostileName,
