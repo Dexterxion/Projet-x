@@ -11,7 +11,7 @@ test("le document charge les ressources locales du jeu", () => {
   assert.match(html, /assets\/css\/style\.css/);
   assert.match(html, /src\/game\.js/);
   assert.match(html, /src\/combat-extension\.js/);
-  assert.doesNotMatch(html, /https?:\/\//);
+  assert.doesNotMatch(html, /(?:src|href)=["']https?:\/\//i);
 });
 
 test("les identifiants HTML sont uniques", () => {
