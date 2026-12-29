@@ -75,6 +75,10 @@ La progression est enregistrée dans le stockage local du navigateur. Elle reste
 
 Les prochaines priorités sont suivies dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) et dans les issues GitHub. Les priorités immédiates sont les tests de combat, l'équilibrage, l'accessibilité et la séparation progressive de la logique métier et de l'interface.
 
+## Provenance des ressources
+
+Consulte [docs/ASSET_PROVENANCE.md](docs/ASSET_PROVENANCE.md) pour l'inventaire des ressources et les points de provenance qui restent à confirmer, notamment pour les éléments assistés par IA.
+
 ## Contributions
 
 Les rapports de bugs et propositions d'amélioration sont les bienvenus. Consulte [CONTRIBUTING.md](CONTRIBUTING.md).
