@@ -22,7 +22,8 @@ Indique :
 - Garde les changements ciblés et faciles à relire.
 - Préserve le fonctionnement sans dépendances externes, sauf discussion préalable.
 - Mets à jour la documentation si le comportement ou les commandes changent.
-- Lance `npm test` avant d'envoyer une pull request.
+- Installe les dépendances de développement avec `npm install` et Chromium avec `npx playwright install chromium`.
+- Lance `npm test` avant d'envoyer une pull request ; cette commande exécute les tests de syntaxe, de structure et les scénarios Chromium.
 - Décris honnêtement ce qui a été testé et ce qui ne l'a pas été.
 
 ## Style
