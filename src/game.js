@@ -166,42 +166,96 @@ $("createSpell").onclick=()=>{
  state.custom.push(s);state.known.push(s.id);$("customName").value="";log("Création inscrite : "+name+". Stabilisation : -10 mana.");renderAll();popup("Sort créé",name+" a été inscrit dans le Codex. Son coût d'incantation sera de "+cost+" mana.");
 };
 $("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent="♫ Son : "+(soundOn?"ON":"OFF");if(soundOn)sound(520,.25)};
+const SAVE_VERSION=2;
+function isRecord(value){return !!value&&typeof value==="object"&&!Array.isArray(value)}
+function boundedNumber(value,fallback,min,max){return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback}
+function sanitizeCard(card){
+ if(!isRecord(card)||typeof card.id!=="string"||typeof card.name!=="string"||!["attack","skill","power"].includes(card.type))return null;
+ const clean={id:card.id.slice(0,80),name:card.name.slice(0,80),type:card.type,cost:boundedNumber(card.cost,0,0,20),desc:typeof card.desc==="string"?card.desc.slice(0,240):"",icon:typeof card.icon==="string"?card.icon.slice(0,12):"✦"};
+ for(const key of ["damage","block","heal","weak","self","energy","draw","burn","poison"])if(Number.isFinite(card[key]))clean[key]=boundedNumber(card[key],0,0,999);
+ if(typeof card.uid==="string")clean.uid=card.uid.slice(0,100);
+ return clean;
+}
+function sanitizeEnemy(enemy){
+ if(!isRecord(enemy)||typeof enemy.name!=="string"||typeof enemy.kind!=="string")return null;
+ const hp=boundedNumber(enemy.hp,0,0,100000),maxHp=boundedNumber(enemy.maxHp,hp,1,100000);
+ return {name:enemy.name.slice(0,100),kind:enemy.kind.slice(0,40),hp:Math.min(hp,maxHp),maxHp,atk:boundedNumber(enemy.atk,1,0,10000),xp:boundedNumber(enemy.xp,0,0,100000),gold:boundedNumber(enemy.gold,0,0,100000),...(enemy.transformed===true?{transformed:true}:{})};
+}
+function sanitizeBattle(battle){
+ if(!isRecord(battle)||!Array.isArray(battle.hand)||!Array.isArray(battle.draw)||!Array.isArray(battle.discard))return null;
+ const enemy=sanitizeEnemy(battle.enemy);if(!enemy)return null;
+ const cards=list=>list.slice(0,100).map(sanitizeCard).filter(Boolean);
+ return {enemy,turn:boundedNumber(battle.turn,1,1,100000),over:battle.over===true,won:battle.won===true,block:boundedNumber(battle.block,0,0,100000),energy:boundedNumber(battle.energy,0,0,100),maxEnergy:boundedNumber(battle.maxEnergy,3,1,100),weak:boundedNumber(battle.weak,0,0,100),poison:boundedNumber(battle.poison,0,0,10000),burn:boundedNumber(battle.burn,0,0,10000),hand:cards(battle.hand),draw:cards(battle.draw),discard:cards(battle.discard)};
+}
+function sanitizeSave(parsed){
+ if(!isRecord(parsed))return null;
+ const next={...state};
+ if(typeof parsed.name==="string")next.name=parsed.name.trim().slice(0,32)||"Aspirant occultiste";
+ for(const [key,min,max] of [["level",1,100],["xp",0,100000],["gold",0,100000000],["casts",0,1000000],["pactsDone",0,100000],["turn",0,10000000],["potions",0,999],["wins",0,1000000]])next[key]=boundedNumber(parsed[key],next[key],min,max);
+ next.maxHp=boundedNumber(parsed.maxHp,next.maxHp,1,100000);next.maxMana=boundedNumber(parsed.maxMana,next.maxMana,1,100000);
+ next.hp=boundedNumber(parsed.hp,next.maxHp,0,next.maxHp);next.mana=boundedNumber(parsed.mana,next.maxMana,0,next.maxMana);
+ if(Array.isArray(parsed.known))next.known=[...new Set(parsed.known.filter(x=>typeof x==="string"&&x.length<=100))].slice(0,200);
+ if(Array.isArray(parsed.custom))next.custom=parsed.custom.slice(0,100).filter(s=>isRecord(s)&&typeof s.id==="string"&&s.id.startsWith("custom_")&&typeof s.name==="string"&&s.name.length<=80&&typeof s.school==="string"&&["damage","drain","heal","shield","chaos"].includes(s.effect)).map(s=>({...s,name:s.name.slice(0,80),cost:boundedNumber(s.cost,10,1,10000),damage:boundedNumber(s.damage,0,0,100000),cooldown:boundedNumber(s.cooldown,1,1,100),risk:boundedNumber(s.risk,0,0,100),level:boundedNumber(s.level,1,1,100)}));
+ if(Array.isArray(parsed.logs))next.logs=parsed.logs.filter(x=>typeof x==="string").slice(0,80).map(x=>x.slice(0,500));
+ if(isRecord(parsed.cooldowns))next.cooldowns=Object.fromEntries(Object.entries(parsed.cooldowns).filter(([k,v])=>k.length<=100&&Number.isFinite(v)&&v>0).slice(0,200).map(([k,v])=>[k,Math.min(1000,Math.floor(v))]));
+ if(isRecord(parsed.activePact)&&pacts.some(p=>p.id===parsed.activePact.id)){
+  const pact=pacts.find(p=>p.id===parsed.activePact.id);next.activePact={...pact,uses:boundedNumber(parsed.activePact.uses,pact.uses,1,100)};
+ }else next.activePact=null;
+ if(Array.isArray(parsed.deck))next.deck=parsed.deck.slice(0,100).map(sanitizeCard).filter(Boolean);
+ if(Array.isArray(parsed.relics))next.relics=parsed.relics.filter(r=>isRecord(r)&&relicLibrary.some(x=>x.id===r.id)).map(r=>relicLibrary.find(x=>x.id===r.id));
+ if(Array.isArray(parsed.battle))next.battle=null;else next.battle=sanitizeBattle(parsed.battle);
+ if(isRecord(parsed.run)&&typeof parsed.run.active==="boolean")next.run={active:parsed.run.active,floor:boundedNumber(parsed.run.floor,0,0,10),route:Array.isArray(parsed.run.route)?parsed.run.route.filter(x=>["combat","elite","event","rest","treasure","boss"].includes(x)).slice(0,10):[]};
+ else next.run=null;
+ if(typeof parsed.filter==="string")next.filter=parsed.filter.slice(0,40);
+ next.saveVersion=SAVE_VERSION;
+ return next;
+}
 function save(){
- try{localStorage.setItem("forbiddenCodexSave",JSON.stringify(state));log("Progression sauvegardée dans ce navigateur.");popup("Sauvegarde réussie","Ta progression est enregistrée sur cet appareil.");}
+ try{state.saveVersion=SAVE_VERSION;localStorage.setItem("forbiddenCodexSave",JSON.stringify(state));log("Progression sauvegardée dans ce navigateur.");popup("Sauvegarde réussie","Ta progression est enregistrée sur cet appareil.");}
  catch(err){popup("Sauvegarde indisponible","Le navigateur bloque le stockage local. Tu peux utiliser « Exporter la sauvegarde » dans le Journal pour conserver ta partie.");}
 }
-// Sauvegarde silencieuse après les actions et à la fermeture de la page.
-function autoSave(){try{localStorage.setItem("forbiddenCodexSave",JSON.stringify(state));}catch(err){/* Le jeu reste jouable même si le stockage est bloqué. */}}
+// La sauvegarde automatique ne doit jamais interrompre une partie si le stockage est indisponible.
+function autoSave(){try{state.saveVersion=SAVE_VERSION;localStorage.setItem("forbiddenCodexSave",JSON.stringify(state));}catch(err){/* Stockage privé, quota atteint ou accès refusé : le jeu reste jouable. */}}
 window.addEventListener("beforeunload",autoSave);
 $("saveBtn").onclick=save;
-$("exportBtn").onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="codex-sauvegarde.json";a.click();URL.revokeObjectURL(a.href)};
-$("resetBtn").onclick=()=>{if(confirm("Effacer toute la progression ? Cette action est irréversible.")){localStorage.removeItem("forbiddenCodexSave");location.reload()}};
-function load(){try{let raw=localStorage.getItem("forbiddenCodexSave");if(raw){let parsed=JSON.parse(raw);state={...state,...parsed};}}catch(e){console.warn("Sauvegarde illisible ou stockage bloqué",e)}}
+$("exportBtn").onclick=()=>{
+ try{
+  const blob=new Blob([JSON.stringify({...state,saveVersion:SAVE_VERSION},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="codex-sauvegarde.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch(err){popup("Export impossible","Le navigateur n'a pas pu créer le fichier de sauvegarde.");}
+};
+$("resetBtn").onclick=()=>{if(confirm("Effacer toute la progression ? Cette action est irréversible.")){try{localStorage.removeItem("forbiddenCodexSave")}catch(err){console.warn("Impossible d'effacer le stockage local",err)}location.reload()}};
+function load(){
+ try{
+  const raw=localStorage.getItem("forbiddenCodexSave");if(!raw)return;
+  const parsed=JSON.parse(raw),restored=sanitizeSave(parsed);
+  if(!restored){console.warn("Sauvegarde ignorée : format invalide.");return}
+  state={...state,...restored};
+ }catch(err){console.warn("Sauvegarde illisible ou stockage bloqué",err)}
+}
 try {
  load();
- // Normalise les anciennes sauvegardes pour éviter qu'un ancien format bloque l'ouverture.
- if(!Array.isArray(state.known)) state.known=["eclipse","prison"];
- if(!Array.isArray(state.custom)) state.custom=[];
- if(!Array.isArray(state.logs)) state.logs=["Le Codex s'éveille."];
- if(!state.cooldowns || typeof state.cooldowns!=="object") state.cooldowns={};
- if(!Number.isFinite(state.maxHp)||state.maxHp<=0) state.maxHp=100;
- if(!Number.isFinite(state.maxMana)||state.maxMana<=0) state.maxMana=100;
- if(!Number.isFinite(state.hp)) state.hp=state.maxHp;
- if(!Number.isFinite(state.mana)) state.mana=state.maxMana;
- if(!Number.isFinite(state.potions)) state.potions=2;
- if(!Number.isFinite(state.wins)) state.wins=0;
- if(!Array.isArray(state.deck)) state.deck=[];
- if(!Array.isArray(state.relics)) state.relics=[];
- if(state.run && typeof state.run!=="object") state.run=null;
- if(state.battle && (!Array.isArray(state.battle.hand)||!Array.isArray(state.battle.draw)||!Array.isArray(state.battle.discard))) state.battle=null;
- renderAll();
- previewForge();
+ if(!Array.isArray(state.known))state.known=["eclipse","prison"];
+ if(!Array.isArray(state.custom))state.custom=[];
+ if(!Array.isArray(state.logs))state.logs=["Le Codex s'éveille."];
+ if(!isRecord(state.cooldowns))state.cooldowns={};
+ if(!Number.isFinite(state.maxHp)||state.maxHp<=0)state.maxHp=100;
+ if(!Number.isFinite(state.maxMana)||state.maxMana<=0)state.maxMana=100;
+ if(!Number.isFinite(state.hp))state.hp=state.maxHp;
+ if(!Number.isFinite(state.mana))state.mana=state.maxMana;
+ if(!Number.isFinite(state.potions))state.potions=2;
+ if(!Number.isFinite(state.wins))state.wins=0;
+ if(!Array.isArray(state.deck))state.deck=[];
+ if(!Array.isArray(state.relics))state.relics=[];
+ if(state.run&&!isRecord(state.run))state.run=null;
+ if(state.battle&&!sanitizeBattle(state.battle))state.battle=null;
+ renderAll();previewForge();
 } catch(err) {
  console.error("Erreur au démarrage du Codex",err);
  const message=document.createElement("div");
  message.style.cssText="margin:30px auto;max-width:760px;padding:22px;background:#351725;color:#fff;border:1px solid #d7ad68;border-radius:12px;font:16px Arial,sans-serif";
  message.innerHTML="<h2>Le Codex a rencontré une erreur au démarrage.</h2><p>Essaie de recharger la page. Si le problème persiste, utilise le bouton ci-dessous pour réinitialiser uniquement la sauvegarde locale.</p>";
- const reset=document.createElement("button"); reset.textContent="Réinitialiser la sauvegarde locale";
- reset.onclick=()=>{try{localStorage.removeItem("forbiddenCodexSave")}catch(e){} location.reload()};
- message.appendChild(reset); document.body.prepend(message);
+ const reset=document.createElement("button");reset.textContent="Réinitialiser la sauvegarde locale";
+ reset.onclick=()=>{try{localStorage.removeItem("forbiddenCodexSave")}catch(e){}location.reload()};
+ message.appendChild(reset);document.body.prepend(message);
 }
