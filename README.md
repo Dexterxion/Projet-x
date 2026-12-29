@@ -77,4 +77,4 @@ Les rapports de bugs et propositions d'amélioration sont les bienvenus. Consult
 
 ## Licence
 
-Aucune licence open source n'a encore été choisie pour ce dépôt. En attendant une décision explicite de l'auteur, ne considère pas le code comme librement réutilisable ou redistribuable.
+Le code original de ce projet est distribué sous licence Apache-2.0. Consulte le fichier [LICENSE](LICENSE) pour les conditions complètes. Les ressources tierces éventuelles peuvent être soumises à des licences distinctes ; leurs crédits et conditions devront être indiqués séparément.
