@@ -123,6 +123,7 @@ test("une expédition démarre, un tour se joue et le combat survit à une sauve
     assert.ok(saved.run?.active);
 
     await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
     const combatDebug = await page.evaluate(() => ({
       combatClass: document.querySelector("#combatPanel").className,
       mapClass: document.querySelector("#mapPanel").className,
