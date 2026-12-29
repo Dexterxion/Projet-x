@@ -1,0 +1,16 @@
+{
+  "name": "codex-des-sorts-interdits",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Prototype de RPG roguelike de navigateur autour d'un grimoire vivant.",
+  "scripts": {
+    "check:js": "node --check src/game.js && node --check src/combat-extension.js",
+    "test": "npm run check:js && node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

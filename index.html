@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#100b18">
+<title>Codex des Sorts Interdits — Grimoire vivant</title>
+<link rel="stylesheet" href="assets/css/style.css">
+  <meta name="description" content="Un RPG roguelike de magie interdite, de sorts personnalisés et de combats tactiques.">
+</head>
+<body>
+<header>
+ <div class="header-actions"><button class="small secondary" id="soundBtn">♫ Son : OFF</button><button class="small secondary" id="saveBtn">Sauvegarder</button></div>
+ <h1>☠ CODEX DES SORTS INTERDITS ☠</h1>
+ <p>« Tout pouvoir réclame un prix. Toute page réclame un témoin. »</p>
+ <div class="hero-stage" aria-label="Sprites magiques en trois dimensions">
+  <div class="sprite3d book"><div class="core"></div><i class="orbit"></i><i class="spark"></i><i class="spark"></i></div>
+  <div class="sprite3d"><div class="core"></div><i class="orbit"></i><i class="spark"></i><i class="spark"></i></div>
+  <div class="sprite3d skull"><div class="core"></div><i class="orbit"></i><i class="spark"></i><i class="spark"></i></div>
+ </div>
+</header>
+
+<div class="wrap grid">
+ <aside class="panel">
+  <h2>✧ Porteur du Codex</h2>
+  <label>Nom du mage</label><input id="mageName" value="Aspirant occultiste" maxlength="24">
+  <div class="stats">
+   <div class="stat"><strong id="level">1</strong><span>Niveau</span></div>
+   <div class="stat"><strong id="gold">0</strong><span>Éclats</span></div>
+   <div class="stat"><strong id="known">2</strong><span>Sorts connus</span></div>
+  </div>
+  <div class="resource"><div class="resource-line"><span>✧ Mana</span><b id="manaText">100 / 100</b></div><div class="bar"><div class="fill" id="manaBar"></div></div></div>
+  <div class="resource"><div class="resource-line"><span>♥ Énergie vitale</span><b id="hpText">100 / 100</b></div><div class="bar"><div class="fill hp" id="hpBar"></div></div></div>
+  <div class="resource"><div class="resource-line"><span>✦ Expérience</span><b id="xpText">0 / 100</b></div><div class="bar"><div class="fill xp" id="xpBar"></div></div></div>
+  <div class="resource"><div class="resource-line"><span>Rang d'autorisation</span><b id="rankText">I — Novice</b></div></div>
+  <div class="actions"><button id="restBtn">Se reposer</button><button id="meditateBtn" class="secondary">Méditer</button></div>
+  <p class="muted" style="font-size:12px">Le repos restaure les ressources, mais fait avancer les temps de recharge.</p>
+  <hr style="border-color:var(--line);margin:18px 0">
+  <nav class="nav">
+   <button class="active" data-view="library">📖 Bibliothèque</button>
+   <button data-view="combat">⚔️ Arène de combat</button>
+   <button data-view="progress">🔒 Progression & sceaux</button>
+   <button data-view="forge">⚗ Forge de sorts</button>
+   <button data-view="pacts">🩸 Pactes occultes</button>
+   <button data-view="journal">📜 Journal du mage</button>
+  </nav>
+  <h3>Chroniques récentes</h3><div class="log" id="miniLog"><p>Le Codex s'éveille...</p></div>
+ </aside>
+
+ <main class="panel">
+  <section class="view active" id="library">
+   <h2>📖 Bibliothèque interdite</h2>
+   <p class="muted">Sélectionne un sort pour consulter ses arcanes. Les sorts scellés affichent leurs conditions.</p>
+   <input id="search" placeholder="Rechercher un sort ou une catégorie…">
+   <div class="tabs" id="filters">
+    <button class="small active" data-filter="Tous">Tous</button><button class="small secondary" data-filter="Ombre">Ombre</button><button class="small secondary" data-filter="Temps">Temps</button><button class="small secondary" data-filter="Âme">Âme</button><button class="small secondary" data-filter="Réalité">Réalité</button><button class="small secondary" data-filter="Création">Création</button>
+   </div>
+   <div class="spell-grid" id="spellList"></div>
+   <div class="detail hidden" id="spellDetail"></div>
+  </section>
+
+  <section class="view" id="combat">
+   <h2>⚔️ Arène des arcanes</h2>
+   <p class="muted">Combats au tour par tour : joue tes cartes d'action, gère tes ressources et vaincs les créatures du Codex.</p>
+   <div class="combat-hud">
+    <div class="hud-chip">EXPÉDITION<b id="battleState">Aucune</b></div>
+    <div class="hud-chip">ÉTAGE<b id="battleTurn">0 / 10</b></div>
+    <div class="hud-chip">POTIONS<b id="potions">2</b></div>
+    <div class="hud-chip">VICTOIRES<b id="wins">0</b></div>
+   </div>
+   <div class="turn-strip"><div><strong id="runTitle">La Flèche du Codex</strong><div class="combat-status"><span>⚡ Énergie : <b id="energyText">—</b></span><span>🂠 Pioche : <b id="drawCount">0</b></span><span>Défausse : <b id="discardCount">0</b></span></div></div><button id="startBattle">⚔️ Commencer une expédition</button></div>
+   <div id="mapPanel" class="reward-panel"><h3>Carte de l'expédition</h3><p class="muted">Choisis ton chemin. Chaque salle peut offrir un combat, un événement, un repos ou un trésor.</p><div id="runMap" class="run-map"><span class="muted">Aucune expédition en cours.</span></div></div>
+   <div id="combatPanel" class="hidden">
+    <div class="arena" id="arena"><div class="arena-top">
+     <div class="fighter player" id="playerFighter"><div class="portrait"><div class="character-art mage-art" id="playerSprite"></div></div><div class="fighter-name" id="combatMageName">Aspirant occultiste</div><div class="hpbar"><span id="combatPlayerHp" style="width:100%"></span></div><small id="combatPlayerHpText">100 / 100 PV</small><div class="intent" id="playerBlock">Blocage : 0</div></div>
+     <div class="vs">VS</div>
+     <div class="fighter enemy" id="enemyFighter"><div class="portrait" id="enemySprite"><div class="sprite3d skull"><div class="core"></div><i class="orbit"></i><i class="spark"></i><i class="spark"></i></div></div><div class="fighter-name" id="enemyName">Adversaire</div><div class="hpbar"><span id="combatEnemyHp" style="width:0%"></span></div><small id="combatEnemyHpText">—</small><div class="intent" id="enemyIntent">Intention inconnue</div></div>
+    </div></div>
+    <div class="turn-strip"><strong id="turnLabel">Ton tour</strong><span>⚡ <b id="energyLarge">3 / 3</b></span><span>🛡️ Blocage : <b id="blockValue">0</b></span><button id="endTurn" class="secondary">Fin du tour ↻</button></div>
+    <h3>Ta main</h3><div class="deck" id="combatDeck"></div>
+    <div class="actions"><button id="potion" class="secondary">🧪 Utiliser une potion</button><button id="escape" class="danger">Abandonner l'expédition</button></div>
+   </div>
+   <div id="rewardPanel" class="reward-panel hidden"></div>
+   <h3>Journal de bataille</h3><div class="combat-feed" id="combatFeed"><p>La Flèche attend son prochain porteur…</p></div>
+</section>
+
+  <section class="view" id="progress">
+   <h2>🔒 Progression & sceaux</h2>
+   <p>Le Codex ne livre pas ses secrets gratuitement. Accomplis les conditions pour briser les sceaux.</p>
+   <div id="unlockList"></div>
+   <div class="notice">Les effets de contrecoup sont simulés dans ce jeu : aucun sacrifice réel n'est demandé.</div>
+  </section>
+
+  <section class="view" id="forge">
+   <h2>⚗ Forge de sorts personnalisés</h2>
+   <p class="muted">Compose un sort inédit. Sa puissance augmente son coût, son temps de recharge et son instabilité.</p>
+   <div class="row">
+    <div><label>Nom du sort</label><input id="customName" maxlength="28" placeholder="Ex. Couronne du crépuscule"></div>
+    <div><label>École magique</label><select id="customSchool"><option>Ombre</option><option>Temps</option><option>Âme</option><option>Réalité</option><option>Création</option></select></div>
+   </div>
+   <label>Effet principal</label><select id="customEffect"><option value="damage">Dégâts magiques</option><option value="heal">Soin vital</option><option value="drain">Drain de mana</option><option value="shield">Barrière protectrice</option><option value="chaos">Altération chaotique</option></select>
+   <div class="row">
+    <div><label>Puissance : <b id="powerValue">2</b> / 10</label><input id="customPower" type="range" min="1" max="10" value="2"></div>
+    <div><label>Risque accepté</label><select id="customRisk"><option value="safe">Stable</option><option value="medium">Instable</option><option value="high">Très risqué</option></select></div>
+   </div>
+   <p class="muted" id="forgePreview">Coût estimé : 20 mana · Recharge : 2 tours · Risque : faible</p>
+   <button id="createSpell">Inscrire le sort dans le Codex</button>
+   <div class="detail"><h3>Mes créations</h3><div id="customList" class="spell-grid"></div></div>
+  </section>
+
+  <section class="view" id="pacts">
+   <h2>🩸 Pactes occultes</h2>
+   <p>Les pactes accordent une faveur temporaire en échange d'un prix fictif. Un seul pacte peut être actif à la fois.</p>
+   <div class="spell-grid" id="pactList"></div>
+   <div class="detail hidden" id="activePact"></div>
+  </section>
+
+  <section class="view" id="journal">
+   <h2>📜 Journal du mage</h2>
+   <p class="muted">Historique des incantations, blessures, découvertes et pactes.</p>
+   <div class="log" id="fullLog" style="max-height:500px"></div>
+   <div class="actions"><button class="secondary" id="exportBtn">Exporter la sauvegarde</button><button class="danger" id="resetBtn">Réinitialiser la partie</button></div>
+  </section>
+ </main>
+</div>
+<footer>CODEX ANCIEN · ÉDITION RPG · Progression et sacrifices entièrement fictifs</footer>
+
+<div class="modal" id="modal"><div class="modal-box"><h2 id="modalTitle">Le Codex murmure…</h2><p id="modalText"></p><div class="actions"><button id="modalOk">Sceller le destin</button></div></div></div>
+
+<script src="src/game.js" defer></script>
+
+<script src="src/combat-extension.js" defer></script>
+
+</body>
+</html>

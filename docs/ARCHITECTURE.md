@@ -1,0 +1,44 @@
+# Architecture actuelle et feuille de route
+
+## État actuel
+
+Le prototype est un jeu statique exécuté côté navigateur. Il n'a pas de serveur, de compte utilisateur ni de synchronisation cloud.
+
+- `index.html` contient les vues et les éléments de l'interface.
+- `assets/css/style.css` contient les styles et animations.
+- `src/game.js` contient l'état du jeu, les sorts, la forge, les pactes, la progression, les sauvegardes et le système de combat.
+- `src/combat-extension.js` ajoute des cartes, des sorts, des ennemis et des animations au prototype.
+
+L'extension de combat s'appuie sur des fonctions définies dans `game.js`. L'ordre de chargement des scripts est donc important.
+
+## Limites connues à traiter
+
+- Les tests automatisés couvrent pour l'instant la structure et la syntaxe, pas toutes les règles de combat.
+- Le système de sauvegarde doit être testé avec des données anciennes, corrompues et partielles.
+- Les effets de sorts et les effets de cartes doivent être vérifiés individuellement.
+- L'équilibrage des coûts, dégâts, risques et récompenses n'a pas encore fait l'objet d'une campagne de tests.
+- L'interface doit être auditée au clavier, avec lecteurs d'écran et avec réduction des animations.
+- La logique de combat et les données de contenu sont encore trop couplées à l'interface.
+
+## Feuille de route proposée
+
+### P0 — Fiabilité
+- Ajouter des tests de règles pour les sorts, les cooldowns, les effets de cartes et les victoires/défaites.
+- Tester le jeu dans Chromium, Firefox et un navigateur mobile.
+- Vérifier les sauvegardes et les transitions entre expéditions.
+- Corriger les bugs reproductibles avant d'ajouter du contenu.
+
+### P1 — Maintenabilité
+- Séparer progressivement l'état, les règles, le contenu et le rendu.
+- Centraliser les constantes de gameplay.
+- Ajouter des validations de données pour les sorts et cartes.
+- Documenter les règles de progression et de combat.
+
+### P2 — Expérience de jeu
+- Améliorer les retours visuels et sonores sans gêner les préférences d'accessibilité.
+- Ajouter des outils d'équilibrage et des scénarios de test.
+- Recueillir des retours de joueurs et publier les changements importants.
+
+## Principe
+
+Les fonctionnalités ne doivent être annoncées comme terminées que lorsqu'elles sont implémentées et vérifiées. Les statistiques d'utilisation, les contributions et les retours doivent provenir d'activités réelles.
