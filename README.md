@@ -46,7 +46,9 @@ Projet-x/
 │   ├── game.js
 │   └── combat-extension.js
 ├── docs/ARCHITECTURE.md
-├── tests/smoke.test.mjs
+├── tests/
+│   ├── smoke.test.mjs
+│   └── browser.test.mjs
 ├── .github/workflows/quality.yml
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
@@ -55,13 +57,15 @@ Projet-x/
 
 ## Vérifications locales
 
-Node.js 20 ou plus récent est nécessaire uniquement pour lancer les vérifications :
+Node.js 22 ou plus récent est nécessaire pour les vérifications automatisées. Installe les dépendances de développement et le navigateur Chromium de Playwright :
 
 ```bash
+npm install
+npx playwright install chromium
 npm test
 ```
 
-Les tests vérifient la syntaxe JavaScript, la cohérence de base du document HTML et la présence des ressources attendues. Ils ne remplacent pas encore les tests de gameplay dans un navigateur.
+La suite vérifie la syntaxe JavaScript, la structure HTML, le démarrage du jeu, le lancement d'un sort, la sauvegarde et la restauration de la progression, un tour de combat et la résistance du rendu à une sauvegarde contenant du HTML malveillant. La même suite est exécutée automatiquement dans GitHub Actions.
 
 ## Sauvegarde
 
