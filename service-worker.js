@@ -1,4 +1,4 @@
-const CACHE_NAME = "codex-shell-v6";
+const CACHE_NAME = "codex-shell-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
