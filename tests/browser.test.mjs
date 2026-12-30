@@ -1104,6 +1104,7 @@ test("la victoire contre le Gardien enregistre le jalon et permet de poursuivre"
     await page.locator('[data-view="combat"]').click();
     await page.locator('[data-node="boss"]').click();
     await page.locator('#combatDeck [data-card="guardian_finisher"]').click();
+    await page.locator("#modalOk").click();
     assert.equal(await page.locator("#continueRun").isVisible(), true);
     await page.locator("#continueRun").click();
     const progress = await page.locator("#runMap .expedition-progress").innerText();
