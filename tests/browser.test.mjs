@@ -445,7 +445,7 @@ test("une potion restaure 25 PV et ne peut pas être utilisée deux fois", async
 });
 
 
-async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak = 0, relics = [], run = { active: true, floor: 0, route: [], pending: "combat" }, gold = 0, battleOverride = undefined } = {}) {
+async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak = 0, relics = [], run = { active: true, floor: 0, route: [], pending: "combat" }, gold = 0, level = 1, hp = 100, battleOverride = undefined } = {}) {
   const starterCard = card === undefined ? {
     id: "strike",
     uid: "phase1_card",
@@ -468,11 +468,11 @@ async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak
   };
   const save = {
     name: "Mage audit",
-    level: 1,
+    level,
     xp: 0,
     mana: 100,
     maxMana: 100,
-    hp: 100,
+    hp,
     maxHp: 100,
     gold,
     casts: 0,
@@ -811,21 +811,25 @@ test("un sort chaotique inflige ses dégâts et le pacte de Braise les renforce"
 });
 
 test("la forge limite la puissance disponible au niveau du mage", async () => {
-  const { page, pageErrors } = await openGame();
+  const novice = await openGame();
   try {
-    await page.locator('[data-view="forge"]').click();
-    assert.equal(await page.locator("#customPower").getAttribute("max"), "2");
-    await page.evaluate(() => {
-      const save = JSON.parse(localStorage.getItem("forbiddenCodexSave"));
-      save.level = 4;
-      localStorage.setItem("forbiddenCodexSave", JSON.stringify(save));
-    });
-    await page.reload({ waitUntil: "load" });
-    await page.locator('[data-view="forge"]').click();
-    assert.equal(await page.locator("#customPower").getAttribute("max"), "8");
-    assert.deepEqual(pageErrors, []);
+    await novice.page.locator('[data-view="forge"]').click();
+    assert.equal(await novice.page.locator("#customPower").getAttribute("max"), "2");
+    assert.deepEqual(novice.pageErrors, []);
   } finally {
-    await page.close();
+    await novice.page.close();
+  }
+
+  const advanced = await openGame();
+  try {
+    await installCombatSave(advanced.page, {
+      card: null, level: 4, run: null, battleOverride: null
+    });
+    await advanced.page.locator('[data-view="forge"]').click();
+    assert.equal(await advanced.page.locator("#customPower").getAttribute("max"), "8");
+    assert.deepEqual(advanced.pageErrors, []);
+  } finally {
+    await advanced.page.close();
   }
 });
 
@@ -880,14 +884,8 @@ test("les actions de récupération du refuge ne sont pas utilisables en expédi
   const { page, pageErrors } = await openGame();
   try {
     await installCombatSave(page, {
-      card: null, battleOverride: null, run: { active: true, floor: 0, route: [] }
+      card: null, hp: 50, battleOverride: null, run: { active: true, floor: 0, route: [] }
     });
-    await page.evaluate(() => {
-      const save = JSON.parse(localStorage.getItem("forbiddenCodexSave"));
-      save.hp = 50;
-      localStorage.setItem("forbiddenCodexSave", JSON.stringify(save));
-    });
-    await page.reload({ waitUntil: "load" });
     await page.locator("#restBtn").click();
     assert.equal(await page.locator("#hpText").innerText(), "50 / 100");
     assert.match(await page.locator("#modalText").innerText(), /sanctuaires de la carte/);
