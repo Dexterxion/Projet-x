@@ -297,7 +297,6 @@
   if(!data.secondary&&data.stage===0)data.stage=1;
   if(!data.primary||!SCHOOLS.includes(data.primary))data.primary=null;
  }
- const originalCreateSpell=$("createSpell").onclick;
  $("createSpell").addEventListener("click",()=>{
   const before=state.custom.length;
   setTimeout(()=>{
