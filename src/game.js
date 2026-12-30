@@ -137,25 +137,38 @@ function soundHit(){playAudioCue("hit")}
 function soundUi(){playAudioCue("ui")}
 function cast(id){
  let s=allSpells().find(x=>x.id===id);if(!s||!unlocked(s))return;
+ const battle=state.battle&&!state.battle.over?state.battle:null;
+ if(battle?.spellUsed){popup("Sort déjà lancé","Tu peux lancer un seul sort par tour de combat. Tes cartes restent utilisables normalement.");return}
  if((state.cooldowns[id]||0)>0){popup("Sort en recharge","Attends encore "+state.cooldowns[id]+" tour(s).");return}
- let cost=s.cost, risk=s.risk;
+ let cost=s.cost,risk=s.risk;
  if(state.activePact?.bonus==="cost")cost=Math.ceil(cost*state.activePact.amount);
  if(state.activePact?.bonus==="risk")risk=Math.ceil(risk*state.activePact.amount);
  if(state.mana<cost){popup("Mana insuffisant","Il te faut "+cost+" mana pour lancer ce sort.");return}
- state.mana-=cost;state.casts++;state.turn++;state.cooldowns[id]=s.cooldown;
+ state.mana-=cost;state.casts++;state.turn++;
+ if(battle)battle.spellUsed=true;
  let pact=state.activePact;
  if(pact?.bonus==="damage"&&["damage","drain","chaos"].includes(s.effect)&&(s.damage||0)>0)s={...s,damage:Math.round(s.damage*pact.amount)};
- if((s.damage||0)>0&&state.attributes.arcane>0){
-  const masteryBonus=Math.min(.5,state.attributes.arcane*.02);
-  s={...s,damage:Math.round(s.damage*(1+masteryBonus))};
- }
+ if((s.damage||0)>0&&state.attributes.arcane>0)s={...s,damage:Math.round(s.damage*(1+Math.min(.5,state.attributes.arcane*.02)))};
  if(pact?.bonus==="heal"&&s.effect==="heal")s={...s,healAmount:Math.round((Number.isFinite(s.healAmount)?s.healAmount:35)*pact.amount)};
  if(pact?.bonus==="heal"&&s.effect==="shield")s={...s,shieldAmount:Math.round((Number.isFinite(s.shieldAmount)?s.shieldAmount:15)*pact.amount)};
- if(s.effect==="damage"){let reward=Math.max(2,Math.floor(s.damage/12));log(s.name+" frappe la cible pour "+s.damage+" dégâts magiques et rapporte "+reward+" éclats.");state.gold+=reward}
- if(s.effect==="heal"){let heal=Number.isFinite(s.healAmount)?s.healAmount:35;state.hp=Math.min(state.maxHp,state.hp+heal);log(s.name+" restaure "+heal+" points de vie.");}
- if(s.effect==="drain"){let manaGain=Number.isFinite(s.manaGain)?s.manaGain:18;state.mana=Math.min(state.maxMana,state.mana+manaGain);log(s.name+" absorbe "+manaGain+" mana et frappe pour "+s.damage+" dégâts.");}
- if(s.effect==="shield"){let shield=Number.isFinite(s.shieldAmount)?s.shieldAmount:15;state.hp=Math.min(state.maxHp,state.hp+shield);log(s.name+" restaure "+shield+" points de vitalité grâce à sa protection.");}
- if(s.effect==="chaos"){let selfCost=Number.isFinite(s.selfCost)?s.selfCost:8;let goldGain=Number.isFinite(s.goldGain)?s.goldGain:15;state.hp=Math.max(1,state.hp-selfCost);state.gold+=goldGain;log(s.name+" frappe la cible pour "+(s.damage||0)+" dégâts, accorde +"+goldGain+" éclats et coûte "+selfCost+" vitalité.");}
+ if(battle){
+  if(["damage","drain","chaos"].includes(s.effect)&&(s.damage||0)>0){
+   const relicBonus=state.relics.some(relic=>relic.effect==="damage")?2:0;
+   const spellDamage=Math.max(0,Math.round(s.damage)+relicBonus);
+   battle.enemy.hp=Math.max(0,battle.enemy.hp-spellDamage);
+   battleFeed(s.name+" inflige "+spellDamage+" dégâts magiques.");soundHit();
+  }
+  if(s.effect==="heal"){const heal=Number.isFinite(s.healAmount)?s.healAmount:35;state.hp=Math.min(state.maxHp,state.hp+heal);battleFeed(s.name+" restaure "+heal+" PV.")}
+  if(s.effect==="drain"){const manaGain=Number.isFinite(s.manaGain)?s.manaGain:18;state.mana=Math.min(state.maxMana,state.mana+manaGain);battleFeed(s.name+" absorbe "+manaGain+" mana.")}
+  if(s.effect==="shield"){const shield=Number.isFinite(s.shieldAmount)?s.shieldAmount:15;battle.block+=shield;battleFeed(s.name+" accorde "+shield+" points de blocage.")}
+  if(s.effect==="chaos"){const selfCost=Number.isFinite(s.selfCost)?s.selfCost:8,goldGain=Number.isFinite(s.goldGain)?s.goldGain:15;state.hp=Math.max(1,state.hp-selfCost);state.gold+=goldGain;battleFeed(s.name+" prélève "+selfCost+" PV et apporte "+goldGain+" éclats.")}
+ }else{
+  if(s.effect==="damage"){let reward=Math.max(2,Math.floor(s.damage/12));log(s.name+" frappe la cible pour "+s.damage+" dégâts magiques et rapporte "+reward+" éclats.");state.gold+=reward}
+  if(s.effect==="heal"){let heal=Number.isFinite(s.healAmount)?s.healAmount:35;state.hp=Math.min(state.maxHp,state.hp+heal);log(s.name+" restaure "+heal+" points de vie.");}
+  if(s.effect==="drain"){let manaGain=Number.isFinite(s.manaGain)?s.manaGain:18;state.mana=Math.min(state.maxMana,state.mana+manaGain);log(s.name+" absorbe "+manaGain+" mana et frappe pour "+s.damage+" dégâts.");}
+  if(s.effect==="shield"){let shield=Number.isFinite(s.shieldAmount)?s.shieldAmount:15;state.hp=Math.min(state.maxHp,state.hp+shield);log(s.name+" restaure "+shield+" points de vitalité grâce à sa protection.");}
+  if(s.effect==="chaos"){let selfCost=Number.isFinite(s.selfCost)?s.selfCost:8;let goldGain=Number.isFinite(s.goldGain)?s.goldGain:15;state.hp=Math.max(1,state.hp-selfCost);state.gold+=goldGain;log(s.name+" frappe la cible pour "+(s.damage||0)+" dégâts, accorde +"+goldGain+" éclats et coûte "+selfCost+" vitalité.");}
+ }
  if(pact?.bonus==="refund"){const refund=Math.floor(cost*pact.amount);state.mana=Math.min(state.maxMana,state.mana+refund);if(refund)log("Le Pacte du Miroir restitue "+refund+" mana.");}
  let roll=Math.random()*100;
  if(roll<risk){let loss=Math.max(4,Math.round(s.risk/2));state.hp=Math.max(1,state.hp-loss);state.mana=Math.max(0,state.mana-5);log("CONTRECOUP ! Le sort blesse le mage : -"+loss+" vitalité et -5 mana.");sound(95,.5);popup("Contrecoup arcanique !","L'instabilité s'est retournée contre toi. Tu perds "+loss+" points de vie et 5 mana.");}
@@ -163,9 +176,15 @@ function cast(id){
  if(pact?.afterCastManaCost){const paid=Math.min(state.mana,pact.afterCastManaCost);state.mana=Math.max(0,state.mana-pact.afterCastManaCost);log("La dette du pacte prélève "+paid+" mana après l'incantation.");}
  if(pact?.afterCastHpCost){state.hp=Math.max(1,state.hp-pact.afterCastHpCost);log("Le pacte prélève "+pact.afterCastHpCost+" PV après l'incantation.");}
  if(pact){pact.uses--;if(pact.uses<=0){log("Le pacte "+pact.name+" est arrivé à son terme.");state.activePact=null}}
- tickCooldowns();state.cooldowns[id]=s.cooldown;renderAll();
- $("spellDetail").classList.add("spell-flash");setTimeout(()=>$("spellDetail").classList.remove("spell-flash"),800);
- window.CodexVFX?.spell(s.school,"#spellDetail");
+ if(battle){
+  state.cooldowns[id]=Math.max(1,s.cooldown+1);
+  if(battle.enemy.hp<=0)winBattle();else renderAll();
+  autoSave();window.CodexVFX?.spell(s.school,"#arena");
+ }else{
+  tickCooldowns();state.cooldowns[id]=s.cooldown;renderAll();
+  $("spellDetail").classList.add("spell-flash");setTimeout(()=>$("spellDetail").classList.remove("spell-flash"),800);
+  window.CodexVFX?.spell(s.school,"#spellDetail");
+ }
 }
 function gainXp(amount){
  if(!Number.isFinite(amount)||amount<=0||state.level>=MAX_LEVEL)return;
@@ -353,7 +372,7 @@ function chooseNode(type){
  const deck=(state.deck.length?state.deck:makeStarterDeck()).map((c,i)=>({...c,uid:c.uid||c.id+"_"+i}));
  const energy=state.relics.some(x=>x.effect==="energy")?4:3;
  if(state.relics.some(x=>x.effect==="heal"))state.hp=Math.min(state.maxHp,state.hp+2);
- state.battle={enemy:e,turn:1,over:false,won:false,block:0,energy,maxEnergy:3,draw:shuffle(deck.slice()),discard:[],hand:[],weak:0};
+ state.battle={enemy:e,turn:1,over:false,won:false,block:0,energy,maxEnergy:3,draw:shuffle(deck.slice()),discard:[],hand:[],weak:0,spellUsed:false};
  drawCards(5);$("mapPanel").classList.add("hidden");$("combatPanel").classList.remove("hidden");$("rewardPanel").classList.add("hidden");
  battleFeed("La salle se referme. "+e.name+" apparaît.");
  if(e.boss)battleFeed(e.bossId==="final-drake"?"Le dernier sceau s'ouvre : le Drake prépare son souffle perce-armure.":"Le Gardien annonce un sceau qui consume le mana à chaque troisième tour.");
@@ -389,6 +408,7 @@ function endTurn(){
  if(dmg>0){soundHit();$("playerFighter").classList.remove("hit");void $("playerFighter").offsetWidth;$("playerFighter").classList.add("hit");battleFx("−"+dmg+" PV")}
  b.block=0;b.weak=Math.max(0,b.weak-1);
  if(state.hp<=0){sound(82,.42);b.over=true;b.won=false;state.hp=1;state.mana=Math.min(state.maxMana,state.mana+15);battleFeed("Tu es vaincu. Le Codex te ramène à 1 PV.");state.run.active=false;state.run.failed=true;state.run.pending=null;showRunDefeat("Expédition interrompue");renderCombat();renderStats();return}
+ tickCooldowns();b.spellUsed=false;
  b.turn++;b.energy=b.maxEnergy;drawCards(5);renderCombat();renderStats();
 }
 function winBattle(){
@@ -473,6 +493,28 @@ function showRunDefeat(title="Expédition terminée"){
  p.innerHTML='<h3>☠ '+escapeHtml(title)+'</h3><p>La Flèche t’a repoussé à l’étage '+Math.min(10,(state.run?.floor||0)+1)+'. Gardiens vaincus : <b>'+bosses+' / 2</b>.</p><p>Rassemble tes forces et prépare une nouvelle expédition.</p><button id="newRun">Recommencer la Flèche</button>';
  $("newRun").onclick=restartExpedition;
 }
+function battleSpellCost(spell){
+ let cost=spell.cost;
+ if(state.activePact?.bonus==="cost")cost=Math.ceil(cost*state.activePact.amount);
+ return cost;
+}
+function renderCombatSpells(b){
+ const container=$("combatSpellList"),count=$("combatSpellCount");
+ if(!container)return;
+ if(!b||b.over){container.innerHTML="";if(count)count.textContent="";return}
+ const spells=allSpells().filter(spell=>unlocked(spell));
+ if(count)count.textContent=spells.length+" sort(s) accessibles";
+ if(!spells.length){container.innerHTML='<p class="muted">Aucun sort débloqué pour le moment.</p>';return}
+ container.innerHTML=spells.map(spell=>{
+  const cooldown=state.cooldowns[spell.id]||0,cost=battleSpellCost(spell);
+  const blocked=b.spellUsed||cooldown>0||state.mana<cost;
+  const status=b.spellUsed?"Déjà utilisé ce tour":cooldown>0?"Recharge : "+cooldown+" tour(s)":state.mana<cost?"Mana insuffisant":"Prêt à incanter";
+  const effect=spell.effect==="heal"?"Soin":spell.effect==="shield"?"Protection":spell.effect==="drain"?"Drain":spell.effect==="chaos"?"Altération":"Dégâts";
+  return '<article class="combat-spell-card"><div class="combat-spell-meta"><span>'+escapeHtml(spell.school)+'</span><span>Rang '+escapeHtml(spell.rank)+'</span></div><h4>'+escapeHtml(spell.name)+'</h4><p>'+escapeHtml(spell.description)+'</p><div class="combat-spell-details"><span>'+cost+' mana</span><span>'+spell.cooldown+' tour(s) de recharge</span><span>'+effect+'</span></div><small class="combat-spell-status">'+status+'</small><button type="button" data-combat-spell="'+escapeHtml(spell.id)+'" '+(blocked?"disabled":"")+'>✧ Incanter</button></article>';
+ }).join("");
+ container.querySelectorAll("[data-combat-spell]").forEach(button=>button.onclick=()=>cast(button.dataset.combatSpell));
+}
+
 function renderCombat(){
  let b=state.battle,r=state.run;
  $("battleState").textContent=!r?"Aucune":r.active?"En expédition":r.completed?"Conquise":r.failed?"Échouée":"Terminée";
@@ -482,7 +524,7 @@ function renderCombat(){
  $("mapPanel").classList.toggle("hidden",!!(b&&!b.over)||!$("rewardPanel").classList.contains("hidden"));
  $("combatPanel").classList.toggle("hidden",!(b&&!b.over));
  if(r)renderMap();
- if(!b||b.over){$("combatDeck").innerHTML="";return}
+ if(!b||b.over){$("combatDeck").innerHTML="";renderCombatSpells(null);return}
  $("combatMageName").textContent=state.name;$("playerSprite").innerHTML=mageSprite();
  $("combatPlayerHp").style.width=Math.max(0,100*state.hp/state.maxHp)+"%";
  $("combatPlayerHpText").textContent=Math.floor(state.hp)+" / "+state.maxHp+" PV";
@@ -492,10 +534,10 @@ function renderCombat(){
  $("enemyName").textContent=b.enemy.name;$("enemySprite").innerHTML=enemySprite(b.enemy.kind);
  $("combatEnemyHp").style.width=Math.max(0,100*b.enemy.hp/b.enemy.maxHp)+"%";
  $("combatEnemyHpText").textContent=Math.max(0,b.enemy.hp)+" / "+b.enemy.maxHp+" PV";
- $("enemyIntent").textContent=currentIntent();$("turnLabel").textContent="Tour "+b.turn+" — joue tes cartes";
+ $("enemyIntent").textContent=currentIntent();$("turnLabel").textContent="Tour "+b.turn+" — joue tes cartes et tes sorts";
  $("potion").disabled=state.potions<=0;
  $("combatDeck").innerHTML=b.hand.map(c=>'<button class="deck-card '+escapeHtml(c.type)+'" data-card="'+escapeHtml(c.uid||"")+'" '+(c.cost>b.energy?'disabled':'')+'><div><span class="cost">'+c.cost+'</span><div class="card-art">'+escapeHtml(c.icon)+'</div><span class="card-type">'+(c.type==='attack'?'Attaque':c.type==='skill'?'Compétence':'Pouvoir')+'</span><strong>'+escapeHtml(c.name)+'</strong></div><small>'+escapeHtml(c.desc)+'</small></button>').join('')||'<p class="muted">Main vide. Termine ton tour pour piocher.</p>';
- document.querySelectorAll('[data-card]').forEach(el=>el.onclick=()=>playCard(el.dataset.card));
+ document.querySelectorAll('[data-card]').forEach(el=>el.onclick=()=>playCard(el.dataset.card));renderCombatSpells(b);
 }
 $("startBattle").onclick=startBattle;$("endTurn").onclick=endTurn;$("potion").onclick=()=>{if(!state.battle||state.battle.over||state.potions<=0)return;state.potions--;state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Potion : +25 PV.");playAudioCue("potion");renderCombat();renderStats()};$("escape").onclick=()=>{if(!state.run?.active)return;if(confirm("Abandonner cette expédition ?")){state.run.active=false;state.run.failed=true;state.run.pending=null;state.battle=null;showRunDefeat("Expédition abandonnée");renderCombat()}};
 
@@ -604,7 +646,7 @@ function sanitizeBattle(battle){
  if(!isRecord(battle)||!Array.isArray(battle.hand)||!Array.isArray(battle.draw)||!Array.isArray(battle.discard))return null;
  const enemy=sanitizeEnemy(battle.enemy);if(!enemy)return null;
  const cards=list=>list.slice(0,100).map(sanitizeCard).filter(Boolean);
- return {enemy,turn:boundedNumber(battle.turn,1,1,100000),over:battle.over===true,won:battle.won===true,block:boundedNumber(battle.block,0,0,100000),energy:boundedNumber(battle.energy,0,0,100),maxEnergy:boundedNumber(battle.maxEnergy,3,1,100),weak:boundedNumber(battle.weak,0,0,100),poison:boundedNumber(battle.poison,0,0,10000),burn:boundedNumber(battle.burn,0,0,10000),hand:cards(battle.hand),draw:cards(battle.draw),discard:cards(battle.discard)};
+ return {enemy,turn:boundedNumber(battle.turn,1,1,100000),over:battle.over===true,won:battle.won===true,block:boundedNumber(battle.block,0,0,100000),energy:boundedNumber(battle.energy,0,0,100),maxEnergy:boundedNumber(battle.maxEnergy,3,1,100),weak:boundedNumber(battle.weak,0,0,100),spellUsed:battle.spellUsed===true,poison:boundedNumber(battle.poison,0,0,10000),burn:boundedNumber(battle.burn,0,0,10000),hand:cards(battle.hand),draw:cards(battle.draw),discard:cards(battle.discard)};
 }
 function sanitizeSave(parsed,defaults=state){
  if(!isRecord(parsed))return null;
