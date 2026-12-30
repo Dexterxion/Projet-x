@@ -1795,3 +1795,107 @@ test("l'épilogue de l'Axiomance révèle l'identité du Sans-Trace au fil de de
   }
 });
 
+test("la Dissonance ne s'éveille qu'avec les choix et les cinq épreuves de domination", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 6,
+      wins: 10,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 5,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "erase", time: "rewrite", sharing: "hoard", balance: null },
+        echoes: ["Âme", "Réalité", "Création"],
+        storyFlags: ["trial-ombre-fractured", "trial-temps-bound", "trial-ame-absorbed", "trial-realite-shattered", "trial-creation-hoarded"],
+        eventHistory: ["trial-ombre", "trial-temps", "trial-ame", "trial-realite", "trial-creation"],
+        eventChoices: { "trial-ombre": "silence", "trial-temps": "keep", "trial-ame": "take", "trial-realite": "shatter", "trial-creation": "hoard" },
+        awakened: false,
+        dissonanceAwakened: false
+      }
+    }, "campaign-dissonance");
+    await page.locator('[data-view="campaign"]').click();
+    await page.locator('[data-choice-key="balance"][data-choice="claim"]').click();
+    await page.locator('[data-awaken-dissonance="true"]').waitFor();
+    await page.locator('[data-awaken-dissonance="true"]').click();
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.campaign.dissonanceAwakened, true);
+    assert.equal(save.campaign.awakened, false);
+    for (const id of ["dissonance-fracture", "dissonance-decree", "dissonance-crown"]) assert.ok(save.known.includes(id));
+    await page.locator("#modalOk").click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-filter="Dissonance"]').click();
+    await page.locator('#spellList [data-spell="dissonance-fracture"]').waitFor();
+    assert.equal(await page.locator('#spellList [data-spell="dissonance-fracture"]').evaluate(el => el.classList.contains("locked")), false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("un choix de domination conserve une épreuve inversée dans la chronique", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      run: { active: true, floor: 0, route: [], bossesDefeated: 0, completed: false, failed: false, pending: null, rewardClaimed: false, relicRewardClaimed: false },
+      battle: null,
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
+    }, "campaign-trial-ombre-dark");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="trial-ombre"]').waitFor();
+    await page.locator('[data-campaign-event-choice="silence"]').click();
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("trial-ombre-fractured"));
+    assert.equal(save.campaign.eventChoices["trial-ombre"], "silence");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'épilogue de la Dissonance suit une voie narrative distincte", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 10,
+      wins: 20,
+      run: { active: true, floor: 7, route: Array(7).fill("combat"), bossesDefeated: 1, completed: false, failed: false, pending: null, rewardClaimed: false, relicRewardClaimed: false },
+      battle: null,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 6,
+        awakened: false,
+        dissonanceAwakened: true,
+        eventHistory: [],
+        eventChoices: {},
+        storyFlags: []
+      }
+    }, "campaign-dissonance-epilogue");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="event"]').waitFor();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="dissonance-name"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Nyx/);
+    await page.locator('[data-campaign-event-choice="inscribe"]').click();
+    let save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("dissonance-name-inscribed"));
+    await page.locator("#continueCampaignEvent").click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.run.floor, 8);
+    await page.locator('[data-node="event"]').waitFor();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="dissonance-heart"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Aveline/);
+    await page.locator('[data-campaign-event-choice="bind"]').click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("dissonance-codex-bound"));
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
