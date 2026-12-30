@@ -249,6 +249,7 @@ test("une sauvegarde JSON valide peut remplacer la partie après confirmation", 
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(backup))
     });
+    await page.waitForFunction(() => document.querySelector("#mageName")?.value === "Mage importé");
 
     assert.equal(await page.locator("#mageName").inputValue(), "Mage importé");
     assert.equal(await page.locator("#level").innerText(), "4");
