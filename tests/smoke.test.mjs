@@ -20,7 +20,7 @@ test("le document charge les ressources locales du jeu", () => {
   assert.match(html, /src\/game\.js/);
   assert.match(html, /src\/combat-extension\.js/);
   assert.match(html, /src\/campaign\.js/);
-  assert.match(serviceWorker, /codex-shell-v5/);
+  assert.match(serviceWorker, /codex-shell-v6/);
   assert.match(serviceWorker, /src\/campaign\.js/);
   assert.match(serviceWorker, /src\/vfx-engine\.js/);
   assert.match(serviceWorker, /src\/audio-engine\.js/);
@@ -149,4 +149,8 @@ test("les rencontres de campagne sont persistantes et les cinq épreuves conditi
   assert.match(campaign, /function pickCampaignEvent/);
   assert.match(game, /eventHistory:/);
   assert.match(game, /storyFlags:/);
+  assert.match(campaign, /axiomance-name/);
+  assert.match(campaign, /axiomance-heart/);
+  assert.match(campaign, /data\.awakened&&epilogueId/);
+  assert.match(game, /r\.floor===7&&state\.campaign\?\.awakened/);
 });
