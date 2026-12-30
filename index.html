@@ -158,7 +158,7 @@
    <p class="muted">Espace réservé au propriétaire du projet. La vérification d'identité est faite auprès de GitHub à chaque session.</p>
    <div id="adminLoginPanel" class="admin-panel">
     <h3>Vérifier le compte propriétaire</h3>
-    <p>Connecte-toi avec un jeton personnel GitHub <b>à granularité fine</b>, sans accès aux dépôts et sans permission. Le jeton sert uniquement à vérifier ton identité, puis il est immédiatement effacé du champ. Il n'est jamais enregistré dans la sauvegarde.</p>
+    <p>Connecte-toi avec un jeton personnel GitHub <b>à granularité fine</b>, sans autorisation supplémentaire sur tes dépôts ou ton compte. GitHub conserve toutefois l'accès en lecture seule aux dépôts publics prévu pour ce type de jeton. Le jeton sert uniquement à vérifier ton identité, puis il est immédiatement effacé du champ. Il n'est jamais enregistré dans la sauvegarde.</p>
     <label for="adminToken">Jeton GitHub du propriétaire</label>
     <input id="adminToken" type="password" name="owner-github-token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" inputmode="text">
     <div class="actions">
