@@ -318,3 +318,112 @@ test("le filtre de bibliothèque reste sélectionné après rechargement", async
     await page.close();
   }
 });
+
+test("une carte de garde réduit correctement les dégâts ennemis", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.evaluate(() => {
+      const card = {
+        id: "defend",
+        uid: "defend_test",
+        name: "Garde gravée",
+        type: "skill",
+        cost: 1,
+        desc: "Gagne 5 blocage.",
+        icon: "🛡️",
+        block: 5
+      };
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify({
+        name: "Mage tactique",
+        level: 1,
+        xp: 0,
+        mana: 100,
+        maxMana: 100,
+        hp: 100,
+        maxHp: 100,
+        gold: 0,
+        known: ["eclipse", "prison"],
+        custom: [],
+        cooldowns: {},
+        logs: [],
+        deck: [card],
+        relics: [],
+        potions: 0,
+        wins: 0,
+        run: { active: true, floor: 0, route: [] },
+        battle: {
+          enemy: { name: "Cible d'entraînement", kind: "wolf", hp: 48, maxHp: 48, atk: 10, xp: 0, gold: 0 },
+          turn: 1,
+          over: false,
+          won: false,
+          block: 0,
+          energy: 3,
+          maxEnergy: 3,
+          weak: 0,
+          hand: [card],
+          draw: [],
+          discard: []
+        }
+      }));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="defend_test"]').click();
+    assert.equal(await page.locator("#blockValue").innerText(), "5");
+    await page.locator("#endTurn").click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "95 / 100 PV");
+    assert.match(await page.locator("#turnLabel").innerText(), /Tour 2/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une potion restaure 25 PV et ne peut pas être utilisée deux fois", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.evaluate(() => {
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify({
+        name: "Mage blessé",
+        level: 1,
+        xp: 0,
+        mana: 100,
+        maxMana: 100,
+        hp: 40,
+        maxHp: 100,
+        gold: 0,
+        known: ["eclipse", "prison"],
+        custom: [],
+        cooldowns: {},
+        logs: [],
+        deck: [],
+        relics: [],
+        potions: 1,
+        wins: 0,
+        run: { active: true, floor: 0, route: [] },
+        battle: {
+          enemy: { name: "Cible d'entraînement", kind: "wolf", hp: 48, maxHp: 48, atk: 1, xp: 0, gold: 0 },
+          turn: 1,
+          over: false,
+          won: false,
+          block: 0,
+          energy: 3,
+          maxEnergy: 3,
+          weak: 0,
+          hand: [],
+          draw: [],
+          discard: []
+        }
+      }));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator("#potion").click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "65 / 100 PV");
+    assert.equal(await page.locator("#potions").innerText(), "0");
+    assert.equal(await page.locator("#potion").isDisabled(), true);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
