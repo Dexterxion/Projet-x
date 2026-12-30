@@ -175,6 +175,7 @@ function gainXp(amount){
  }
  if(state.level>=MAX_LEVEL)state.xp=0;
  if(gained.length){
+  renderStats();renderLevelProgression();renderUnlocks();renderForge();
   popup("Éveil du mage","Niveau(x) "+gained.join(", ")+" atteint(s). Tu gagnes "+gained.length+" point(s) d'ascension. Affecte-les dans Progression & sceaux.");
  }
 }
@@ -379,8 +380,10 @@ function winBattle(){
  let b=state.battle;if(!b||b.over)return;
  b.enemy.hp=0;b.over=true;b.won=true;state.wins++;
  let gold=b.enemy.gold*(state.relics.some(x=>x.effect==="gold")?1.5:1);
- state.gold+=Math.round(gold);gainXp(b.enemy.xp);
- battleFeed("Victoire ! +"+b.enemy.xp+" XP, +"+Math.round(gold)+" éclats.");
+ state.gold+=Math.round(gold);
+ const xpReward=state.level>=MAX_LEVEL?0:b.enemy.xp;
+ gainXp(xpReward);
+ battleFeed("Victoire ! +"+xpReward+" XP, +"+Math.round(gold)+" éclats.");
  if(b.enemy.boss===true&&state.run)state.run.bossesDefeated=Math.min(2,(state.run.bossesDefeated||0)+1);
  if(state.run.floor>=9){state.run.active=false;state.run.completed=true;state.run.failed=false;state.run.pending=null;showRunComplete()}
  else showCardReward();
