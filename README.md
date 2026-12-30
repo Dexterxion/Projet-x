@@ -14,15 +14,17 @@ Le dépôt contient un prototype solo en évolution. Les fonctionnalités décri
 
 - Bibliothèque de sorts, rangs, coûts en mana, risques et temps de recharge.
 - Déblocage de sorts par progression et conditions.
+- Campagne roguelike persistante « Les Routes de la Première Aube » avec choix narratifs et résonances.
 - Forge de sorts personnalisés.
 - Pactes occultes avec bonus et contreparties fictives.
 - Progression du personnage : niveau, expérience, vitalité, mana et éclats.
 - Expédition roguelike avec rencontres, repos, trésors et événements.
+- Choix d’une signature magique initiale, éveil d’une seconde école et voie secrète Axiomance.
 - Combat tactique par cartes : attaque, défense, énergie, effets et récompenses.
 - Reliques, potions, export et import de sauvegarde JSON locale.
 - Interface responsive, animations CSS et illustrations SVG intégrées.
 
-## Lancer le jeu
+## Campagne et signatures magiques\n\nLa campagne persistante **Les Routes de la Première Aube** se déroule dans le monde de Néréa après la Fracture. Le joueur, appelé le Sans-Trace, choisit une première signature parmi Ombre, Temps, Âme, Réalité et Création. Après le niveau 2 et trois victoires, une seconde signature peut être éveillée. Les choix narratifs, les expériences de combat, d’exploration, de création et de pacte nourrissent les cinq résonances. Une voie secrète, **Axiomance — la Signature de l’Unisson**, peut être révélée en remplissant toutes ses conditions. Le lore complet et les conditions sont détaillés dans [`docs/CAMPAIGN_LORE.md`](docs/CAMPAIGN_LORE.md).\n\n## Lancer le jeu
 
 Aucune compilation n'est nécessaire.
 
