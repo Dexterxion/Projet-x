@@ -9,6 +9,7 @@ const routes = new Map([
   ["/", "index.html"],
   ["/index.html", "index.html"],
   ["/assets/css/style.css", "assets/css/style.css"],
+  ["/src/vfx-engine.js", "src/vfx-engine.js"],
   ["/src/audio-engine.js", "src/audio-engine.js"],
   ["/src/game.js", "src/game.js"],
   ["/src/combat-extension.js", "src/combat-extension.js"],
@@ -1496,6 +1497,33 @@ test("les effets audio et la musique roguelite sont indépendants et activables"
     assert.deepEqual(audioState, { sfx: "true", music: "true", engine: "function" });
     await page.locator("#musicBtn").click();
     assert.equal(await page.locator("#musicBtn").getAttribute("aria-pressed"), "false");
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("les effets de combat VFX se déclenchent, restent plafonnés et respectent le mode réduit", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const firstBurst = await page.evaluate(() => {
+      const started = window.CodexVFX?.burst("critical", { target: "#enemyFighter" });
+      return { started, stats: window.CodexVFX?.getStats(), canvas: !!document.querySelector("#codexVfxCanvas") };
+    });
+    assert.equal(firstBurst.started, true);
+    assert.equal(firstBurst.canvas, true);
+    assert.ok(firstBurst.stats.particleCount > 0);
+    assert.ok(firstBurst.stats.particleCount <= firstBurst.stats.maxParticles);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reduced = await page.evaluate(() => {
+      window.CodexVFX.clear();
+      window.CodexVFX.burst("boss", { target: "#enemyFighter" });
+      return window.CodexVFX.getStats();
+    });
+    assert.equal(reduced.reducedMotion, true);
+    assert.ok(reduced.particleCount <= 20);
+    assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
   }
