@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## En préparation — phase 3 : progression des expéditions et boss
+
+- La carte affiche le nom des dix étapes, le parcours déjà choisi et le bilan des gardiens vaincus ; le cinquième étage propose un boss intermédiaire optionnel et le dixième impose le boss final.
+- Le Gardien du sceau possède une attaque de canalisation qui draine le mana ; le Drake du dernier sceau utilise un souffle qui perce la moitié du blocage.
+- Les deux boss passent en phase II à mi-vie et renforcent leurs attaques ; les intentions affichées annoncent le comportement et les dégâts réels.
+- La victoire, la défaite et l’abandon disposent de bilans distincts et d’une action de redémarrage ; le bilan de boss et l’état de phase sont conservés dans les sauvegardes.
+- Les créatures disposent d’icônes dédiées dans l’arène, et les tests couvrent les paliers, les mécaniques de boss et la restauration de partie.
+
 ## En préparation — phase 2 : équilibrage
 
 - Les sorts de soin et de protection restaurent désormais des montants différenciés selon leur rang et leur coût ; les sorts chaotiques infligent leurs dégâts annoncés et les pactes offensifs renforcent aussi les effets de drain et de chaos.
