@@ -14,7 +14,7 @@
   resonance:{Ombre:0,Temps:0,"Âme":0,"Réalité":0,"Création":0},
   progress:{combat:0,exploration:0,lore:0,craft:0,pact:0},
   choices:{memory:null,time:null,sharing:null,balance:null},
-  echoes:[],awakened:false
+  echoes:[],awakened:false,eventHistory:[],eventChoices:{},storyFlags:[],activeEvent:null
  });
  if(!state.campaign)state.campaign=NEW_CAMPAIGN();
  let data=state.campaign;
@@ -22,6 +22,10 @@
  data.progress=data.progress||NEW_CAMPAIGN().progress;
  data.choices=data.choices||NEW_CAMPAIGN().choices;
  data.echoes=Array.isArray(data.echoes)?data.echoes:[];
+ data.eventHistory=Array.isArray(data.eventHistory)?data.eventHistory:[];
+ data.eventChoices=data.eventChoices&&typeof data.eventChoices==="object"?data.eventChoices:{};
+ data.storyFlags=Array.isArray(data.storyFlags)?data.storyFlags:[];
+ data.activeEvent=typeof data.activeEvent==="string"?data.activeEvent:null;
  data.stage=Number.isFinite(data.stage)?data.stage:0;
  data.awakened=data.awakened===true;
 
@@ -137,6 +141,80 @@
    options:[
     {id:"share",title:"Partager le savoir",desc:"Tu transmets le procédé aux artisans et leur laisses le droit de le transformer. La création cesse d’être un privilège.",reward:"Création",positive:true},
     {id:"hoard",title:"Garder le secret",desc:"Tu réserves la formule au Codex. Ton pouvoir grandit, mais les artisans restent dépendants de toi.",reward:"Réalité",positive:false}
+   ]
+  }
+ ];
+ const campaignEvents=[
+  {
+   id:"trial-ombre",kind:"trial",floor:0,place:"Le Relais des noms effacés",character:"Maelis, dernière Veilleuse du Voile",school:"Ombre",glyph:"☾",
+   title:"La cloche qui se souvient",
+   passage:"Sous les pierres du relais, une femme enveloppée d'un manteau gris entretient une cloche fendue. Elle se présente comme Maelis, dernière Veilleuse du Voile. « Les registres ont oublié les voyageurs, mais cette cloche se souvient de leurs voix. Si je la fais sonner, les noms reviendront. Si je la brise, les morts pourront enfin se taire. » Le Codex te laisse choisir ce que l'Ombre doit préserver.",
+   choices:[
+    {id:"preserve",title:"Faire résonner la cloche",description:"Tu aides Maelis à prononcer les noms un à un. Les voix reviennent, fragiles mais libres. Maelis inscrit ton geste dans son registre.",effects:{resonance:{Ombre:20},progress:{lore:15,exploration:5},flag:"trial-ombre"}},
+    {id:"silence",title:"Briser la cloche",description:"Le silence retombe sur le relais. Maelis ne te maudit pas ; elle ferme simplement son registre. Tu récupères les éclats que les voix retenaient.",effects:{gold:22,resonance:{Réalité:8},progress:{combat:8}}}
+   ]
+  },
+  {
+   id:"trial-temps",kind:"trial",floor:1,place:"Le Jardin des secondes",character:"Ilyan, dernier Horloger",school:"Temps",glyph:"◷",
+   title:"La seconde rendue",
+   passage:"Ilyan t'attend au milieu d'un jardin figé. Dans ses mains, une montre contient la dernière seconde vécue par sa sœur avant sa disparition. « Je pourrais la garder et l'entendre encore. Mais tant que je la retiens, personne ne peut sortir de cette boucle. » Le Temps réclame ici une décision, pas une formule.",
+   choices:[
+    {id:"release",title:"Rendre la seconde au monde",description:"Tu ouvres la montre. La seconde s'envole, le jardin recommence à respirer et Ilyan accepte enfin de reprendre sa route.",effects:{mana:12,resonance:{Temps:20},progress:{exploration:15,lore:12},flag:"trial-temps"}},
+    {id:"keep",title:"Conserver la seconde",description:"Tu refermes la montre et gardes son énergie pour toi. Le jardin demeure immobile, mais le Codex gagne une réserve temporelle.",effects:{mana:28,gold:12,resonance:{Ombre:8},progress:{combat:8}}}
+   ]
+  },
+  {
+   id:"trial-ame",kind:"trial",floor:2,place:"Le Sanctuaire des voix",character:"Ena, la gardienne des souvenirs",school:"Âme",glyph:"✧",
+   title:"Le nom au bord du silence",
+   passage:"Ena est assise devant un sanctuaire où des silhouettes translucides attendent qu'on les appelle. Elle reconnaît le Sans-Trace. « Une voix m'a confié le nom de ma mère. Je peux le prononcer, mais j'ai peur de découvrir que je ne ressens plus rien. » Le Codex t'avertit : l'Âme ne peut être forcée à guérir.",
+   choices:[
+    {id:"listen",title:"Écouter sans imposer de réponse",description:"Tu restes auprès d'Ena jusqu'à ce qu'elle prononce le nom d'elle-même. Sa mère ne revient pas, mais le souvenir cesse d'être une prison.",effects:{hp:14,resonance:{"Âme":20},progress:{lore:15,exploration:5},flag:"trial-ame"}},
+    {id:"take",title:"Absorber la douleur",description:"Tu retires le poids de son chagrin et l'absorbes dans le Codex. Ena sourit, mais son souvenir devient lointain.",effects:{mana:24,gold:10,resonance:{Réalité:8},progress:{combat:8}}}
+   ]
+  },
+  {
+   id:"trial-realite",kind:"trial",floor:5,place:"Le Tribunal des reflets",character:"Ysra, géomètre des possibles",school:"Réalité",glyph:"◇",
+   title:"La vérité contradictoire",
+   passage:"Ysra a construit une salle où deux vérités incompatibles existent côte à côte. Dans l'un des miroirs, le Sans-Trace apparaît avec un visage ; dans l'autre, il n'a jamais existé. « Les anciens Géomètres auraient détruit l'un des miroirs. Mais si les deux sont vrais, qui sommes-nous pour décider lequel mérite de vivre ? »",
+   choices:[
+    {id:"accept",title:"Accepter les deux reflets",description:"Tu laisses les miroirs coexister. Leur contradiction devient une porte au lieu d'une fracture.",effects:{resonance:{Réalité:20},progress:{lore:18,exploration:8},gold:8,flag:"trial-realite"}},
+    {id:"shatter",title:"Briser le miroir impossible",description:"Tu imposes une seule version du monde. La salle se stabilise, mais le reflet qui disparaît emporte une vérité avec lui.",effects:{gold:26,hp:-8,resonance:{Ombre:8},progress:{combat:10}}}
+   ]
+  },
+  {
+   id:"trial-creation",kind:"trial",floor:6,place:"Les Forges d'Ilmar",character:"Maître Orel, artisan de la Première Forme",school:"Création",glyph:"✿",
+   title:"La formule partagée",
+   passage:"Orel a achevé le premier pont vivant depuis la Fracture. Il te tend une plaque runique encore chaude. « Cette formule pourrait rebâtir Ilmar. Si tu la gardes, elle pourrait aussi bâtir une forteresse que personne ne pourra t'enlever. » La Création demande ce que l'on choisit de faire exister.",
+   choices:[
+    {id:"share",title:"Partager la formule",description:"Tu confies la plaque aux artisans. Ils pourront la modifier et l'enseigner. Le pont s'achève sous les mains de toute la cité.",effects:{gold:10,resonance:{Création:20},progress:{craft:15,lore:12},flag:"trial-creation"}},
+    {id:"hoard",title:"Garder la formule",description:"Tu graves la formule dans une page privée du Codex. Tu gagnes des matériaux, mais le pont reste incomplet.",effects:{gold:30,resonance:{Réalité:8},progress:{craft:5}}}
+   ]
+  },
+  {
+   id:"ena-lantern",kind:"side",minFloor:3,maxFloor:8,place:"Le chemin des lanternes",character:"Ena",school:"Âme",glyph:"✧",
+   title:"Une lumière pour le retour",
+   passage:"Ena a quitté Veyra et porte désormais une lanterne faite de souvenirs retrouvés. Elle en allume une seconde pour les voyageurs qui n'ont jamais retrouvé leur chemin. « Je ne peux pas réparer toutes les routes. Mais je peux empêcher quelqu'un de marcher seul dans le noir. »",
+   choices:[
+    {id:"help",title:"L'aider à allumer les lanternes",description:"Tu consacres une partie de ton énergie à la route. Ena promet de guider les voyageurs qui suivront tes traces.",effects:{hp:10,resonance:{"Âme":10},progress:{lore:12,exploration:10},flag:"ena-lanterns"}},
+    {id:"pass",title:"Poursuivre sans t'arrêter",description:"Tu reprends la route avec les éclats qu'Ena te donne pour financer la suite de ton voyage.",effects:{gold:24,progress:{combat:10}}}
+   ]
+  },
+  {
+   id:"ilyan-watch",kind:"side",minFloor:3,maxFloor:8,place:"L'Observatoire sans toit",character:"Ilyan",school:"Temps",glyph:"◷",
+   title:"Le temps de choisir",
+   passage:"Ilyan a réparé sa montre, mais il n'y inscrit plus le passé. Il y note les promesses que les vivants peuvent encore tenir. Il t'en propose une : revenir aider les Horlogers quand la Fracture sera refermée.",
+   choices:[
+    {id:"promise",title:"Promettre de revenir",description:"Tu lies ton nom à une route future. Ilyan te confie quelques secondes préservées pour tes prochaines épreuves.",effects:{mana:18,resonance:{Temps:10},progress:{exploration:12,lore:8},flag:"ilyan-promise"}},
+    {id:"decline",title:"Refuser toute promesse",description:"Tu refuses de faire du futur une nouvelle chaîne. Ilyan respecte ton choix et te donne des éclats pour la route.",effects:{gold:20,resonance:{Ombre:5}}}
+   ]
+  },
+  {
+   id:"nyx-archive",kind:"side",minFloor:3,maxFloor:8,place:"Les archives sous la route",character:"Nyx, archiviste des absences",school:"Ombre",glyph:"☾",
+   title:"Le nom derrière le nom",
+   passage:"Nyx a suivi les traces du Sans-Trace depuis le relais. Elle affirme que ton absence des registres n'est pas une erreur : quelqu'un a retiré ton nom avant même la Fracture. Elle ne connaît pas la raison, mais possède une page arrachée au Codex.",
+   choices:[
+    {id:"read",title:"Lire la page",description:"Tu acceptes de voir une partie de ce qui t'a été caché. Le Codex reconnaît l'écriture et ouvre une ligne supplémentaire dans ses chroniques.",effects:{resonance:{Ombre:10,Réalité:5},progress:{lore:20},flag:"nyx-page"}},
+    {id:"burn",title:"Brûler la page",description:"Tu refuses de laisser les morts décider de ton identité. Nyx ne s'oppose pas à toi et te remet les éclats qu'elle avait cachés.",effects:{gold:28,progress:{combat:10}}}
    ]
   }
  ];
