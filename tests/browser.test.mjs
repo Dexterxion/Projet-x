@@ -71,6 +71,7 @@ after(async () => {
 
 async function openGame() {
   const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   page.addInitScript(() => {
@@ -1590,6 +1591,7 @@ test("les cinq écoles déclenchent chacune une signature visuelle lors de l'inc
 
 test("la campagne impose une première signature parmi les cinq écoles", async () => {
   const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto(baseUrl, { waitUntil: "load" });
