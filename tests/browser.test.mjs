@@ -1635,7 +1635,7 @@ test("une ancienne sauvegarde reçoit rétroactivement ses points d'ascension", 
     assert.equal(await page.locator("#ascensionPoints").innerText(), "3");
     assert.match(await page.locator("#levelProgressText").innerText(), /80 \/ 416 XP/);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
-    assert.equal(saved.saveVersion, 5);
+    assert.equal(saved.saveVersion, 6);
     assert.equal(saved.ascensionPoints, 3);
     assert.deepEqual(pageErrors, []);
   } finally {
