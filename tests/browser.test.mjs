@@ -1905,11 +1905,24 @@ test("la console admin refuse les autres comptes et réserve ses commandes au pr
   let githubLogin = "un-autre-compte";
   const testToken = "github_pat_ADMIN_TEST_TOKEN_NEVER_REAL";
   try {
-    await page.route("https://api.github.com/user", route => route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ login: githubLogin })
-    }));
+    await page.route("https://api.github.com/user", route => {
+      if (route.request().method() === "OPTIONS") {
+        return route.fulfill({
+          status: 204,
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-allow-methods": "GET, OPTIONS",
+            "access-control-allow-headers": "authorization, accept, x-github-api-version"
+          }
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/json",
+        body: JSON.stringify({ login: githubLogin })
+      });
+    });
     await page.locator("#adminAccessBtn").click();
     assert.equal(await page.locator("#adminPanel").isVisible(), false);
     await page.locator("#adminToken").fill(testToken);
