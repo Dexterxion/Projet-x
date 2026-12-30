@@ -290,3 +290,11 @@ try {
  reset.onclick=()=>{try{localStorage.removeItem("forbiddenCodexSave")}catch(e){}location.reload()};
  message.appendChild(reset);document.body.prepend(message);
 }
+function registerOfflineSupport(){
+ if(!("serviceWorker" in navigator)||!window.isSecureContext||["localhost","127.0.0.1"].includes(location.hostname))return;
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./service-worker.js")
+   .catch(error=>console.warn("Le mode hors ligne n'a pas pu être activé",error));
+ },{once:true});
+}
+registerOfflineSupport();
