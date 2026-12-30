@@ -310,6 +310,7 @@
   },0);
  });
  // Le premier choix est obligatoire : aucune autre section ne s'ouvre avant lui.
- showView(data.primary?"campaign":"campaign");
- renderCampaign();
+ showView("campaign");
+ // Recalcule aussi la bibliothèque avec les signatures réellement autorisées par la campagne.
+ renderAll();
 })();
