@@ -657,6 +657,7 @@ test("la récompense d'une victoire est restaurée après rechargement sans rejo
     assert.equal(await page.locator("#continueRun").isVisible(), true);
 
     await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
     const rewardDebug = await page.evaluate(() => ({
       run: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.run,
       battle: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle,
@@ -691,6 +692,7 @@ test("une récompense de trésor en attente n'est pas créditée deux fois aprè
       },
       relics: [{ id: "fang" }, { id: "heart" }, { id: "battery" }, { id: "purse" }]
     });
+    await page.locator('[data-view="combat"]').click();
     const treasureDebug = await page.evaluate(() => ({
       run: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.run,
       battle: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle,
@@ -699,6 +701,7 @@ test("une récompense de trésor en attente n'est pas créditée deux fois aprè
     }));
     assert.equal(await page.locator("#continueRun").isVisible(), true, JSON.stringify(treasureDebug));
     await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
     assert.equal(await page.locator("#gold").innerText(), "57");
     assert.equal(await page.locator("#runMap .map-node.current small").first().innerText(), "Étage 5");
     assert.deepEqual(pageErrors, []);
