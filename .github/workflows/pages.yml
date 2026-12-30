@@ -1,7 +1,9 @@
 name: Deploy browser game to GitHub Pages
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Quality checks"]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -16,7 +18,7 @@ jobs:
   deploy:
     # Pages is enabled once in Settings > Pages. Until then, skip deployment
     # rather than turning an unconfigured Pages site into a failing CI check.
-    if: github.event.repository.has_pages == true
+    if: github.event.repository.has_pages == true && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,7 +29,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Prepare static site
