@@ -160,6 +160,6 @@ test("les rencontres de campagne sont persistantes et les cinq épreuves conditi
   assert.match(game, /storyFlags:/);
   assert.match(campaign, /axiomance-name/);
   assert.match(campaign, /axiomance-heart/);
-  assert.match(campaign, /data\.awakened&&epilogueId/);
-  assert.match(game, /r\.floor===7&&state\.campaign\?\.awakened/);
+  assert.match(campaign, /\(data\.awakened\|\|data\.dissonanceAwakened\)&&epilogueId/);
+  assert.match(game, /r\.floor===7&&\(state\.campaign\?\.awakened\|\|state\.campaign\?\.dissonanceAwakened\)/);
 });
