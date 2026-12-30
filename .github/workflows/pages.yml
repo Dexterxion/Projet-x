@@ -44,7 +44,7 @@ jobs:
           cp src/*.js _site/src/
           touch _site/.nojekyll
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - name: Deploy Pages
