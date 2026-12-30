@@ -278,6 +278,7 @@ test("un JSON invalide est refusé sans remplacer la progression courante", asyn
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify({ hello: "world" }))
     });
+    await page.waitForFunction(() => document.querySelector("#modalTitle")?.textContent === "Import impossible");
     const after = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
     assert.equal(after.name, before.name);
     assert.equal(await page.locator("#modalTitle").innerText(), "Import impossible");
