@@ -857,6 +857,149 @@ test("un sort chaotique inflige ses dégâts et le pacte de Braise les renforce"
   }
 });
 
+
+test("la forge possède des réserves initiales et conserve les cinq essences", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator('[data-view="forge"]').click();
+    const resources = await page.locator("#forgeMaterials").innerText();
+    const essences = await page.locator("#forgeEssences").innerText();
+    assert.match(resources, /5/);
+    assert.match(resources, /2/);
+    for (const school of ["Ombre", "Temps", "Âme", "Réalité", "Création"]) assert.ok(essences.includes(school));
+    assert.equal(await page.locator("#forgeMastery .forge-mastery-row").count(), 5);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les victoires apportent les matériaux propres aux Forges d'Ilmar", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const finisher = { id: "forge_finisher", uid: "forge_victory", name: "Marteau de test", type: "attack", cost: 0, desc: "Vainc la cible.", icon: "⚒", damage: 300 };
+    await installCombatSave(page, {
+      card: finisher,
+      enemy: { name: "Loup des brumes", kind: "wolf", hp: 48, maxHp: 48, atk: 0, xp: 0, gold: 10 },
+      run: { active: true, floor: 0, route: [], bossesDefeated: 0, completed: false, failed: false, pending: "combat" }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="forge_victory"]').click();
+    await page.evaluate(() => autoSave());
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.forge.dust, 7);
+    assert.equal(saved.forge.essence.Ombre, 1);
+    assert.match(await page.locator("#combatFeed").innerText(), /Récolte des Forges/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la forge fabrique un sort avec matériaux, affinité d'école et maîtrise persistante", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 4 });
+    await reloadWithSeededSave(page, {
+      gold: 100,
+      known: ["eclipse", "prison"],
+      custom: [],
+      forge: {
+        dust: 20, cores: 3, unbound: 5,
+        essence: { Ombre: 3, Temps: 2, "Âme": 2, Réalité: 2, Création: 2 },
+        mastery: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        crafted: 0, failures: 0, nextId: 1, history: []
+      }
+    }, "forge-success-recipe");
+    await page.locator('[data-view="forge"]').click();
+    await page.locator("#customName").fill("Éclat de la Première Forme");
+    await page.locator("#customPower").fill("4");
+    await page.locator("#customRisk").selectOption("safe");
+    await page.locator("#customEffect").selectOption("damage");
+    await page.locator("#createSpell").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 1);
+    assert.equal(saved.custom[0].cost, 40);
+    assert.equal(saved.custom[0].damage, 35);
+    assert.equal(saved.custom[0].risk, 14);
+    assert.equal(saved.custom[0].forgePower, 4);
+    assert.equal(saved.forge.dust, 17);
+    assert.equal(saved.forge.essence.Ombre, 2);
+    assert.equal(saved.forge.mastery.Ombre, 1);
+    assert.equal(saved.gold, 84);
+    assert.match(await page.locator("#modalText").innerText(), /rejoint ton Codex/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une surcharge ratée consomme ses composants, blesse le forgeron et ne crée pas de sort", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 2 });
+    await reloadWithSeededSave(page, {
+      hp: 100, gold: 100, known: ["eclipse", "prison"], custom: [],
+      forge: {
+        dust: 20, cores: 3, unbound: 5,
+        essence: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        mastery: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        crafted: 0, failures: 0, nextId: 1, history: []
+      }
+    }, "forge-failure-overload");
+    await page.locator('[data-view="forge"]').click();
+    await page.locator("#customName").fill("Cœur de la Faille");
+    await page.locator("#customRisk").selectOption("high");
+    await page.evaluate(() => { Math.random = () => 0; });
+    await page.locator("#createSpell").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 0);
+    assert.equal(saved.forge.failures, 1);
+    assert.equal(saved.forge.dust, 19);
+    assert.equal(saved.forge.unbound, 4);
+    assert.equal(saved.hp, 92);
+    assert.equal(saved.gold, 92);
+    assert.match(await page.locator("#modalTitle").innerText(), /matrice se brise/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une création forgée peut être démantelée pour récupérer une essence et de la poussière", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    page.on("dialog", dialog => dialog.accept());
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 4 });
+    await reloadWithSeededSave(page, {
+      known: ["eclipse", "prison", "custom_ilmar_test"],
+      custom: [{
+        id: "custom_ilmar_test", name: "Garde du pont", school: "Création", rank: "Forgé",
+        level: 1, cost: 60, damage: 0, cooldown: 3, risk: 12, shieldAmount: 28,
+        description: "Égide issue d'Ilmar.", incantation: "Forma!", condition: "Forge.",
+        effect: "shield", forgePower: 6, forgeQuality: "Stable", forgeCatalyst: "none"
+      }],
+      forge: {
+        dust: 8, cores: 2, unbound: 1,
+        essence: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        mastery: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 1 },
+        crafted: 1, failures: 0, nextId: 2, history: []
+      }
+    }, "forge-dismantle-return");
+    await page.locator('[data-view="forge"]').click();
+    await page.locator('[data-dismantle="custom_ilmar_test"]').click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 0);
+    assert.equal(saved.known.includes("custom_ilmar_test"), false);
+    assert.equal(saved.forge.dust, 10);
+    assert.equal(saved.forge.essence.Création, 1);
+    assert.match(await page.locator("#modalText").innerText(), /+2 poussière/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
 test("la forge limite la puissance disponible au niveau du mage", async () => {
   const novice = await openGame();
   try {
