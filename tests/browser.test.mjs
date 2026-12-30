@@ -504,7 +504,11 @@ async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak
     saveVersion: 2
   };
   await page.addInitScript(data => {
-    localStorage.setItem("forbiddenCodexSave", JSON.stringify(data));
+    const seedKey = "__codexPhase1SaveSeeded";
+    if (sessionStorage.getItem(seedKey) !== "1") {
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify(data));
+      sessionStorage.setItem(seedKey, "1");
+    }
   }, save);
   await page.reload({ waitUntil: "load" });
   await page.locator("#combatPanel").waitFor({ state: "attached" });
@@ -622,7 +626,7 @@ test("une double activation de la récompense ne fait avancer qu'un seul étage"
       button.click();
       button.click();
     });
-    assert.equal(await page.locator("#runMap .map-node.current small").innerText(), "Étage 2");
+    assert.equal(await page.locator("#runMap .map-node.current small").first().innerText(), "Étage 2");
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
@@ -653,7 +657,13 @@ test("la récompense d'une victoire est restaurée après rechargement sans rejo
     assert.equal(await page.locator("#continueRun").isVisible(), true);
 
     await page.reload({ waitUntil: "load" });
-    assert.equal(await page.locator("#continueRun").isVisible(), true);
+    const rewardDebug = await page.evaluate(() => ({
+      run: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.run,
+      battle: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle,
+      panelClass: document.querySelector("#rewardPanel")?.className,
+      panelHtml: document.querySelector("#rewardPanel")?.innerHTML
+    }));
+    assert.equal(await page.locator("#continueRun").isVisible(), true, JSON.stringify(rewardDebug));
     assert.equal(await page.locator("#wins").innerText(), winsBeforeReload);
     assert.equal(await page.locator("#gold").innerText(), goldBeforeReload);
     await page.locator("#continueRun").click();
@@ -681,10 +691,16 @@ test("une récompense de trésor en attente n'est pas créditée deux fois aprè
       },
       relics: [{ id: "fang" }, { id: "heart" }, { id: "battery" }, { id: "purse" }]
     });
-    assert.equal(await page.locator("#continueRun").isVisible(), true);
+    const treasureDebug = await page.evaluate(() => ({
+      run: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.run,
+      battle: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle,
+      panelClass: document.querySelector("#rewardPanel")?.className,
+      panelHtml: document.querySelector("#rewardPanel")?.innerHTML
+    }));
+    assert.equal(await page.locator("#continueRun").isVisible(), true, JSON.stringify(treasureDebug));
     await page.reload({ waitUntil: "load" });
     assert.equal(await page.locator("#gold").innerText(), "57");
-    assert.equal(await page.locator("#runMap .map-node.current small").innerText(), "Étage 5");
+    assert.equal(await page.locator("#runMap .map-node.current small").first().innerText(), "Étage 5");
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
