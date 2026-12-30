@@ -467,7 +467,6 @@ function restartExpedition(){
  $("rewardPanel").classList.add("hidden");startBattle();renderStats();autoSave();
 }
 function showRunComplete(){
- soundVictory();
  let p=$("rewardPanel"),bosses=state.run?.bossesDefeated||0;p.classList.remove("hidden");
  p.innerHTML='<h3>🏆 La Flèche est conquise !</h3><p>Tu as traversé les dix étages et vaincu le Drake du dernier sceau.</p><p>Gardiens vaincus : <b>'+bosses+' / 2</b>. '+(bosses===2?"Tu as aussi brisé le sceau du Gardien intermédiaire.":"Le Gardien intermédiaire a été laissé derrière toi.")+'</p><p>Le Codex reconnaît ta victoire et conserve le bilan de ton expédition.</p><button id="newRun">Nouvelle expédition</button>';
  $("newRun").onclick=restartExpedition;
