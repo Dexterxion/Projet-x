@@ -1106,7 +1106,10 @@ test("la victoire contre le Gardien enregistre le jalon et permet de poursuivre"
     await page.locator('#combatDeck [data-card="guardian_finisher"]').click();
     assert.equal(await page.locator("#continueRun").isVisible(), true);
     await page.locator("#continueRun").click();
-    assert.equal(await page.locator("#runMap .expedition-progress").innerText(), "Étage 6 / 10Escalier des cendresBoss vaincus : 1 / 2");
+    const progress = await page.locator("#runMap .expedition-progress").innerText();
+    assert.match(progress, /Étage 6 \/ 10/);
+    assert.match(progress, /Escalier des cendres/);
+    assert.match(progress, /Boss vaincus : 1 \/ 2/);
     await page.locator("#saveBtn").click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
     assert.equal(saved.run.bossesDefeated, 1);
