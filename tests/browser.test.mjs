@@ -1894,6 +1894,15 @@ test("l'épilogue de la Dissonance suit une voie narrative distincte", async () 
     await page.locator('[data-campaign-event-choice="bind"]').click();
     save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
     assert.ok(save.campaign.storyFlags.includes("dissonance-codex-bound"));
+    await page.locator("#sacrificeDissonancePeace").waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /dernier vestige de ton rêve de paix/);
+    await page.locator("#sacrificeDissonancePeace").click();
+    await page.locator("#modalOk").click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("dissonance-peace-sacrificed"));
+    assert.equal(save.campaign.eventChoices["dissonance-name"], "inscribe");
+    assert.equal(save.campaign.eventChoices["dissonance-heart"], "bind");
+    assert.match(await page.locator("#rewardPanel").innerText(), /rêve de paix a été consumé/);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
@@ -2101,8 +2110,9 @@ test("les sorts de Dissonance deviennent des actions de combat après leur évei
       await page.locator('#combatSpellList [data-combat-spell="' + id + '"]').waitFor();
     }
     await page.locator('[data-combat-spell="dissonance-decree"]').click();
-    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "50 / 120 PV");
-    assert.equal(await page.locator("#manaText").innerText(), "76 / 100");
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "44 / 120 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "88 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "68 / 100");
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
@@ -2125,7 +2135,8 @@ test("un sort à risque applique réellement son contrecoup et son tribut person
     await reloadWithSeededSave(page, {
       level: 10,
       hp: 100,
-      mana: 100,
+      mana: 500,
+      maxMana: 500,
       known: ["eclipse", "prison"],
       campaign: {
         primary: "Ombre", secondary: "Temps", stage: 6,
@@ -2141,23 +2152,23 @@ test("un sort à risque applique réellement son contrecoup et son tribut person
     const fracture = page.locator('[data-combat-spell="dissonance-fracture"]');
     await fracture.waitFor();
     const cardText = await fracture.locator("xpath=..").innerText();
-    assert.match(cardText, /Contrecoup 32 %/);
-    assert.match(cardText, /Tribut personnel : 16 PV/);
+    assert.match(cardText, /Contrecoup 42 % · −34 PV \/ −16 mana sur échec/);
+    assert.match(cardText, /Tribut personnel : −20 PV/);
 
     await page.evaluate(() => { Math.random = () => 0; });
     await fracture.click();
 
-    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "28 / 120 PV");
-    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "68 / 100 PV");
-    assert.equal(await page.locator("#manaText").innerText(), "23 / 100");
-    assert.equal(await page.locator("#gold").innerText(), "34");
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "22 / 120 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "46 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "410 / 500");
+    assert.equal(await page.locator("#gold").innerText(), "40");
     assert.match(await page.locator("#fullLog").innerText(), /CONTRECOUP/);
-    assert.match(await page.locator("#modalText").innerText(), /16 points de vie et 5 mana/);
+    assert.match(await page.locator("#modalText").innerText(), /34 points de vie et 16 mana/);
 
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
-    assert.equal(saved.hp, 68);
-    assert.equal(saved.mana, 23);
-    assert.equal(saved.battle.enemy.hp, 28);
+    assert.equal(saved.hp, 46);
+    assert.equal(saved.mana, 410);
+    assert.equal(saved.battle.enemy.hp, 22);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
