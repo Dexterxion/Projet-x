@@ -42,6 +42,7 @@
  }
 
  trigger.addEventListener("click",showAdminView);
+ $("adminCreateTokenLink")?.addEventListener("click",()=>window.open("https://github.com/settings/personal-access-tokens/new","_blank","noopener,noreferrer"));
  loginButton.addEventListener("click",async()=>{
   if(authenticated)return;
   const candidate=tokenInput.value.trim();
