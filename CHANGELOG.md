@@ -6,6 +6,7 @@
 - L'intention ennemie partage désormais le même calcul que les dégâts réellement infligés, y compris les attaques renforcées et l'effet de Faiblesse.
 - Les types d'ennemis restaurés depuis une sauvegarde sont filtrés avant leur insertion dans le balisage.
 - Les récompenses de carte et de relique sont résolues une seule fois, même en cas de double activation ; le trésor de secours crédite également les 20 éclats annoncés.
+- Les récompenses en attente et le nœud de l'expédition sont restaurés après rechargement, sans rejouer le combat ni créditer deux fois un trésor.
 - Ajout de cinq tests de régression Chromium consacrés à ces cas.
 
 ## En préparation — prochaine évolution
