@@ -236,3 +236,12 @@ button:focus-visible,.nav button:focus-visible,input:focus-visible,select:focus-
  html:focus-within{scroll-behavior:auto}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Progression de la Flèche et salles de boss */
+.expedition-progress{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 3px 10px;border-bottom:1px solid #70516c;margin-bottom:4px}
+.expedition-progress strong,.expedition-progress b{color:var(--gold)}
+.expedition-progress small{display:block;color:var(--muted);margin-top:3px}
+.map-node small{display:block;color:var(--muted);margin-top:5px}
+.map-node.boss{border-color:#b83d59;background:linear-gradient(145deg,#3a1728,#211327);box-shadow:0 0 18px #b83d5944}
+.map-node.boss button{border-color:#d76b7b;background:#532039;color:#ffe2c7}
