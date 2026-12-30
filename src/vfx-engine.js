@@ -209,10 +209,10 @@
 
     const strength = Math.max(.35, Math.min(1.8, Number(options.strength) || 1));
     const point = resolvePoint(options);
-    const requested = Math.round(preset.count * strength * (reducedMotion ? .16 : 1));
+    const requested = reducedMotion ? 0 : Math.round(preset.count * strength);
     const available = Math.max(0, maxParticles - particles.length);
     const count = Math.min(requested, available);
-    const durationScale = reducedMotion ? .32 : 1;
+    const durationScale = 1;
 
     for (let i = 0; i < count; i += 1) {
       let angle = Math.random() * Math.PI * 2;
