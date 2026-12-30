@@ -124,3 +124,5 @@ Les rapports de bugs et propositions d'amélioration sont les bienvenus. Consult
 ## Licence
 
 Le code original de ce projet est distribué sous licence Apache-2.0. Consulte le fichier [LICENSE](LICENSE) pour les conditions complètes. Les ressources tierces éventuelles peuvent être soumises à des licences distinctes ; leurs crédits et conditions devront être indiqués séparément.
+
+La campagne secrète comprend deux signatures incompatibles : l'Axiomance (Unisson) et la Dissonance (Rupture). Leurs conditions d'éveil, sorts et épilogues sont détaillés dans [docs/CAMPAIGN_LORE.md](docs/CAMPAIGN_LORE.md).
