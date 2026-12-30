@@ -12,7 +12,10 @@ const pacts=[
  {id:"echo",name:"Pacte de l'Écho",price:"20 points de mana",desc:"Réduit de 30 % le coût en mana pendant 4 incantations.",bonus:"cost",amount:.7,uses:4,mana:20},
  {id:"veil",name:"Pacte du Voile",price:"15 points de vie",desc:"Réduit les risques de contrecoup de 40 % pendant 3 incantations.",bonus:"risk",amount:.6,uses:3,hp:15}
 ];
-let state={name:"Aspirant occultiste",level:1,xp:0,mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Deux sorts élémentaires sont accessibles."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[]};
+function createInitialState(){
+ return {name:"Aspirant occultiste",level:1,xp:0,mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Deux sorts élémentaires sont accessibles."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],saveVersion:2};
+}
+let state=createInitialState();
 let selected=null, soundOn=false,audioCtx=null;
 function log(msg){state.logs.unshift("Tour "+state.turn+" — "+msg);state.logs=state.logs.slice(0,80);renderLogs()}
 function popup(title,msg){$("modalTitle").textContent=title;$("modalText").textContent=msg;$("modal").classList.add("open")}
@@ -165,7 +168,10 @@ $("createSpell").onclick=()=>{
  let s={id:"custom_"+Date.now(),name,school:$("customSchool").value,rank:"Personnalisé",level:1,cost,damage,cooldown:Math.ceil(power/2),risk,description:"Sort façonné par "+state.name+". Effet choisi : "+$("customEffect").selectedOptions[0].text+".",incantation:"Arcanum "+name+" !",condition:"Création personnelle.",effect};
  state.custom.push(s);state.known.push(s.id);$("customName").value="";log("Création inscrite : "+name+". Stabilisation : -10 mana.");renderAll();popup("Sort créé",name+" a été inscrit dans le Codex. Son coût d'incantation sera de "+cost+" mana.");
 };
-$("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent="♫ Son : "+(soundOn?"ON":"OFF");if(soundOn)sound(520,.25)};
+function updateSoundButton(){$("soundBtn").textContent="♫ Son : "+(soundOn?"ON":"OFF");$("soundBtn").setAttribute("aria-pressed",String(soundOn))}
+try{soundOn=localStorage.getItem("codexSoundEnabled")==="true"}catch(error){/* Les préférences restent désactivées si le stockage est interdit. */}
+updateSoundButton();
+$("soundBtn").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem("codexSoundEnabled",String(soundOn))}catch(error){/* Le jeu reste jouable sans stockage des préférences. */}updateSoundButton();if(soundOn)sound(520,.25)};
 const SAVE_VERSION=2;
 function isRecord(value){return !!value&&typeof value==="object"&&!Array.isArray(value)}
 function boundedNumber(value,fallback,min,max){return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback}
@@ -187,9 +193,9 @@ function sanitizeBattle(battle){
  const cards=list=>list.slice(0,100).map(sanitizeCard).filter(Boolean);
  return {enemy,turn:boundedNumber(battle.turn,1,1,100000),over:battle.over===true,won:battle.won===true,block:boundedNumber(battle.block,0,0,100000),energy:boundedNumber(battle.energy,0,0,100),maxEnergy:boundedNumber(battle.maxEnergy,3,1,100),weak:boundedNumber(battle.weak,0,0,100),poison:boundedNumber(battle.poison,0,0,10000),burn:boundedNumber(battle.burn,0,0,10000),hand:cards(battle.hand),draw:cards(battle.draw),discard:cards(battle.discard)};
 }
-function sanitizeSave(parsed){
+function sanitizeSave(parsed,defaults=state){
  if(!isRecord(parsed))return null;
- const next={...state};
+ const next={...defaults};
  if(typeof parsed.name==="string")next.name=parsed.name.trim().slice(0,32)||"Aspirant occultiste";
  for(const [key,min,max] of [["level",1,100],["xp",0,100000],["gold",0,100000000],["casts",0,1000000],["pactsDone",0,100000],["turn",0,10000000],["potions",0,999],["wins",0,1000000]])next[key]=boundedNumber(parsed[key],next[key],min,max);
  next.maxHp=boundedNumber(parsed.maxHp,next.maxHp,1,100000);next.maxMana=boundedNumber(parsed.maxMana,next.maxMana,1,100000);
@@ -218,6 +224,31 @@ function save(){
 function autoSave(){try{state.saveVersion=SAVE_VERSION;localStorage.setItem("forbiddenCodexSave",JSON.stringify(state));}catch(err){/* Stockage privé, quota atteint ou accès refusé : le jeu reste jouable. */}}
 window.addEventListener("beforeunload",autoSave);
 $("saveBtn").onclick=save;
+const MAX_SAVE_FILE_BYTES=1024*1024;
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async event=>{
+ const file=event.target.files?.[0];
+ event.target.value="";
+ if(!file)return;
+ if(file.size>MAX_SAVE_FILE_BYTES){popup("Fichier trop volumineux","La sauvegarde doit faire 1 Mo ou moins.");return}
+ try{
+  const parsed=JSON.parse(await file.text());
+  const hasSaveData=["name","level","known","custom","mana","hp","battle","run","deck","saveVersion"].some(key=>Object.prototype.hasOwnProperty.call(parsed||{},key));
+  if(!hasSaveData)throw new Error("Ce fichier ne ressemble pas à une sauvegarde du Codex.");
+  const restored=sanitizeSave(parsed,createInitialState());
+  if(!restored)throw new Error("Le format de sauvegarde est invalide.");
+  if(!confirm("Remplacer la partie actuelle par cette sauvegarde ? Pense à exporter ta partie actuelle avant de continuer."))return;
+  const validSpellIds=new Set([...baseSpells.map(spell=>spell.id),...restored.custom.map(spell=>spell.id)]);
+  restored.known=[...new Set(restored.known.filter(id=>validSpellIds.has(id)))];
+  state={...createInitialState(),...restored};
+  renderAll();
+  $("spellDetail").classList.add("hidden");
+  popup("Sauvegarde importée","La progression a été restaurée et enregistrée dans ce navigateur.");
+ }catch(error){
+  console.warn("Import de sauvegarde refusé",error);
+  popup("Import impossible",error instanceof SyntaxError?"Le fichier JSON est illisible. Vérifie le fichier puis réessaie.":(error.message||"Le fichier ne peut pas être importé."));
+ }
+};
 $("exportBtn").onclick=()=>{
  try{
   const blob=new Blob([JSON.stringify({...state,saveVersion:SAVE_VERSION},null,2)],{type:"application/json"});
