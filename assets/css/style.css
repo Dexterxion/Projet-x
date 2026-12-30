@@ -370,3 +370,26 @@ main.panel{overflow:hidden}
  .arena:after,.sprite2d,.sprite3d,.character-svg,.enemy-svg{animation:none!important}
  .card,.deck-card,.panel{transition:none!important}
 }
+
+
+/* Phase 6 — effets visuels procéduraux du combat */
+.arena{position:relative}
+.codex-vfx-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;mix-blend-mode:screen}
+.fighter.vfx-impact .character-art{animation:vfxImpact .32s ease-out}
+.fighter.vfx-heal .character-art{filter:drop-shadow(0 0 22px #69e9ad)}
+.fighter.vfx-shield .character-art{filter:drop-shadow(0 0 24px #64c9ff)}
+.fighter.vfx-boss .character-art{filter:drop-shadow(0 0 32px #ff426e)}
+.arena.vfx-boss-wave{animation:vfxBossWave .72s ease-out}
+@keyframes vfxImpact{0%,100%{translate:0 0}24%{translate:-8px 0;rotate:-2deg}52%{translate:5px 0;rotate:1deg}}
+@keyframes vfxBossWave{0%,100%{box-shadow:inset 0 0 80px #080511,0 12px 32px #0008}35%{box-shadow:inset 0 0 105px #ff315f66,0 0 34px #ff315f77}}
+
+/* Les effets ponctuels ne gardent aucune couche GPU permanente. */
+.fighter.vfx-impact .character-art,
+.fighter.vfx-heal .character-art,
+.fighter.vfx-shield .character-art,
+.fighter.vfx-boss .character-art{will-change:transform,filter}
+@media(prefers-reduced-motion:reduce){
+ .codex-vfx-canvas{display:none}
+ .arena.vfx-boss-wave{animation:none}
+ .fighter.vfx-impact .character-art{animation:none}
+}
