@@ -514,3 +514,9 @@ main.panel{overflow:hidden}
 .campaign-event-choices .detail button{margin-top:auto;width:100%}
 @media(max-width:620px){.campaign-event-panel{padding:4px 0}.campaign-event-passage{padding:13px}.campaign-event-choices{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.campaign-event-glyph{text-shadow:none}}
+
+.campaign-trials{min-width:0}
+.campaign-trial-state{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;margin:6px 0;border:1px solid #58465f;background:#100d18;font-size:12px}
+.campaign-trial-state.complete{border-color:#527d68;color:#b8e2c8}
+.campaign-trial-state.incomplete{color:#c7b4c5}
+.campaign-trial-state small{color:#9d91a3;text-align:right}
