@@ -1,0 +1,102 @@
+# Les Routes de la Première Aube
+
+## Le monde : Néréa après la Fracture
+
+Néréa fut autrefois un monde relié par des routes anciennes. Les caravanes passaient d'une cité à l'autre sans traverser de frontière naturelle ; les bibliothèques partageaient leurs connaissances et les sanctuaires accueillaient les voyageurs de toutes les traditions. Cette stabilité reposait sur cinq signatures magiques. Elles n'étaient pas cinq éléments, mais cinq manières fondamentales d'interagir avec l'existence.
+
+- **Ombre — le Voile des traces :** agit sur le secret, l'absence, la dissimulation et la mémoire enfouie. L'Ombre peut protéger un souvenir ou le dévorer ; elle n'est pas intrinsèquement mauvaise.
+- **Temps — le Fil des instants :** agit sur la durée, le rythme, les boucles et les instants qui se répondent. Reprendre le passé n'est jamais gratuit.
+- **Âme — le Souffle des vivants :** agit sur la vitalité, la conscience et les liens entre les êtres. Elle peut réparer, préserver ou retenir ce qui devrait partir.
+- **Réalité — la Loi des possibles :** agit sur les règles du monde, les contradictions et les limites de ce qui peut exister. La modifier revient à accepter qu'une autre règle prenne sa place.
+- **Création — la Graine première :** agit sur la forme, la matière et la naissance de structures nouvelles. Elle donne corps à une idée, mais chaque création exige une base et une intention.
+
+### Les cinq Ordres
+
+Les signatures ont donné naissance à cinq traditions plutôt qu'à cinq royaumes fermés. Les Veilleurs du Voile préservaient les archives invisibles ; les Horlogers maintenaient les routes temporelles ; les Veilleurs d'Âme soignaient les voyageurs et accompagnaient les mourants ; les Géomètres de la Réalité traçaient les lois des cités ; les Artisans de la Première Forme bâtissaient les ponts, les refuges et les mécanismes runiques.
+
+Ces traditions coopéraient, mais chacune estimait que sa signature était la plus fondamentale.
+
+## La Fracture
+
+Trois siècles avant l'histoire du joueur, une faille apparut sous le monde. Les cinq Ordres réunirent leurs maîtres pour créer un sceau commun. Ils auraient pu accorder leurs signatures ; ils choisirent plutôt de les hiérarchiser. Chaque Ordre voulut donner le dernier ordre au rituel. Les cinq forces se heurtèrent et la faille se brisa en milliers de routes instables.
+
+La Fracture ne détruisit pas Néréa en une seule nuit. Elle le déforma. Des cités furent coupées de leur passé, des forêts répétèrent les mêmes saisons, des personnes perdirent leurs noms et des régions entières se retrouvèrent superposées. Les anciennes routes devinrent des expéditions imprévisibles où les salles, les rencontres et les trésors ne se présentaient jamais deux fois de la même manière.
+
+Le **Drake du Dernier Sceau** fut créé pour garder le point de convergence de la Fracture. Il n'est pas le responsable de la catastrophe : il en est le dernier verrou.
+
+## Le personnage : le Sans-Trace
+
+Le protagoniste n'a pas de nom imposé. Les registres de Néréa ne contiennent aucune naissance, aucun foyer et aucune trace de son existence. Il a survécu à l'effondrement d'un relais de voyageurs, mais ignore si cette absence est un accident ou une conséquence de la Fracture.
+
+Dans les décombres, il découvre le **Codex des Sorts Interdits**, un grimoire vivant dont presque toutes les pages sont noires. Le Codex ne choisit pas son porteur : il attend que celui-ci révèle ce qu'il est prêt à faire de son pouvoir. Il ne donne pas la vérité gratuitement et conserve la mémoire de chaque décision.
+
+Le joueur n'incarne donc pas un élu déjà accompli. Il devient progressivement une personne capable de traverser des lieux que les anciens Ordres n'ont pas su comprendre.
+
+## Structure de campagne roguelike
+
+La campagne s'appelle **Les Routes de la Première Aube**. Elle se déroule à travers des expéditions de dix étages, mais sa progression narrative est persistante : les victoires, les ressources, les choix et les résonances restent inscrits dans la sauvegarde même après la fin d'une expédition.
+
+La Flèche du Codex sert de colonne vertébrale aux premières routes :
+
+1. **Pont des Cendres** — premier passage au-dessus d'une région effacée.
+2. **Faubourg des Sans-noms** — survivants qui ne se souviennent plus de leurs origines.
+3. **Forêt des Horloges** — arbres prisonniers d'une même saison.
+4. **Cité de Veyra** — ville dont les murs ont absorbé les souvenirs.
+5. **Sanctuaire du Gardien** — premier grand sceau de la Fracture.
+6. **Atelier des Premières Formes** — vestiges des artisans créateurs.
+7. **Mer des Reflets** — région où plusieurs versions du monde coexistent.
+8. **Palais des Serments** — lieu où les anciens Ordres ont gravé leurs promesses.
+9. **Antichambre du Drake** — dernière route avant la convergence.
+10. **Trône du Dernier Sceau** — lieu où le Drake protège la page originelle.
+
+Le parcours demeure rejouable. La campagne narrative s'ouvre à certains paliers de progression ; les rencontres et les choix de route assurent le rythme roguelike, tandis que les décisions majeures donnent une identité au personnage.
+
+## Le choix des signatures
+
+### Première signature — au début de la partie
+
+Le joueur choisit une seule des cinq signatures. Ce choix est obligatoire avant d'ouvrir les autres sections du jeu. Il détermine les premiers sorts accessibles et la couleur magique qui accompagnera les incantations.
+
+### Seconde signature — après les premières victoires
+
+Après avoir atteint le **niveau 2** et remporté **trois combats**, le joueur peut éveiller une deuxième signature différente de la première. Elle ne remplace pas la signature initiale : elle ouvre une seconde famille de sorts et offre davantage de réponses tactiques.
+
+### Les trois échos
+
+Au fil des chapitres, le joueur retrouve trois échos anciens. Chaque écho permet de choisir une signature dont la résonance n'a pas encore atteint le seuil requis. Ces choix sont importants : ils permettent de comprendre les écoles que le personnage ne maîtrise pas directement et préparent éventuellement l'éveil secret.
+
+Les décisions narratives des chapitres modifient également les résonances :
+- préserver les souvenirs ou effacer la souffrance ;
+- laisser le temps poursuivre sa route ou réécrire un instant perdu ;
+- partager le savoir ou le garder pour soi.
+
+Ces choix n'empêchent pas de terminer la campagne ordinaire, mais ils influencent l'accès à la voie secrète.
+
+## La signature unique : Axiomance
+
+**Axiomance — la Signature de l'Unisson** n'est pas une sixième école et ne constitue pas un simple mélange de cinq effets. C'est une signature singulière qui n'apparaît que lorsque les cinq traditions cessent de chercher à se dominer.
+
+Le joueur ne peut la révéler qu'après avoir :
+- atteint le niveau 6 et remporté dix combats ;
+- accumulé 500 points d'expérience de combat ;
+- accumulé 100 points d'expérience d'exploration ;
+- acquis 90 points de savoir narratif ;
+- forgé au moins deux sorts ;
+- conclu au moins deux pactes ;
+- élevé chacune des cinq résonances à 60 ;
+- protégé les souvenirs de Veyra, respecté le cours du temps, partagé le savoir des Forges et refusé le Trône du Dernier Sceau.
+
+Le dernier choix est fondamental. Prendre le trône permet d'imposer sa volonté au monde, mais rend l'Unisson impossible dans cette partie. Refuser le trône ne suffit pas à lui seul : toutes les expériences et toutes les résonances doivent également être réunies.
+
+L'Axiomance débloque trois incantations inédites :
+- **Nœud de l'Aube première** — frappe et transforme une part du tribut en éclats.
+- **Cœur des cinq aurores** — frappe et restitue du mana.
+- **Sanctuaire de l'Unisson** — restaure la vitalité du porteur.
+
+Elle possède sa propre signature visuelle. Les cinq écoles restent utilisables avec elle : l'Axiomance vient s'ajouter aux deux signatures choisies, sans effacer le parcours accompli.
+
+## Les grands thèmes de la campagne
+
+La campagne repose sur quatre tensions : mémoire contre oubli, deuil contre obsession, savoir partagé contre pouvoir solitaire, harmonie contre domination. La Fracture est née de la volonté de commander aux autres signatures ; le mystère du Sans-Trace est lié à l'absence de mémoire qui a rendu possible son lien avec le Codex.
+
+La première campagne n'est que le commencement. L'éveil de l'Axiomance ouvre un épilogue et prépare de nouvelles routes, de nouveaux adversaires et des choix plus difficiles sur ce que signifie réellement réparer Néréa.
