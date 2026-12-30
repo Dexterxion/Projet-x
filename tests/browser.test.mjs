@@ -709,3 +709,193 @@ test("une récompense de trésor en attente n'est pas créditée deux fois aprè
     await page.close();
   }
 });
+
+
+test("la concentration coûte une énergie et ne génère plus d'énergie", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const focus = { id: "focus", uid: "focus_balance", name: "Concentration absolue", type: "skill", cost: 1, desc: "Pioche 1 carte.", icon: "🔮", draw: 1 };
+    const next = { id: "strike", uid: "focus_drawn", name: "Frappe runique", type: "attack", cost: 1, desc: "Inflige 6 dégâts.", icon: "⚔️", damage: 6 };
+    await installCombatSave(page, {
+      card: focus,
+      battleOverride: {
+        enemy: { name: "Cible d'équilibrage", kind: "wolf", hp: 48, maxHp: 48, atk: 8, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3, weak: 0, poison: 0, burn: 0,
+        hand: [focus], draw: [next], discard: []
+      }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="focus_balance"]').click();
+    assert.equal(await page.locator("#energyLarge").innerText(), "2 / 3");
+    assert.equal(await page.locator('#combatDeck [data-card="focus_drawn"]').count(), 1);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'offrande vitale échange 6 PV contre une seule énergie et une pioche", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const sacrifice = { id: "sacrifice", uid: "sacrifice_balance", name: "Offrande vitale", type: "power", cost: 0, desc: "Perd 6 PV, gagne 1 énergie et pioche 1 carte.", icon: "🩸", self: 6, energy: 1, draw: 1 };
+    const next = { id: "strike", uid: "sacrifice_drawn", name: "Frappe runique", type: "attack", cost: 1, desc: "Inflige 6 dégâts.", icon: "⚔️", damage: 6 };
+    await installCombatSave(page, {
+      card: sacrifice,
+      battleOverride: {
+        enemy: { name: "Cible d'équilibrage", kind: "wolf", hp: 48, maxHp: 48, atk: 8, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3, weak: 0, poison: 0, burn: 0,
+        hand: [sacrifice], draw: [next], discard: []
+      }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="sacrifice_balance"]').click();
+    assert.equal(await page.locator("#energyLarge").innerText(), "4 / 3");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "94 / 100 PV");
+    assert.equal(await page.locator('#combatDeck [data-card="sacrifice_drawn"]').count(), 1);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les soins des sorts dépendent de leur coût et de leur rang", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.addInitScript(() => {
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify({
+        name: "Mage de test", level: 3, xp: 0, mana: 200, maxMana: 200, hp: 10, maxHp: 100,
+        gold: 0, known: ["eclipse", "prison", "soulmend", "worldseed", "rebirth"], custom: [],
+        cooldowns: {}, logs: [], deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 2
+      }));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-spell="soulmend"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#hpText").innerText(), "28 / 100");
+    await page.locator('[data-spell="worldseed"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#hpText").innerText(), "58 / 100");
+    await page.locator('[data-spell="rebirth"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#hpText").innerText(), "100 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("un sort chaotique inflige ses dégâts et le pacte de Braise les renforce", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.addInitScript(() => {
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify({
+        name: "Mage de test", level: 4, xp: 0, mana: 100, maxMana: 100, hp: 90, maxHp: 100,
+        gold: 0, known: ["eclipse", "prison", "rewrite"], custom: [], cooldowns: {}, logs: [],
+        activePact: { id: "ember", uses: 3 }, deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 2
+      }));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-spell="rewrite"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#hpText").innerText(), "82 / 100");
+    assert.equal(await page.locator("#gold").innerText(), "15");
+    assert.equal(await page.locator("#manaText").innerText(), "25 / 100");
+    const log = await page.locator("#fullLog").innerText();
+    assert.match(log, /81 dégâts/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la forge limite la puissance disponible au niveau du mage", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator('[data-view="forge"]').click();
+    assert.equal(await page.locator("#customPower").getAttribute("max"), "2");
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem("forbiddenCodexSave"));
+      save.level = 4;
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify(save));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="forge"]').click();
+    assert.equal(await page.locator("#customPower").getAttribute("max"), "8");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les rencontres normales et élites suivent la progression de l'expédition", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null, battleOverride: null,
+      run: { active: true, floor: 0, route: [] }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="combat"]').click();
+    assert.equal(await page.locator("#enemyName").innerText(), "Araignée des cryptes");
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "68 / 68 PV");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+
+  const mid = await openGame();
+  try {
+    await installCombatSave(mid.page, {
+      card: null, battleOverride: null,
+      run: { active: true, floor: 3, route: [] }
+    });
+    await mid.page.locator('[data-view="combat"]').click();
+    await mid.page.locator('[data-node="combat"]').click();
+    assert.equal(await mid.page.locator("#enemyName").innerText(), "Sorcière des cendres");
+    assert.equal(await mid.page.locator("#combatEnemyHpText").innerText(), "100 / 100 PV");
+    assert.deepEqual(mid.pageErrors, []);
+  } finally {
+    await mid.page.close();
+  }
+
+  const late = await openGame();
+  try {
+    await installCombatSave(late.page, {
+      card: null, battleOverride: null,
+      run: { active: true, floor: 6, route: [] }
+    });
+    await late.page.locator('[data-view="combat"]').click();
+    await late.page.locator('[data-node="elite"]').click();
+    assert.equal(await late.page.locator("#enemyName").innerText(), "Élite — Drake du dernier sceau");
+    assert.equal(await late.page.locator("#combatEnemyHpText").innerText(), "206 / 206 PV");
+    assert.deepEqual(late.pageErrors, []);
+  } finally {
+    await late.page.close();
+  }
+});
+
+test("les actions de récupération du refuge ne sont pas utilisables en expédition", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null, battleOverride: null, run: { active: true, floor: 0, route: [] }
+    });
+    await page.evaluate(() => {
+      const save = JSON.parse(localStorage.getItem("forbiddenCodexSave"));
+      save.hp = 50;
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify(save));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator("#restBtn").click();
+    assert.equal(await page.locator("#hpText").innerText(), "50 / 100");
+    assert.match(await page.locator("#modalText").innerText(), /sanctuaires de la carte/);
+    await page.locator("#modalOk").click();
+    await page.locator("#meditateBtn").click();
+    assert.match(await page.locator("#modalText").innerText(), /réservée au refuge/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
