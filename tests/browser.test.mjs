@@ -296,3 +296,21 @@ test("la préférence sonore survit au rechargement", async () => {
     await page.close();
   }
 });
+
+test("le filtre de bibliothèque reste sélectionné après rechargement", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator('#filters [data-filter="Ombre"]').click();
+    assert.equal(await page.locator('#filters [data-filter="Ombre"]').getAttribute("class"), "small active");
+    await page.reload({ waitUntil: "load" });
+    assert.equal(await page.locator('#filters [data-filter="Ombre"]').getAttribute("class"), "small active");
+    const schools = await page.locator("#spellList .card").evaluateAll(cards =>
+      cards.map(card => card.querySelector(".muted")?.textContent ?? "")
+    );
+    assert.ok(schools.length > 0);
+    assert.ok(schools.every(label => label.includes("Ombre")));
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
