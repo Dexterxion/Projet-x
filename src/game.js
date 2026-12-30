@@ -326,7 +326,7 @@ function chooseNode(type){
  const r=state.run;if(!r||!r.active||r.pending)return;
  const allowed=r.floor===9?["boss"]:r.floor===4?["combat","elite","boss"]:r.floor%4===3?["rest","treasure"]:["combat","elite","event"];
  if(!allowed.includes(type))return;
- r.pending=type;r.rewardClaimed=false;r.relicRewardClaimed=false;r.route.push(type);
+ r.pending=type;r.rewardClaimed=false;r.relicRewardClaimed=false;r.route.push(type);if(type==="boss")playAudioCue("boss");
  if(type==="rest"){state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Sanctuaire : tu récupères 25 PV.");advanceFloor();return}
  if(type==="treasure"){let g=22+Math.floor(Math.random()*16);state.gold+=g;battleFeed("Coffre découvert : +"+g+" éclats.");offerRelic();return}
  if(type==="event"){
@@ -403,6 +403,7 @@ function winBattle(){
  renderCombat();renderStats();
 }
 function showCardReward(){
+ playAudioCue("reward");
  let choices=shuffle(cardLibrary.filter(c=>!['curse'].includes(c.id))).slice(0,3);
  let panel=$("rewardPanel"),resolved=false,rewardSelected=false;
  panel.classList.remove("hidden");
@@ -464,7 +465,7 @@ function showRunComplete(){
  $("newRun").onclick=restartExpedition;
 }
 function showRunDefeat(title="Expédition terminée"){
- sound(90,.38);
+ playAudioCue("defeat");
  let p=$("rewardPanel"),bosses=state.run?.bossesDefeated||0;p.classList.remove("hidden");
  p.innerHTML='<h3>☠ '+escapeHtml(title)+'</h3><p>La Flèche t’a repoussé à l’étage '+Math.min(10,(state.run?.floor||0)+1)+'. Gardiens vaincus : <b>'+bosses+' / 2</b>.</p><p>Rassemble tes forces et prépare une nouvelle expédition.</p><button id="newRun">Recommencer la Flèche</button>';
  $("newRun").onclick=restartExpedition;
