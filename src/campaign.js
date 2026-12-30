@@ -218,8 +218,33 @@
     {id:"burn",title:"Brûler la page",description:"Tu refuses de laisser les morts décider de ton identité. Nyx ne s'oppose pas à toi et te remet les éclats qu'elle avait cachés.",effects:{gold:28,progress:{combat:10}}}
    ]
   }
+ ,
+  {
+   id:"axiomance-name",kind:"epilogue",floor:7,place:"Le Palais des Serments",character:"Nyx, archiviste des absences",school:"Ombre",glyph:"☾",
+   title:"Le nom sous les cinq sceaux",
+   passage:"Au cœur du Palais des Serments, la page arrachée à ton histoire flotte au-dessus d'un pupitre. Nyx t'y attend. Elle ne détourne plus les yeux. « C'est moi qui ai retiré ton nom des registres. Tu étais encore un enfant lorsque les cinq Ordres ont compris que tes cinq résonances pouvaient se répondre. Ils ne voyaient pas un enfant : ils voyaient un moyen de commander à toutes les signatures. Je t'ai rendu introuvable pour qu'aucun d'eux ne puisse te réclamer. » Elle pose la page devant toi. L'encre ne révèle pas encore de lettres ; elle attend que tu décides ce que tu veux retrouver.",
+   choices:[
+    {id:"remember",title:"Écouter le nom oublié",description:"Tu poses la main sur la page. Tu n'entends pas un titre ni une prophétie, mais une voix familière qui te rappelle que tu as existé avant la Fracture.",effects:{resonance:{Ombre:6,Temps:6,"Âme":6,"Réalité":6,"Création":6},progress:{lore:20,exploration:12},flag:"axiomance-name-heard"}},
+    {id:"release",title:"Laisser le nom reposer",description:"Tu remercies Nyx, puis tu refermes doucement la page. Ton passé t'appartient, mais il n'a pas à gouverner la personne que tu es devenu.",effects:{mana:35,resonance:{"Âme":8,"Création":8},progress:{lore:20,exploration:12},flag:"axiomance-name-released"}}
+   ]
+  },
+  {
+   id:"axiomance-heart",kind:"epilogue",floor:8,place:"L’Antichambre du Drake",character:"Aveline, première archiviste du Codex",school:"Axiomance",glyph:"✥",
+   title:"Le cœur sous la Fracture",
+   passage:"Derrière la dernière porte, une silhouette attend devant une page blanche. Aveline, première archiviste du Codex, ne ressemble ni à un fantôme ni à une déesse : seulement à une femme qui a veillé trop longtemps. « Tu n'as pas été créé par la Fracture. Tu es né avant elle, avec une résonance que les cinq Ordres ne savaient pas nommer. Ils ont voulu faire de toi leur clef. J'ai confié le Codex à Nyx pour que ta mémoire soit cachée, pas détruite. Le Drake garde le dernier sceau parce qu'il sait ce que coûte une harmonie imposée. Il ne t'empêche pas d'avancer : il attend de voir ce que tu feras de ta liberté. » Aveline ouvre la page blanche. « Le Codex n'a jamais dû appartenir à un seul porteur. »",
+   choices:[
+    {id:"open",title:"Ouvrir le Codex à tous",description:"Tu déposes le grimoire au centre des routes. Chaque école pourra y inscrire ses connaissances sans en revendiquer la propriété. Le Codex devient une mémoire commune.",effects:{resonance:{Ombre:8,Temps:8,"Âme":8,"Réalité":8,"Création":8},progress:{lore:25,exploration:15},gold:20,flag:"axiomance-codex-shared"}},
+    {id:"carry",title:"Emporter le Codex comme témoin",description:"Tu gardes le grimoire auprès de toi, non comme une arme ou un trône, mais comme la mémoire vivante des routes. Tu promets de ne jamais en fermer les pages aux autres.",effects:{resonance:{"Âme":10,"Création":10},progress:{lore:25,exploration:15},mana:30,flag:"axiomance-codex-carried"}}
+   ]
+  }
  ];
  function pickCampaignEvent(floor){
+  const epilogueByFloor={7:"axiomance-name",8:"axiomance-heart"};
+  const epilogueId=epilogueByFloor[floor];
+  if(data.awakened&&epilogueId&&!data.eventHistory.includes(epilogueId)){
+   const epilogue=campaignEvents.find(event=>event.id===epilogueId);
+   if(epilogue)return epilogue;
+  }
   const trialByFloor={0:"trial-ombre",1:"trial-temps",2:"trial-ame",5:"trial-realite",6:"trial-creation"};
   const trialId=trialByFloor[floor];
   if(trialId&&!data.eventHistory.includes(trialId)){
@@ -280,7 +305,8 @@
   if(type!=="event"){originalChooseNode(type);return}
   const run=state.run;
   if(!run||!run.active||run.pending){originalChooseNode(type);return}
-  const allowed=run.floor===9?["boss"]:run.floor===4?["combat","elite","boss"]:run.floor%4===3?["rest","treasure"]:["combat","elite","event"];
+  const awakenedEpilogueFloor=data.awakened&&run.floor===7;
+  const allowed=run.floor===9?["boss"]:run.floor===4?["combat","elite","boss"]:run.floor%4===3?(awakenedEpilogueFloor?["rest","treasure","event"]:["rest","treasure"]):["combat","elite","event"];
   if(!allowed.includes("event"))return;
   const event=pickCampaignEvent(run.floor);
   if(!event){originalChooseNode(type);return}
