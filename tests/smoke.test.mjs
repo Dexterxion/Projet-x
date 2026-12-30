@@ -100,7 +100,7 @@ test("la bande-son procédurale originale et ses événements sont documentés",
 
 
 test("le moteur VFX est procédural, plafonné et sensible à la réduction des animations", () => {
-  assert.match(vfx, /const PRESETS=/);
+  assert.match(vfx, /const PRESETS\s*=/);
   assert.match(vfx, /maxParticles/);
   assert.match(vfx, /prefers-reduced-motion/);
   assert.match(vfx, /CodexVFX/);
