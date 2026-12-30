@@ -18,6 +18,7 @@ test("le document charge les ressources locales du jeu", () => {
   assert.match(html, /src\/audio-engine\.js/);
   assert.match(html, /src\/game\.js/);
   assert.match(html, /src\/combat-extension\.js/);
+  assert.match(serviceWorker, /codex-shell-v4/);
   assert.match(serviceWorker, /src\/vfx-engine\.js/);
   assert.match(serviceWorker, /src\/audio-engine\.js/);
   assert.doesNotMatch(html, /(?:src|href)=["']https?:\/\//i);
