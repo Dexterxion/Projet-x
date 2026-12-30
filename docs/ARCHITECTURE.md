@@ -13,11 +13,11 @@ L'extension de combat s'appuie sur des fonctions définies dans `game.js`. L'ord
 
 ## Limites connues à traiter
 
-- Les tests automatisés couvrent pour l'instant la structure et la syntaxe, pas toutes les règles de combat.
-- Le système de sauvegarde doit être testé avec des données anciennes, corrompues et partielles.
+- Les tests automatisés couvrent le démarrage, une incantation, la sauvegarde/restauration, un tour de combat, l'import JSON, le filtre de bibliothèque et une sauvegarde hostile ; ils ne couvrent pas encore toutes les règles et tous les effets de combat.
+- Le système de sauvegarde doit encore recevoir des jeux de fixtures historiques plus complets et des scénarios de migration entre versions.
 - Les effets de sorts et les effets de cartes doivent être vérifiés individuellement.
 - L'équilibrage des coûts, dégâts, risques et récompenses n'a pas encore fait l'objet d'une campagne de tests.
-- L'interface doit être auditée au clavier, avec lecteurs d'écran et avec réduction des animations.
+- Le balisage clavier, le lien d'évitement, les états de focus, les annonces de journal et la réduction des animations sont amorcés ; un audit lecteur d'écran et mobile reste à faire.
 - La logique de combat et les données de contenu sont encore trop couplées à l'interface.
 
 ## Feuille de route proposée
@@ -38,6 +38,10 @@ L'extension de combat s'appuie sur des fonctions définies dans `game.js`. L'ord
 - Améliorer les retours visuels et sonores sans gêner les préférences d'accessibilité.
 - Ajouter des outils d'équilibrage et des scénarios de test.
 - Recueillir des retours de joueurs et publier les changements importants.
+
+## Application web progressive
+
+Le projet peut être installé comme application web progressive : `manifest.webmanifest` décrit l'application et `service-worker.js` met en cache le shell statique. Le cache hors ligne ne synchronise pas les sauvegardes entre appareils. Le workflow Pages attend l'activation manuelle de GitHub Pages en source « GitHub Actions ».
 
 ## Principe
 
