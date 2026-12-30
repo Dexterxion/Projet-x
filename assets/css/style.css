@@ -533,6 +533,11 @@ main.panel{overflow:hidden}
 .campaign-dissonance-glyph{font-size:86px;line-height:1.2;color:#f09ab8;text-shadow:0 0 18px #ff7ba9,0 0 42px #a51f55,0 0 78px #3b0c26;animation:dissonancePulse 2.1s ease-in-out infinite}
 .campaign-dissonance-awaken{background:linear-gradient(100deg,#42152b,#782542,#2b1023)!important;border-color:#d66a91!important;box-shadow:0 0 28px #c03b7038!important}
 .campaign-dissonance-awaken:hover{filter:brightness(1.15)}
+.campaign-dissonance-price{margin:16px 0;border-color:#a34e72;background:linear-gradient(145deg,#2a1020,#160b14);box-shadow:inset 0 0 24px #7a24402b}
+.campaign-dissonance-price b{color:#f0a0bd}
+#sacrificeDissonancePeace{width:100%;margin-top:10px;border-color:#d66a91;background:linear-gradient(100deg,#4b142c,#822747);color:#fff0f5;box-shadow:0 0 20px #c03b7030}
+#sacrificeDissonancePeace:hover{filter:brightness(1.18);box-shadow:0 0 28px #c03b7050}
+
 .school-dissonance{color:#f2c0d0;background:conic-gradient(from 35deg at 50% 50%,#611735bb,#1a0d1abb,#ae315f99,#09070dbb,#611735bb)}
 .school-dissonance .codex-spell-core{width:72px;height:72px;border:2px solid #f5a6c1;background:radial-gradient(circle,#fff 0 4%,#f19bb8 17%,#9e2856 42%,#351027 68%,transparent 79%);box-shadow:0 0 30px #e34b82,inset 0 0 20px #5e1738}
 .school-dissonance .codex-spell-ring{width:166px;height:166px;border:2px dashed #df719b;box-shadow:0 0 28px #a72d5d,inset 0 0 22px #491027}
