@@ -126,3 +126,9 @@ Les rapports de bugs et propositions d'amélioration sont les bienvenus. Consult
 Le code original de ce projet est distribué sous licence Apache-2.0. Consulte le fichier [LICENSE](LICENSE) pour les conditions complètes. Les ressources tierces éventuelles peuvent être soumises à des licences distinctes ; leurs crédits et conditions devront être indiqués séparément.
 
 La campagne secrète comprend deux signatures incompatibles : l'Axiomance (Unisson) et la Dissonance (Rupture). Leurs conditions d'éveil, sorts et épilogues sont détaillés dans [docs/CAMPAIGN_LORE.md](docs/CAMPAIGN_LORE.md).
+
+## Console administrateur propriétaire
+
+La console administrateur est réservée au compte GitHub `Dexterxion`. L'accès est vérifié en direct via `GET https://api.github.com/user` avec un jeton personnel GitHub à granularité fine, sans permission ni accès aux dépôts. Le jeton est effacé immédiatement après la vérification et n'est jamais stocké par le jeu. Une nouvelle vérification est nécessaire après rechargement.
+
+Les commandes agissent uniquement sur la sauvegarde locale ouverte : XP, éclats, victoires, restauration des ressources, déblocage des sorts des signatures choisies et éveil de l'Axiomance ou de la Dissonance. Il ne s'agit pas d'une console serveur ni d'un contrôle des sauvegardes des autres joueurs : le jeu est hébergé comme application statique GitHub Pages.
