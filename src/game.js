@@ -15,8 +15,14 @@ const pacts=[
  {id:"ledger",name:"Pacte de la Dette",price:"8 mana prélevés après chaque incantation",desc:"Augmente les dégâts de 30 % pendant 3 incantations. En contrepartie, le Codex prélève 8 mana après chaque sort.",bonus:"damage",amount:1.3,uses:3,afterCastManaCost:8},
  {id:"sanguine",name:"Pacte de la Chair",price:"10 PV à la conclusion, puis 3 PV par incantation",desc:"Renforce de 50 % les soins et protections pendant 3 incantations. Chaque sort lancé coûte ensuite 3 PV.",bonus:"heal",amount:1.5,uses:3,hp:10,afterCastHpCost:3}
 ];
+const MAX_LEVEL=100;
+const MAX_ARCANE_POINTS=25;
+function xpRequiredForLevel(level){
+ const step=Math.max(0,level-1);
+ return Math.round(100+step*70+5*Math.pow(step,1.5));
+}
 function createInitialState(){
- return {name:"Aspirant occultiste",level:1,xp:0,mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Deux sorts élémentaires sont accessibles."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],saveVersion:2};
+ return {name:"Aspirant occultiste",level:1,xp:0,ascensionPoints:0,attributes:{vitality:0,mana:0,arcane:0},mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Deux sorts élémentaires sont accessibles."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],saveVersion:3};
 }
 let state=createInitialState();
 let selected=null, soundOn=false,audioCtx=null;
@@ -45,13 +51,55 @@ $("modal").addEventListener("keydown",event=>{
  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
 });
 function allSpells(){return [...baseSpells,...state.custom]}
-function rankName(){return ["I — Novice","II — Initié","III — Arcaniste","IV — Maître","V — Archonte"][Math.min(state.level-1,4)]}
+function rankName(){
+ const ranks=[
+  [1,"I — Novice"],[3,"II — Initié"],[6,"III — Arcaniste"],[10,"IV — Maître"],
+  [20,"V — Archonte"],[35,"VI — Grand Arcaniste"],[50,"VII — Transcendant"],[75,"VIII — Légende"]
+ ];
+ return ranks.filter(([minimum])=>state.level>=minimum).at(-1)?.[1]||ranks[0][1];
+}
 function renderStats(){
+ const required=state.level>=MAX_LEVEL?0:xpRequiredForLevel(state.level);
  $("mageName").value=state.name;$("level").textContent=state.level;$("gold").textContent=state.gold;
  $("known").textContent=state.known.length+state.custom.length;$("rankText").textContent=rankName();
  $("manaText").textContent=Math.floor(state.mana)+" / "+state.maxMana;$("hpText").textContent=Math.floor(state.hp)+" / "+state.maxHp;
- $("xpText").textContent=state.xp+" / "+(state.level*100);
- $("manaBar").style.width=100*state.mana/state.maxMana+"%";$("hpBar").style.width=100*state.hp/state.maxHp+"%";$("xpBar").style.width=100*state.xp/(state.level*100)+"%";
+ $("xpText").textContent=state.level>=MAX_LEVEL?"MAX":state.xp+" / "+required;
+ $("manaBar").style.width=Math.min(100,100*state.mana/state.maxMana)+"%";
+ $("hpBar").style.width=Math.min(100,100*state.hp/state.maxHp)+"%";
+ $("xpBar").style.width=(state.level>=MAX_LEVEL?100:Math.min(100,100*state.xp/required))+"%";
+}
+function renderLevelProgression(){
+ const attributes=state.attributes||{vitality:0,mana:0,arcane:0};
+ const arcaneBonus=Math.min(.5,attributes.arcane*.02);
+ $("ascensionPoints").textContent=state.ascensionPoints;
+ $("levelProgressText").textContent=state.level>=MAX_LEVEL
+  ?"Niveau maximal atteint : le Codex ne peut plus accorder d'expérience supplémentaire."
+  :"Prochain niveau : "+state.xp+" / "+xpRequiredForLevel(state.level)+" XP.";
+ $("attributeSummary").textContent="Voies choisies : Vitalité "+attributes.vitality+" · Réserve "+attributes.mana+" · Maîtrise "+Math.round(arcaneBonus*100)+" % de dégâts magiques.";
+ $("upgradeVitality").disabled=state.ascensionPoints<=0;
+ $("upgradeMana").disabled=state.ascensionPoints<=0;
+ $("upgradeArcane").disabled=state.ascensionPoints<=0||attributes.arcane>=MAX_ARCANE_POINTS;
+ $("upgradeArcane").textContent=attributes.arcane>=MAX_ARCANE_POINTS?"Maîtrise maximale":"Choisir : Maîtrise arcanique";
+ $("upgradeVitality").textContent="Choisir : Vitalité (+12 PV max)";
+ $("upgradeMana").textContent="Choisir : Réserve (+18 mana max)";
+}
+function allocateAttribute(key){
+ if(state.ascensionPoints<=0||!["vitality","mana","arcane"].includes(key))return;
+ if(key==="arcane"&&state.attributes.arcane>=MAX_ARCANE_POINTS){
+  popup("Maîtrise maximale","La maîtrise arcanique est déjà à son plafond de +50 %.");
+  return;
+ }
+ state.ascensionPoints--;
+ if(key==="vitality"){
+  state.attributes.vitality++;state.maxHp+=12;state.hp=Math.min(state.maxHp,state.hp+12);
+  log("Ascension : +12 PV maximum et +12 PV actuels.");
+ }else if(key==="mana"){
+  state.attributes.mana++;state.maxMana+=18;state.mana=Math.min(state.maxMana,state.mana+18);
+  log("Ascension : +18 mana maximum et +18 mana actuels.");
+ }else{
+  state.attributes.arcane++;log("Ascension : maîtrise arcanique +2 % de dégâts magiques.");
+ }
+ renderAll();
 }
 function renderLogs(){$("miniLog").innerHTML=state.logs.slice(0,5).map(x=>`<p>${escapeHtml(x)}</p>`).join("");$("fullLog").innerHTML=state.logs.map(x=>`<p>${escapeHtml(x)}</p>`).join("")}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -90,6 +138,10 @@ function cast(id){
  state.mana-=cost;state.casts++;state.turn++;state.cooldowns[id]=s.cooldown;
  let pact=state.activePact;
  if(pact?.bonus==="damage"&&["damage","drain","chaos"].includes(s.effect)&&(s.damage||0)>0)s={...s,damage:Math.round(s.damage*pact.amount)};
+ if((s.damage||0)>0&&state.attributes.arcane>0){
+  const masteryBonus=Math.min(.5,state.attributes.arcane*.02);
+  s={...s,damage:Math.round(s.damage*(1+masteryBonus))};
+ }
  if(pact?.bonus==="heal"&&s.effect==="heal")s={...s,healAmount:Math.round((Number.isFinite(s.healAmount)?s.healAmount:35)*pact.amount)};
  if(pact?.bonus==="heal"&&s.effect==="shield")s={...s,shieldAmount:Math.round((Number.isFinite(s.shieldAmount)?s.shieldAmount:15)*pact.amount)};
  if(s.effect==="damage"){let reward=Math.max(2,Math.floor(s.damage/12));log(s.name+" frappe la cible pour "+s.damage+" dégâts magiques et rapporte "+reward+" éclats.");state.gold+=reward}
@@ -104,10 +156,28 @@ function cast(id){
  if(pact?.afterCastManaCost){const paid=Math.min(state.mana,pact.afterCastManaCost);state.mana=Math.max(0,state.mana-pact.afterCastManaCost);log("La dette du pacte prélève "+paid+" mana après l'incantation.");}
  if(pact?.afterCastHpCost){state.hp=Math.max(1,state.hp-pact.afterCastHpCost);log("Le pacte prélève "+pact.afterCastHpCost+" PV après l'incantation.");}
  if(pact){pact.uses--;if(pact.uses<=0){log("Le pacte "+pact.name+" est arrivé à son terme.");state.activePact=null}}
- gainXp(20+Math.floor((s.damage||0)/5));tickCooldowns();state.cooldowns[id]=s.cooldown;renderAll();
+ tickCooldowns();state.cooldowns[id]=s.cooldown;renderAll();
  $("spellDetail").classList.add("spell-flash");setTimeout(()=>$("spellDetail").classList.remove("spell-flash"),800);
 }
-function gainXp(n){state.xp+=n;while(state.xp>=state.level*100){state.xp-=state.level*100;state.level++;state.maxMana+=15;state.maxHp+=10;state.mana=state.maxMana;state.hp=state.maxHp;log("NIVEAU SUPÉRIEUR ! Tu atteins le niveau "+state.level+". Ressources restaurées.");popup("Éveil du mage","Tu atteins le niveau "+state.level+". Tes réserves augmentent.");}}
+function gainXp(amount){
+ if(!Number.isFinite(amount)||amount<=0||state.level>=MAX_LEVEL)return;
+ state.xp+=Math.floor(amount);
+ const gained=[];
+ while(state.level<MAX_LEVEL&&state.xp>=xpRequiredForLevel(state.level)){
+  state.xp-=xpRequiredForLevel(state.level);
+  state.level++;
+  state.ascensionPoints++;
+  state.maxHp+=5;state.maxMana+=5;
+  state.hp=Math.min(state.maxHp,state.hp+5);
+  state.mana=Math.min(state.maxMana,state.mana+5);
+  gained.push(state.level);
+  log("NIVEAU SUPÉRIEUR ! Tu atteins le niveau "+state.level+".");
+ }
+ if(state.level>=MAX_LEVEL)state.xp=0;
+ if(gained.length){
+  popup("Éveil du mage","Niveau(x) "+gained.join(", ")+" atteint(s). Tu gagnes "+gained.length+" point(s) d'ascension. Affecte-les dans Progression & sceaux.");
+ }
+}
 function renderUnlocks(){
  $("unlockList").innerHTML=baseSpells.map(s=>{let ok=state.known.includes(s.id);const req=s.unlock||{};let condition=state.level>=s.level&&(s.id==="devour"?state.casts>=3:s.id==="rebirth"?state.casts>=8&&state.gold>=50:s.id==="rewrite"?state.pactsDone>=1:s.id==="nihil"?state.casts>=15&&state.pactsDone>=2&&state.gold>=100:true)&&(req.casts===undefined||state.casts>=req.casts)&&(req.gold===undefined||state.gold>=req.gold)&&(req.pacts===undefined||state.pactsDone>=req.pacts)&&(req.wins===undefined||state.wins>=req.wins);
  return `<div class="detail"><h3>${ok?"✧":"🔒"} ${ok?s.name:"Sceau — "+s.rank}</h3><p>${escapeHtml(s.condition)}</p><p class="muted">Progression : ${ok?"Débloqué":condition?"Conditions remplies":"En attente"}</p><button class="unlockBtn" data-id="${s.id}" ${ok||!condition?"disabled":""}>${ok?"Déjà inscrit":"Briser le sceau"}</button></div>`}).join("");
@@ -407,13 +477,16 @@ function renderCombat(){
 }
 $("startBattle").onclick=startBattle;$("endTurn").onclick=endTurn;$("potion").onclick=()=>{if(!state.battle||state.battle.over||state.potions<=0)return;state.potions--;state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Potion : +25 PV.");renderCombat();renderStats()};$("escape").onclick=()=>{if(!state.run?.active)return;if(confirm("Abandonner cette expédition ?")){state.run.active=false;state.run.failed=true;state.run.pending=null;state.battle=null;showRunDefeat("Expédition abandonnée");renderCombat()}};
 
-function renderAll(){renderStats();document.querySelectorAll("#filters button").forEach(b=>{const active=b.dataset.filter===state.filter;b.classList.toggle("active",active);b.classList.toggle("secondary",!active)});renderLibrary();renderUnlocks();renderForge();renderPacts();renderLogs();renderCombat();autoSave()}
+function renderAll(){renderStats();renderLevelProgression();document.querySelectorAll("#filters button").forEach(b=>{const active=b.dataset.filter===state.filter;b.classList.toggle("active",active);b.classList.toggle("secondary",!active)});renderLibrary();renderUnlocks();renderForge();renderPacts();renderLogs();renderCombat();autoSave()}
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view))});
 document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll("#filters button").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});renderLibrary();autoSave()});
 $("search").oninput=renderLibrary;
+$("upgradeVitality").onclick=()=>allocateAttribute("vitality");
+$("upgradeMana").onclick=()=>allocateAttribute("mana");
+$("upgradeArcane").onclick=()=>allocateAttribute("arcane");
 $("mageName").onchange=()=>{state.name=$("mageName").value.trim()||"Mage sans nom";log("Le porteur du Codex se nomme désormais "+state.name+".")};
 $("restBtn").onclick=()=>{if(state.run?.active){popup("Repos indisponible","Pendant une expédition, utilise les sanctuaires de la carte pour récupérer ta vitalité.");return}state.turn++;state.hp=Math.min(state.maxHp,state.hp+35);state.mana=Math.min(state.maxMana,state.mana+45);tickCooldowns();log("Repos au Codex : +35 vitalité, +45 mana. Les recharges avancent d'un tour.");renderAll()};
-$("meditateBtn").onclick=()=>{if(state.run?.active){popup("Méditation indisponible","La méditation est réservée au refuge, hors expédition.");return}state.turn++;state.mana=Math.min(state.maxMana,state.mana+30);gainXp(10);tickCooldowns();log("Méditation au Codex : +30 mana et +10 expérience.");renderAll()};
+$("meditateBtn").onclick=()=>{if(state.run?.active){popup("Méditation indisponible","La méditation est réservée au refuge, hors expédition.");return}state.turn++;state.mana=Math.min(state.maxMana,state.mana+30);tickCooldowns();log("Méditation au Codex : +30 mana. Aucune expérience n'est accordée hors combat.");renderAll()};
 $("customPower").oninput=()=>{$("powerValue").textContent=$("customPower").value;previewForge()};
 $("customRisk").onchange=previewForge;$("customEffect").onchange=previewForge;
 function forgePowerLimit(){return Math.min(10,Math.max(2,state.level*2))}
@@ -434,7 +507,7 @@ function updateSoundButton(){$("soundBtn").textContent="♫ Son : "+(soundOn?"ON
 try{soundOn=localStorage.getItem("codexSoundEnabled")==="true"}catch(error){/* Les préférences restent désactivées si le stockage est interdit. */}
 updateSoundButton();
 $("soundBtn").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem("codexSoundEnabled",String(soundOn))}catch(error){/* Le jeu reste jouable sans stockage des préférences. */}updateSoundButton();if(soundOn)sound(520,.25)};
-const SAVE_VERSION=2;
+const SAVE_VERSION=3;
 function isRecord(value){return !!value&&typeof value==="object"&&!Array.isArray(value)}
 function boundedNumber(value,fallback,min,max){return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback}
 function sanitizeCard(card){
@@ -460,7 +533,24 @@ function sanitizeSave(parsed,defaults=state){
  if(!isRecord(parsed))return null;
  const next={...defaults};
  if(typeof parsed.name==="string")next.name=parsed.name.trim().slice(0,32)||"Aspirant occultiste";
- for(const [key,min,max] of [["level",1,100],["xp",0,100000],["gold",0,100000000],["casts",0,1000000],["pactsDone",0,100000],["turn",0,10000000],["potions",0,999],["wins",0,1000000]])next[key]=boundedNumber(parsed[key],next[key],min,max);
+ for(const [key,min,max] of [["level",1,MAX_LEVEL],["xp",0,1000000],["gold",0,100000000],["casts",0,1000000],["pactsDone",0,100000],["turn",0,10000000],["potions",0,999],["wins",0,1000000]])next[key]=boundedNumber(parsed[key],next[key],min,max);
+ const earnedPoints=Math.max(0,next.level-1);
+ const rawAttributes=isRecord(parsed.attributes)?parsed.attributes:{};
+ next.attributes={
+  vitality:boundedNumber(rawAttributes.vitality,0,0,earnedPoints),
+  mana:boundedNumber(rawAttributes.mana,0,0,earnedPoints),
+  arcane:boundedNumber(rawAttributes.arcane,0,0,Math.min(MAX_ARCANE_POINTS,earnedPoints))
+ };
+ let assigned=next.attributes.vitality+next.attributes.mana+next.attributes.arcane;
+ if(assigned>earnedPoints){
+  let excess=assigned-earnedPoints;
+  for(const key of ["arcane","mana","vitality"]){
+   const take=Math.min(excess,next.attributes[key]);next.attributes[key]-=take;excess-=take;
+  }
+  assigned=earnedPoints;
+ }
+ next.ascensionPoints=boundedNumber(parsed.ascensionPoints,Math.max(0,earnedPoints-assigned),0,Math.max(0,earnedPoints-assigned));
+ if(next.level>=MAX_LEVEL)next.xp=0;
  next.maxHp=boundedNumber(parsed.maxHp,next.maxHp,1,100000);next.maxMana=boundedNumber(parsed.maxMana,next.maxMana,1,100000);
  next.hp=boundedNumber(parsed.hp,next.maxHp,0,next.maxHp);next.mana=boundedNumber(parsed.mana,next.maxMana,0,next.maxMana);
  if(Array.isArray(parsed.known))next.known=[...new Set(parsed.known.filter(x=>typeof x==="string"&&x.length<=100))].slice(0,200);
@@ -538,6 +628,8 @@ try {
  if(!isRecord(state.cooldowns))state.cooldowns={};
  if(!Number.isFinite(state.maxHp)||state.maxHp<=0)state.maxHp=100;
  if(!Number.isFinite(state.maxMana)||state.maxMana<=0)state.maxMana=100;
+ if(!isRecord(state.attributes))state.attributes={vitality:0,mana:0,arcane:0};
+ if(!Number.isFinite(state.ascensionPoints))state.ascensionPoints=Math.max(0,state.level-1);
  if(!Number.isFinite(state.hp))state.hp=state.maxHp;
  if(!Number.isFinite(state.mana))state.mana=state.maxMana;
  if(!Number.isFinite(state.potions))state.potions=2;
