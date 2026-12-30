@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## En préparation — phase 2 : équilibrage
+
+- Les sorts de soin et de protection restaurent désormais des montants différenciés selon leur rang et leur coût ; les sorts chaotiques infligent leurs dégâts annoncés et les pactes offensifs renforcent aussi les effets de drain et de chaos.
+- La forge limite la puissance accessible au niveau du mage et utilise une progression de risque plus graduelle ; les nouvelles valeurs des créations sont bornées lors de la restauration des sauvegardes.
+- Les cartes gratuites à pioche et génération d’énergie ont été rééquilibrées ; l’Offrande vitale demande une contrepartie plus importante, tandis que les altérations et cartes de défense ont été ajustées.
+- Les ennemis sont désormais sélectionnés dans des groupes adaptés aux premiers, moyens et derniers étages ; les rencontres élites tardives peuvent inclure le Drake du dernier sceau.
+- Les actions de repos et de méditation sont réservées au refuge, afin de ne pas contourner les choix de récupération pendant une expédition.
+- Ajout de tests Chromium sur les cartes rééquilibrées, les soins, les sorts chaotiques, la limite de forge, les rencontres par palier et les actions de récupération.
+
 ## En préparation — audit de fiabilité du combat
 
 - La relique offensive ne renforce désormais que les cartes d'attaque qui infligent des dégâts ; les cartes défensives ne causent plus de dégâts involontaires.
