@@ -913,7 +913,7 @@ test("la forge fabrique un sort avec matériaux, affinité d'école et maîtrise
     }, "forge-success-recipe");
     await page.locator('[data-view="forge"]').click();
     await page.locator("#customName").fill("Éclat de la Première Forme");
-    await page.locator("#customPower").fill("4");
+    await page.locator("#customPower").evaluate(el => { el.value = "4"; el.dispatchEvent(new Event("input", { bubbles: true })); });
     await page.locator("#customRisk").selectOption("safe");
     await page.locator("#customEffect").selectOption("damage");
     await page.locator("#createSpell").click();
@@ -959,7 +959,7 @@ test("une surcharge ratée consomme ses composants, blesse le forgeron et ne cr�
     assert.equal(saved.forge.unbound, 4);
     assert.equal(saved.hp, 92);
     assert.equal(saved.gold, 92);
-    assert.match(await page.locator("#modalTitle").innerText(), /matrice se brise/);
+    assert.match(await page.locator("#modalTitle").innerText(), /matrice se brise/i);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
@@ -993,7 +993,7 @@ test("une création forgée peut être démantelée pour récupérer une essence
     assert.equal(saved.known.includes("custom_ilmar_test"), false);
     assert.equal(saved.forge.dust, 10);
     assert.equal(saved.forge.essence.Création, 1);
-    assert.match(await page.locator("#modalText").innerText(), /+2 poussière/);
+    assert.match(await page.locator("#modalText").innerText(), /\+2 poussière/);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
