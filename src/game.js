@@ -448,7 +448,7 @@ function sanitizeSave(parsed,defaults=state){
  if(Array.isArray(parsed.battle))next.battle=null;else next.battle=sanitizeBattle(parsed.battle);
  if(isRecord(parsed.run)&&typeof parsed.run.active==="boolean"){
   const route=Array.isArray(parsed.run.route)?parsed.run.route.filter(x=>["combat","elite","event","rest","treasure","boss"].includes(x)).slice(0,10):[];
-  next.run={active:parsed.run.active,floor:boundedNumber(parsed.run.floor,0,0,10),route,bossesDefeated:boundedNumber(parsed.run.bossesDefeated,route.filter(x=>x==="boss").length,0,2),completed:parsed.run.completed===true,failed:parsed.run.failed===true,pending:["combat","elite","event","rest","treasure","boss"].includes(parsed.run.pending)?parsed.run.pending:null,rewardClaimed:parsed.run.rewardClaimed===true,relicRewardClaimed:parsed.run.relicRewardClaimed===true};
+  next.run={active:parsed.run.active,floor:boundedNumber(parsed.run.floor,0,0,10),route,bossesDefeated:boundedNumber(parsed.run.bossesDefeated,0,0,2),completed:parsed.run.completed===true,failed:parsed.run.failed===true,pending:["combat","elite","event","rest","treasure","boss"].includes(parsed.run.pending)?parsed.run.pending:null,rewardClaimed:parsed.run.rewardClaimed===true,relicRewardClaimed:parsed.run.relicRewardClaimed===true};
  }else next.run=null;
  if(next.battle&&next.run?.pending==="boss"&&next.battle.enemy.boss!==true){next.battle.enemy.boss=true;next.battle.enemy.bossId=next.battle.enemy.kind==="dragon"?"final-drake":"seal-guardian";}
  if(["Tous","Ombre","Temps","Âme","Réalité","Création"].includes(parsed.filter))next.filter=parsed.filter;
