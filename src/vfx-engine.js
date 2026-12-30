@@ -268,9 +268,48 @@
     return true;
   }
 
+  const SCHOOL_STYLES = {
+    "Ombre":    { className: "school-shadow", glyph: "☾" },
+    "Temps":    { className: "school-time", glyph: "◷" },
+    "Âme":      { className: "school-soul", glyph: "✧" },
+    "Réalité":  { className: "school-reality", glyph: "◇" },
+    "Création": { className: "school-creation", glyph: "✿" }
+  };
+
+  function spell(school, targetSelector = "#spellDetail") {
+    const target = document.querySelector(targetSelector);
+    const style = SCHOOL_STYLES[school];
+    if (!target || !style) return false;
+
+    target.querySelector(".codex-spell-overlay")?.remove();
+    const overlay = document.createElement("div");
+    overlay.className = "codex-spell-overlay " + style.className;
+    overlay.setAttribute("aria-hidden", "true");
+
+    const core = document.createElement("i");
+    core.className = "codex-spell-core";
+    const orbit = document.createElement("i");
+    orbit.className = "codex-spell-orbit";
+    const ring = document.createElement("i");
+    ring.className = "codex-spell-ring";
+    const glyph = document.createElement("span");
+    glyph.className = "codex-spell-glyph";
+    glyph.textContent = style.glyph;
+    const sparkA = document.createElement("i");
+    sparkA.className = "codex-spell-spark spark-a";
+    const sparkB = document.createElement("i");
+    sparkB.className = "codex-spell-spark spark-b";
+
+    overlay.append(core, ring, orbit, glyph, sparkA, sparkB);
+    target.appendChild(overlay);
+    window.setTimeout(() => overlay.remove(), reducedQuery?.matches ? 420 : 1450);
+    return true;
+  }
+
   function clear() {
     particles = [];
     rings = [];
+    document.querySelectorAll(".codex-spell-overlay").forEach(element => element.remove());
     if (frameHandle) window.cancelAnimationFrame(frameHandle);
     frameHandle = 0;
     lastFrame = 0;
@@ -289,6 +328,7 @@
 
   window.CodexVFX = Object.freeze({
     burst,
+    spell,
     clear,
     getStats() {
       reducedMotion = !!reducedQuery?.matches;
