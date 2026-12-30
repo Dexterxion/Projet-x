@@ -443,3 +443,269 @@ test("une potion restaure 25 PV et ne peut pas être utilisée deux fois", async
     await page.close();
   }
 });
+
+
+async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak = 0, relics = [], run = { active: true, floor: 0, route: [], pending: "combat" }, gold = 0, battleOverride = undefined } = {}) {
+  const starterCard = card === undefined ? {
+    id: "strike",
+    uid: "phase1_card",
+    name: "Frappe runique",
+    type: "attack",
+    cost: 1,
+    desc: "Inflige 6 dégâts.",
+    icon: "⚔️",
+    damage: 6
+  } : card;
+  const battleEnemy = {
+    name: "Cible de l'audit",
+    kind: "wolf",
+    hp: 48,
+    maxHp: 48,
+    atk: 8,
+    xp: 0,
+    gold: 0,
+    ...enemy
+  };
+  const save = {
+    name: "Mage audit",
+    level: 1,
+    xp: 0,
+    mana: 100,
+    maxMana: 100,
+    hp: 100,
+    maxHp: 100,
+    gold,
+    casts: 0,
+    pactsDone: 0,
+    known: ["eclipse", "prison"],
+    custom: [],
+    cooldowns: {},
+    logs: [],
+    potions: 2,
+    wins: 0,
+    run,
+    deck: starterCard ? [starterCard] : [],
+    relics,
+    battle: battleOverride === undefined ? {
+      enemy: battleEnemy,
+      turn,
+      over: false,
+      won: false,
+      block: 0,
+      energy: 3,
+      maxEnergy: 3,
+      weak,
+      poison: 0,
+      burn: 0,
+      hand: starterCard ? [starterCard] : [],
+      draw: [],
+      discard: []
+    } : battleOverride,
+    saveVersion: 2
+  };
+  await page.addInitScript(data => {
+    const seedKey = "__codexPhase1SaveSeeded";
+    if (sessionStorage.getItem(seedKey) !== "1") {
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify(data));
+      sessionStorage.setItem(seedKey, "1");
+    }
+  }, save);
+  await page.reload({ waitUntil: "load" });
+  await page.locator("#combatPanel").waitFor({ state: "attached" });
+}
+
+test("la relique offensive n'ajoute pas de dégâts aux cartes défensives", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: {
+        id: "defend",
+        uid: "defend_with_fang",
+        name: "Garde gravée",
+        type: "skill",
+        cost: 1,
+        desc: "Gagne 5 blocage.",
+        icon: "🛡️",
+        block: 5
+      },
+      relics: [{ id: "fang" }]
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="defend_with_fang"]').click();
+    assert.equal(await page.locator("#blockValue").innerText(), "5");
+    assert.match(await page.locator("#combatEnemyHpText").innerText(), /^48 \/ 48/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la relique offensive augmente bien les dégâts des attaques", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: {
+        id: "strike",
+        uid: "strike_with_fang",
+        name: "Frappe runique",
+        type: "attack",
+        cost: 1,
+        desc: "Inflige 6 dégâts.",
+        icon: "⚔️",
+        damage: 6
+      },
+      relics: [{ id: "fang" }]
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="strike_with_fang"]').click();
+    assert.match(await page.locator("#combatEnemyHpText").innerText(), /^40 \/ 48/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("un type d'ennemi importé ne peut pas injecter d'attribut HTML", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { kind: 'wolf" onmouseover="window.__phase1Xss=true' }
+    });
+    await page.locator('[data-view="combat"]').click();
+    const sprite = page.locator("#enemySprite [data-creature]");
+    assert.equal(await sprite.getAttribute("data-creature"), "skull");
+    assert.equal(await sprite.getAttribute("onmouseover"), null);
+    assert.equal(await page.evaluate(() => window.__phase1Xss === true), false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'intention affichée correspond aux dégâts réels d'une attaque renforcée", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { kind: "dragon", atk: 10 },
+      turn: 2,
+      weak: 1
+    });
+    await page.locator('[data-view="combat"]').click();
+    assert.equal(await page.locator("#enemyIntent").innerText(), "Attaque renforcée : 13 dégâts");
+    await page.locator("#endTurn").click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "87 / 100 PV");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une double activation de la récompense ne fait avancer qu'un seul étage", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: {
+        id: "strike",
+        uid: "finish_target",
+        name: "Frappe runique",
+        type: "attack",
+        cost: 1,
+        desc: "Inflige 6 dégâts.",
+        icon: "⚔️",
+        damage: 6
+      },
+      enemy: { hp: 1, maxHp: 48 }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="finish_target"]').click();
+    assert.equal(await page.locator("#continueRun").isVisible(), true);
+    await page.evaluate(() => {
+      const button = document.querySelector("#continueRun");
+      button.click();
+      button.click();
+    });
+    assert.equal(await page.locator("#runMap .map-node.current small").first().innerText(), "Étage 2");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("la récompense d'une victoire est restaurée après rechargement sans rejouer le combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: {
+        id: "strike",
+        uid: "finish_before_reload",
+        name: "Frappe runique",
+        type: "attack",
+        cost: 1,
+        desc: "Inflige 6 dégâts.",
+        icon: "⚔️",
+        damage: 6
+      },
+      enemy: { hp: 1, maxHp: 48 }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="finish_before_reload"]').click();
+    const winsBeforeReload = await page.locator("#wins").innerText();
+    const goldBeforeReload = await page.locator("#gold").innerText();
+    assert.equal(await page.locator("#continueRun").isVisible(), true);
+
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+    const rewardDebug = await page.evaluate(() => ({
+      run: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.run,
+      battle: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle,
+      panelClass: document.querySelector("#rewardPanel")?.className,
+      panelHtml: document.querySelector("#rewardPanel")?.innerHTML
+    }));
+    assert.equal(await page.locator("#continueRun").isVisible(), true, JSON.stringify(rewardDebug));
+    assert.equal(await page.locator("#wins").innerText(), winsBeforeReload);
+    assert.equal(await page.locator("#gold").innerText(), goldBeforeReload);
+    await page.locator("#continueRun").click();
+    assert.equal(await page.locator("#runMap .map-node.current small").first().innerText(), "Étage 2");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une récompense de trésor en attente n'est pas créditée deux fois après rechargement", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      battleOverride: null,
+      gold: 37,
+      run: {
+        active: true,
+        floor: 3,
+        route: ["combat", "combat", "combat", "treasure"],
+        pending: "treasure",
+        rewardClaimed: false,
+        relicRewardClaimed: false
+      },
+      relics: [{ id: "fang" }, { id: "heart" }, { id: "battery" }, { id: "purse" }]
+    });
+    await page.locator('[data-view="combat"]').click();
+    const treasureDebug = await page.evaluate(() => ({
+      run: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.run,
+      battle: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle,
+      panelClass: document.querySelector("#rewardPanel")?.className,
+      panelHtml: document.querySelector("#rewardPanel")?.innerHTML
+    }));
+    assert.equal(await page.locator("#continueRun").isVisible(), true, JSON.stringify(treasureDebug));
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+    assert.equal(await page.locator("#gold").innerText(), "57");
+    assert.equal(await page.locator("#runMap .map-node.current small").first().innerText(), "Étage 5");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
