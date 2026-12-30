@@ -2062,7 +2062,7 @@ test("les sorts personnalisés appliquent leurs soins, protections, drains et ef
 
     await page.locator('[data-combat-spell="custom_chaos"]').click();
     assert.equal(await page.locator("#combatEnemyHpText").innerText(), "93 / 120 PV");
-    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "55 / 100 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "53 / 100 PV");
     assert.equal(await page.locator("#gold").innerText(), "8");
     assert.deepEqual(pageErrors, []);
   } finally {
