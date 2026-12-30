@@ -222,6 +222,8 @@
   }
 
   function burst(name, options = {}) {
+    reducedMotion = !!reducedQuery?.matches;
+    if (reducedMotion) clear();
     const presetName = PRESETS[name] ? name : "impact";
     const preset = PRESETS[presetName];
     if (!ensureCanvas()) return false;
@@ -289,6 +291,7 @@
     burst,
     clear,
     getStats() {
+      reducedMotion = !!reducedQuery?.matches;
       return {
         particleCount: particles.length,
         ringCount: rings.length,
