@@ -577,7 +577,11 @@ function sanitizeCampaignData(raw,fallback){
    balance:["renounce","claim"].includes(rawChoices.balance)?rawChoices.balance:null
   },
   echoes:Array.isArray(source.echoes)?source.echoes.filter(school=>schools.includes(school)).slice(0,3):[],
-  awakened:source.awakened===true&&!!primary&&!!secondary
+  awakened:source.awakened===true&&!!primary&&!!secondary,
+  eventHistory:Array.isArray(source.eventHistory)?[...new Set(source.eventHistory.filter(id=>typeof id==="string"&&/^[a-z0-9-]{1,60}$/.test(id)))].slice(-60):[],
+  eventChoices:isRecord(source.eventChoices)?Object.fromEntries(Object.entries(source.eventChoices).filter(([id,choice])=>/^[a-z0-9-]{1,60}$/.test(id)&&typeof choice==="string"&&/^[a-z0-9-]{1,40}$/.test(choice)).slice(0,60)): {},
+  storyFlags:Array.isArray(source.storyFlags)?[...new Set(source.storyFlags.filter(flag=>typeof flag==="string"&&/^[a-z0-9-]{1,60}$/.test(flag)))].slice(0,60):[],
+  activeEvent:typeof source.activeEvent==="string"&&/^[a-z0-9-]{1,60}$/.test(source.activeEvent)?source.activeEvent:null
  };
 }
 function sanitizeCard(card){
