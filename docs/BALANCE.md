@@ -28,6 +28,39 @@ Les soins ne sont plus uniformes : Couture des esprits restaure 18 PV, Graine de
 
 La puissance maximale de forge est de deux points par niveau, plafonnée à dix. Les formules de risque sont désormais graduelles : stable = max(5 %, puissance × 3), instable = min(70 %, 10 + puissance × 4), très risqué = min(90 %, 20 + puissance × 6). La puissance d'une création reste liée au coût (10 mana par point), à la recharge (un tour par tranche de deux points) et à son effet.
 
+### Forge d'Ilmar — coûts, risques et progression
+
+La forge est désormais une boucle persistante de récolte, fabrication, maîtrise et démantèlement. Une nouvelle sauvegarde commence avec 5 poussières runiques et 2 fragments libres. Les victoires donnent 2 poussières et 1 essence spécialisée ; une élite donne 3 poussières, 2 essences et 1 noyau de fracture ; un boss donne 5 poussières, 3 essences et 2 noyaux. Les essences proviennent de la signature liée au type d'ennemi : loup = Ombre, cultiste = Âme, chevalier = Réalité, démon = Création, gardien ou dragon = Temps.
+
+| Composant | Coût / fonction |
+|---|---|
+| Poussière runique | 1 + arrondi supérieur de la moitié de la puissance ; l'Éclat de Fracture demande 1 poussière supplémentaire. |
+| Essence de signature | 1 par formule, 2 à partir de puissance 7 ; les fragments libres remplacent les essences spécialisées manquantes. |
+| Noyau de fracture | 1 à partir de puissance 6 ; les catalyseurs avancés en consomment également. |
+| Éclats | 4 par point de puissance. |
+| Mana d'incantation | 10 par point de puissance ; dépensé plus tard au lancement, pas pendant la fabrication. |
+
+Les chances de rupture de matrice sont de 5 % pour la soudure stable, 18 % pour la tension contrôlée et 32 % pour la surcharge, avant bonus de maîtrise et de catalyseur. Chaque fragment libre utilisé à la place d'une essence spécialisée ajoute 4 points au risque de rupture et 2 points au risque d'incantation : il permet de bricoler une recette, mais la rend moins précise. L'échec consomme les composants, restitue 1 poussière et inflige respectivement au moins 2, 4 ou 8 PV selon la méthode. La formule n'est créée que si la fabrication réussit.
+
+Chaque création réussie augmente la maîtrise de son école de 1 point (2 pour une surcharge). La maîtrise réduit le risque d'échec de fabrication de 2 points par niveau, jusqu'à 12 points. Au seuil 2, le Fil d'Écho réduit le risque d'incantation de 10 points et ajoute 1 tour de recharge ; au seuil 4, l'Éclat de Fracture augmente le rendement de 20 %, ajoute 12 points de risque d'incantation et un tribut vital, tout en augmentant le risque de rupture de 14 points. Le Noyau harmonique d'Ilmar est réservé au choix narratif de partage de la formule de Création.
+
+Les affinités modifient la formule : Ombre (+10 % aux projections offensives, +2 risque), Temps (−1 tour de recharge, −4 risque), Âme (+15 % aux soins et +12 % au drain, −2 risque), Réalité (+16 % aux dégâts, +6 risque), Création (+18 % aux protections, +1 recharge, −2 risque). Les effets sont arrondis à l'entier le plus proche. Le démantèlement d'une création rend max(1, partie entière de la puissance / 3) poussière et 1 essence de l'école ; les noyaux et éclats investis ne sont pas restitués.
+
+### Contrecoups et malus des sorts
+
+Tous les sorts qui déclarent un risque utilisent le même jet : le sort applique d'abord son effet, puis le contrecoup n'arrive que si le jet tombe sous le pourcentage affiché. En cas d'échec, la perte dépend du risque effectif après modification par les pactes :
+
+- PV perdus = max(4, arrondi(PV maximum × risque / 125)).
+- Mana perdu = max(3, arrondi(coût de mana réel × risque / 200)).
+
+Le Pacte du Voile réduit donc à la fois la probabilité et la gravité du contrecoup. Le tribut personnel d'un sort est distinct : il est prélevé à chaque lancement, même si le jet de risque est favorable. Les fiches de la bibliothèque et du combat affichent la probabilité, la perte estimée en cas d'échec et le tribut garanti.
+
+### Dissonance — puissance et prix
+
+Les trois sorts de Dissonance sont volontairement supérieurs aux sorts ordinaires, mais cumulent des risques élevés (38 à 45 %) et des tributs vitaux garantis (12 à 20 PV). Une **Rupture des cinq sceaux** qui échoue peut donc retirer 20 PV de tribut, puis environ un tiers des PV maximum et une part du mana en contrecoup. **Décret du silence** et **Couronne de l'Unique** ont également leurs propres tributs, en plus de leur risque aléatoire. Un jet favorable laisse le sort puissant sans infliger le contrecoup aléatoire : le risque n'est pas un malus systématique.
+
+Une voie secrète permet de supprimer les effets négatifs intrinsèques de la Dissonance : il faut choisir d'inscrire le nom de Souverain des Sceaux au Palais des Serments, sceller les cinq voix sous son nom dans l'Antichambre du Drake, puis sacrifier le dernier rêve de paix. Ce choix est irréversible. Il neutralise les contrecoups et tributs propres aux sorts de Dissonance, mais ne supprime ni leur coût normal en mana, ni leurs recharges, ni les pénalités d'un pacte actif. Cette maîtrise est une récompense narrative, pas un bonus gratuit de forge.
+
 ## Rencontres
 
 | Palier | Combats normaux possibles | Élites possibles |

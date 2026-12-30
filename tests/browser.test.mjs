@@ -857,6 +857,222 @@ test("un sort chaotique inflige ses dégâts et le pacte de Braise les renforce"
   }
 });
 
+
+test("la forge possède des réserves initiales et conserve les cinq essences", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator('[data-view="forge"]').click();
+    const resources = await page.locator("#forgeMaterials").innerText();
+    const essences = await page.locator("#forgeEssences").innerText();
+    assert.match(resources, /5/);
+    assert.match(resources, /2/);
+    for (const school of ["Ombre", "Temps", "Âme", "Réalité", "Création"]) assert.ok(essences.includes(school));
+    assert.equal(await page.locator("#forgeMastery .forge-mastery-row").count(), 5);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les victoires apportent les matériaux propres aux Forges d'Ilmar", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const finisher = { id: "forge_finisher", uid: "forge_victory", name: "Marteau de test", type: "attack", cost: 0, desc: "Vainc la cible.", icon: "⚒", damage: 300 };
+    await installCombatSave(page, {
+      card: finisher,
+      enemy: { name: "Loup des brumes", kind: "wolf", hp: 48, maxHp: 48, atk: 0, xp: 0, gold: 10 },
+      run: { active: true, floor: 0, route: [], bossesDefeated: 0, completed: false, failed: false, pending: "combat" }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="forge_victory"]').click();
+    await page.evaluate(() => autoSave());
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.forge.dust, 7);
+    assert.equal(saved.forge.essence.Ombre, 1);
+    assert.match(await page.locator("#combatFeed").innerText(), /Récolte des Forges/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la forge fabrique un sort avec matériaux, affinité d'école et maîtrise persistante", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 4 });
+    await reloadWithSeededSave(page, {
+      gold: 100,
+      known: ["eclipse", "prison"],
+      custom: [],
+      forge: {
+        dust: 20, cores: 3, unbound: 5,
+        essence: { Ombre: 3, Temps: 2, "Âme": 2, Réalité: 2, Création: 2 },
+        mastery: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        crafted: 0, failures: 0, nextId: 1, history: []
+      }
+    }, "forge-success-recipe");
+    await page.locator('[data-view="forge"]').click();
+    await page.locator("#customName").fill("Éclat de la Première Forme");
+    await page.locator("#customPower").evaluate(el => { el.value = "4"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.locator("#customRisk").selectOption("safe");
+    await page.locator("#customEffect").selectOption("damage");
+    await page.locator("#createSpell").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 1);
+    assert.equal(saved.custom[0].cost, 40);
+    assert.equal(saved.custom[0].damage, 35);
+    assert.equal(saved.custom[0].risk, 14);
+    assert.equal(saved.custom[0].forgePower, 4);
+    assert.equal(saved.forge.dust, 17);
+    assert.equal(saved.forge.essence.Ombre, 2);
+    assert.equal(saved.forge.mastery.Ombre, 1);
+    assert.equal(saved.gold, 84);
+    assert.match(await page.locator("#modalText").innerText(), /rejoint ton Codex/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("la maîtrise 2 débloque le Fil d'Écho et réduit le risque du sort forgé", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 2 });
+    await reloadWithSeededSave(page, {
+      gold: 100, known: ["eclipse", "prison"], custom: [],
+      forge: {
+        dust: 20, cores: 3, unbound: 5,
+        essence: { Ombre: 3, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        mastery: { Ombre: 2, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        crafted: 2, failures: 0, nextId: 3, history: []
+      }
+    }, "forge-echo-catalyst");
+    await page.locator('[data-view="forge"]').click();
+    const echo = page.locator('#customCatalyst option[value="echo"]');
+    assert.equal(await echo.isDisabled(), false);
+    await page.locator("#customCatalyst").selectOption("echo");
+    await page.locator("#customName").fill("Seconde cousue");
+    await page.locator("#createSpell").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 1);
+    assert.equal(saved.custom[0].forgeCatalyst, "echo");
+    assert.equal(saved.custom[0].risk, 0);
+    assert.equal(saved.custom[0].cooldown, 2);
+    assert.equal(saved.forge.cores, 2);
+    assert.equal(saved.forge.mastery.Ombre, 3);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le partage du savoir d'Ilmar révèle le Noyau harmonique", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 2 });
+    await reloadWithSeededSave(page, {
+      gold: 100, known: ["eclipse", "prison"], custom: [],
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 3,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 0, Réalité: 0, Création: 60 },
+        progress: { combat: 0, exploration: 0, lore: 0, craft: 0, pact: 0 },
+        choices: { memory: null, time: null, sharing: "share", balance: null },
+        echoes: [], awakened: false, dissonanceAwakened: false,
+        eventHistory: ["trial-creation"], eventChoices: { "trial-creation": "share" },
+        storyFlags: ["trial-creation"]
+      },
+      forge: {
+        dust: 20, cores: 3, unbound: 5,
+        essence: { Ombre: 3, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        mastery: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        crafted: 0, failures: 0, nextId: 1, history: []
+      }
+    }, "forge-ilmar-secret-catalyst");
+    await page.locator('[data-view="forge"]').click();
+    const ilmar = page.locator('#customCatalyst option[value="ilmar"]');
+    assert.equal(await ilmar.isDisabled(), false);
+    await page.locator("#customCatalyst").selectOption("ilmar");
+    await page.locator("#customName").fill("Harmonie du premier pont");
+    await page.locator("#createSpell").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 1);
+    assert.equal(saved.custom[0].forgeCatalyst, "ilmar");
+    assert.equal(saved.custom[0].risk, 1);
+    assert.equal(saved.forge.cores, 2);
+    assert.equal(saved.forge.essence.Ombre, 1);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une surcharge ratée consomme ses composants, blesse le forgeron et ne crée pas de sort", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 2 });
+    await reloadWithSeededSave(page, {
+      hp: 100, gold: 100, known: ["eclipse", "prison"], custom: [],
+      forge: {
+        dust: 20, cores: 3, unbound: 5,
+        essence: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        mastery: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        crafted: 0, failures: 0, nextId: 1, history: []
+      }
+    }, "forge-failure-overload");
+    await page.locator('[data-view="forge"]').click();
+    await page.locator("#customName").fill("Cœur de la Faille");
+    await page.locator("#customRisk").selectOption("high");
+    await page.evaluate(() => { Math.random = () => 0; });
+    await page.locator("#createSpell").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 0);
+    assert.equal(saved.forge.failures, 1);
+    assert.equal(saved.forge.dust, 19);
+    assert.equal(saved.forge.unbound, 4);
+    assert.equal(saved.hp, 92);
+    assert.equal(saved.gold, 92);
+    assert.match(await page.locator("#modalTitle").innerText(), /matrice se brise/i);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une création forgée peut être démantelée pour récupérer une essence et de la poussière", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    page.on("dialog", dialog => dialog.accept());
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 4 });
+    await reloadWithSeededSave(page, {
+      known: ["eclipse", "prison", "custom_ilmar_test"],
+      custom: [{
+        id: "custom_ilmar_test", name: "Garde du pont", school: "Création", rank: "Forgé",
+        level: 1, cost: 60, damage: 0, cooldown: 3, risk: 12, shieldAmount: 28,
+        description: "Égide issue d'Ilmar.", incantation: "Forma!", condition: "Forge.",
+        effect: "shield", forgePower: 6, forgeQuality: "Stable", forgeCatalyst: "none"
+      }],
+      forge: {
+        dust: 8, cores: 2, unbound: 1,
+        essence: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        mastery: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 1 },
+        crafted: 1, failures: 0, nextId: 2, history: []
+      }
+    }, "forge-dismantle-return");
+    await page.locator('[data-view="forge"]').click();
+    await page.locator('[data-dismantle="custom_ilmar_test"]').click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 0);
+    assert.equal(saved.known.includes("custom_ilmar_test"), false);
+    assert.equal(saved.forge.dust, 10);
+    assert.equal(saved.forge.essence.Création, 1);
+    assert.match(await page.locator("#modalText").innerText(), /\+2 poussière/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
 test("la forge limite la puissance disponible au niveau du mage", async () => {
   const novice = await openGame();
   try {
@@ -1419,7 +1635,7 @@ test("une ancienne sauvegarde reçoit rétroactivement ses points d'ascension", 
     assert.equal(await page.locator("#ascensionPoints").innerText(), "3");
     assert.match(await page.locator("#levelProgressText").innerText(), /80 \/ 416 XP/);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
-    assert.equal(saved.saveVersion, 5);
+    assert.equal(saved.saveVersion, 6);
     assert.equal(saved.ascensionPoints, 3);
     assert.deepEqual(pageErrors, []);
   } finally {
@@ -1894,6 +2110,15 @@ test("l'épilogue de la Dissonance suit une voie narrative distincte", async () 
     await page.locator('[data-campaign-event-choice="bind"]').click();
     save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
     assert.ok(save.campaign.storyFlags.includes("dissonance-codex-bound"));
+    await page.locator("#sacrificeDissonancePeace").waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /dernier vestige de ton rêve de paix/);
+    await page.locator("#sacrificeDissonancePeace").click();
+    await page.locator("#modalOk").click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("dissonance-peace-sacrificed"));
+    assert.equal(save.campaign.eventChoices["dissonance-name"], "inscribe");
+    assert.equal(save.campaign.eventChoices["dissonance-heart"], "bind");
+    assert.match(await page.locator("#rewardPanel").innerText(), /rêve de paix a été consumé/);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
@@ -1959,3 +2184,508 @@ test("la console admin refuse les autres comptes et réserve ses commandes au pr
   }
 });
 
+
+
+test("les sorts narratifs et les signatures secrètes sont utilisables directement dans l'arène", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible des signatures", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      level: 10,
+      mana: 100,
+      maxMana: 100,
+      hp: 100,
+      maxHp: 100,
+      known: ["eclipse", "prison", "frost", "voidstep", "chronobreak", "sigilfracture"],
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "protect", time: "continue", sharing: "share", balance: "renounce" },
+        echoes: ["Âme", "Réalité", "Création"], awakened: true, dissonanceAwakened: false,
+        eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
+      }
+    }, "battle-story-spells");
+    await page.locator('[data-view="combat"]').click();
+
+    for (const id of ["eclipse", "prison", "frost", "voidstep", "chronobreak", "sigilfracture", "axiomance-origin", "axiomance-heart", "axiomance-sanctuary"]) {
+      await page.locator('#combatSpellList [data-combat-spell="' + id + '"]').waitFor();
+    }
+    await page.locator('[data-combat-spell="eclipse"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "86 / 120 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "75 / 100");
+    assert.equal(await page.locator('[data-combat-spell="prison"]').isDisabled(), true);
+
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.battle.spellUsed, true);
+    assert.equal(saved.cooldowns.eclipse, 4);
+
+    await page.locator("#endTurn").click();
+    assert.match(await page.locator("#turnLabel").innerText(), /Tour 2/);
+    await page.locator('[data-combat-spell="prison"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "68 / 120 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "55 / 100");
+
+    await page.locator("#endTurn").click();
+    await page.locator('[data-combat-spell="axiomance-origin"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "10 / 120 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "7 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les sorts personnalisés appliquent leurs soins, protections, drains et effets chaotiques en combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      hp: 40,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible des effets", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    const custom = [
+      { id: "custom_heal", name: "Soin de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 0, cooldown: 1, risk: 0, healAmount: 20, description: "Restaure 20 PV.", incantation: "Vita!", condition: "Test.", effect: "heal" },
+      { id: "custom_shield", name: "Égide de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 0, cooldown: 1, risk: 0, shieldAmount: 15, description: "Accorde 15 blocage.", incantation: "Aegis!", condition: "Test.", effect: "shield" },
+      { id: "custom_drain", name: "Drain de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 12, cooldown: 1, risk: 0, manaGain: 20, description: "Frappe et rend 20 mana.", incantation: "Draco!", condition: "Test.", effect: "drain" },
+      { id: "custom_chaos", name: "Chaos de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 15, cooldown: 1, risk: 0, selfCost: 5, goldGain: 8, description: "Frappe au prix de 5 PV.", incantation: "Chaos!", condition: "Test.", effect: "chaos" }
+    ];
+    await reloadWithSeededSave(page, {
+      mana: 100,
+      maxMana: 100,
+      custom,
+      known: ["eclipse", "prison", ...custom.map(spell => spell.id)]
+    }, "battle-custom-spells");
+    await page.locator('[data-view="combat"]').click();
+
+    await page.locator('[data-combat-spell="custom_heal"]').click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "60 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "90 / 100");
+    await page.locator("#endTurn").click();
+
+    await page.locator('[data-combat-spell="custom_shield"]').click();
+    assert.equal(await page.locator("#blockValue").innerText(), "15");
+    await page.locator("#endTurn").click();
+
+    await page.locator('[data-combat-spell="custom_drain"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "108 / 120 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "90 / 100");
+    await page.locator("#endTurn").click();
+
+    await page.locator('[data-combat-spell="custom_chaos"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "93 / 120 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "53 / 100 PV");
+    assert.equal(await page.locator("#gold").innerText(), "8");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les sorts de Dissonance deviennent des actions de combat après leur éveil narratif", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible de la Rupture", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      level: 10,
+      mana: 100,
+      known: ["eclipse", "prison"],
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "erase", time: "rewrite", sharing: "hoard", balance: "claim" },
+        echoes: ["Âme", "Réalité", "Création"], awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
+      }
+    }, "battle-dissonance-spells");
+    await page.locator('[data-view="combat"]').click();
+
+    for (const id of ["dissonance-fracture", "dissonance-decree", "dissonance-crown"]) {
+      await page.locator('#combatSpellList [data-combat-spell="' + id + '"]').waitFor();
+    }
+    await page.locator('[data-combat-spell="dissonance-decree"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "44 / 120 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "88 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "68 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("un sort à risque applique réellement son contrecoup et son tribut personnel en combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du contrecoup", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      level: 10,
+      hp: 100,
+      mana: 500,
+      maxMana: 500,
+      known: ["eclipse", "prison"],
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "erase", time: "rewrite", sharing: "hoard", balance: "claim" },
+        echoes: ["Âme", "Réalité", "Création"], awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
+      }
+    }, "battle-dissonance-risk-trigger");
+    await page.locator('[data-view="combat"]').click();
+
+    const fracture = page.locator('[data-combat-spell="dissonance-fracture"]');
+    await fracture.waitFor();
+    const cardText = await fracture.locator("xpath=..").innerText();
+    assert.match(cardText, /Contrecoup 42 % · −34 PV \/ −16 mana sur échec/);
+    assert.match(cardText, /Tribut personnel : −20 PV/);
+
+    await page.evaluate(() => { Math.random = () => 0; });
+    await fracture.click();
+
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "22 / 120 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "46 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "410 / 500");
+    assert.equal(await page.locator("#gold").innerText(), "40");
+    assert.match(await page.locator("#fullLog").innerText(), /CONTRECOUP/);
+    assert.match(await page.locator("#modalText").innerText(), /34 points de vie et 16 mana/);
+
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.hp, 46);
+    assert.equal(saved.mana, 410);
+    assert.equal(saved.battle.enemy.hp, 22);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("le calcul du contrecoup couvre les sorts de base, avancés et les deux signatures secrètes", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const spells = await page.evaluate(() => {
+      state.campaign.awakened = true;
+      state.campaign.dissonanceAwakened = false;
+      renderAll();
+      state.campaign.awakened = false;
+      state.campaign.dissonanceAwakened = true;
+      renderAll();
+      return allSpells().filter(spell => Number.isFinite(spell.risk) && spell.risk > 0)
+        .map(spell => ({ id: spell.id, school: spell.school, cost: spell.cost, risk: spell.risk }));
+    });
+    assert.ok(spells.length >= 30, "Tous les sorts à risque doivent être inclus dans l'audit.");
+    assert.ok(spells.some(spell => spell.school === "Axiomance"));
+    assert.ok(spells.some(spell => spell.school === "Dissonance"));
+    for (const spell of spells) {
+      const penalty = await page.evaluate(({ cost, risk }) => calculateSpellBacklash(cost, risk), spell);
+      assert.ok(penalty.hp >= 4, spell.id + " doit infliger une perte de PV en cas d'échec.");
+      assert.ok(penalty.mana >= 3, spell.id + " doit infliger une perte de mana en cas d'échec.");
+    }
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la forge très risquée applique un contrecoup proportionnel à son risque", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible de la forge", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100,
+      mana: 200,
+      maxMana: 200,
+      known: ["eclipse", "prison", "custom_risk"],
+      custom: [{
+        id: "custom_risk", name: "Fournaise instable", school: "Ombre", rank: "Test",
+        level: 1, cost: 100, damage: 60, cooldown: 5, risk: 90, effect: "damage",
+        description: "Une création de test à risque extrême.", incantation: "Ignis!"
+      }],
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
+    }, "battle-custom-extreme-risk");
+    await page.locator('[data-view="combat"]').click();
+    const risky = page.locator('[data-combat-spell="custom_risk"]');
+    await risky.waitFor();
+    assert.match(await risky.locator("xpath=..").innerText(), /Contrecoup 90 % · −72 PV \/ −45 mana sur échec/);
+    await page.evaluate(() => { Math.random = () => 0; });
+    await risky.click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "28 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "55 / 200");
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "60 / 120 PV");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les contrecoups de Décret du silence et Couronne de l’Unique sont réellement sévères", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 1200, maxHp: 1200, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible des sceaux", kind: "wolf", hp: 1200, maxHp: 1200, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100, mana: 500, maxMana: 500, level: 10,
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: []
+      }
+    }, "battle-dissonance-all-backlashes");
+    await page.locator('[data-view="combat"]').click();
+    await page.evaluate(() => { Math.random = () => 0; });
+
+    await page.locator('[data-combat-spell="dissonance-decree"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "1124 / 1200 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "58 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "455 / 500");
+    await page.locator("#modalOk").click();
+
+    await page.locator("#endTurn").click();
+    await page.locator('[data-combat-spell="dissonance-crown"]').click();
+    assert.equal(await page.locator("#blockValue").innerText(), "88");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "7 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "377 / 500");
+    const logText = await page.locator("#fullLog").innerText();
+    const battleLogText = await page.locator("#combatFeed").innerText();
+    assert.match(logText, /CONTRECOUP/);
+    assert.match(battleLogText, /12 PV de tribut personnel/);
+    assert.match(battleLogText, /14 PV de tribut personnel/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("le Pacte du Voile réduit à la fois le risque et la gravité du contrecoup", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du Voile", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100, mana: 500, maxMana: 500,
+      activePact: { id: "veil", uses: 3 },
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: []
+      }
+    }, "battle-dissonance-veil-pact");
+    await page.locator('[data-view="combat"]').click();
+    const fracture = page.locator('[data-combat-spell="dissonance-fracture"]');
+    assert.match(await fracture.locator("xpath=..").innerText(), /Contrecoup 26 % · −21 PV \/ −10 mana sur échec/);
+    await page.evaluate(() => { Math.random = () => 0; });
+    await fracture.click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "59 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "416 / 500");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la Dissonance conserve sa puissance quand le jet de risque est favorable", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du sort risqué", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100, mana: 500, maxMana: 500,
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: []
+      }
+    }, "battle-dissonance-risk-success");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-combat-spell="dissonance-fracture"]').click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "80 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "426 / 500");
+    assert.doesNotMatch(await page.locator("#fullLog").innerText(), /CONTRECOUP/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le sacrifice du rêve de paix neutralise les contrecoups et tributs de Dissonance", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 1200, maxHp: 1200, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du Souverain", kind: "wolf", hp: 1200, maxHp: 1200, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100, mana: 500, maxMana: 500, level: 10,
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        awakened: false, dissonanceAwakened: true,
+        eventHistory: ["dissonance-name", "dissonance-heart"],
+        eventChoices: { "dissonance-name": "inscribe", "dissonance-heart": "bind" },
+        storyFlags: ["dissonance-name-inscribed", "dissonance-codex-bound", "dissonance-peace-sacrificed"]
+      }
+    }, "battle-dissonance-mastered");
+    await page.locator('[data-view="combat"]').click();
+    await page.evaluate(() => { Math.random = () => 0; });
+
+    const fracture = page.locator('[data-combat-spell="dissonance-fracture"]');
+    assert.match(await fracture.locator("xpath=..").innerText(), /Dissonance maîtrisée · aucun contrecoup propre/);
+    assert.match(await fracture.locator("xpath=..").innerText(), /Tribut personnel neutralisé/);
+    await fracture.click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "100 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "426 / 500");
+
+    await page.locator("#endTurn").click();
+    await page.locator('[data-combat-spell="dissonance-decree"]').click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "99 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "394 / 500");
+
+    await page.locator("#endTurn").click();
+    await page.locator('[data-combat-spell="dissonance-crown"]').click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "95 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "330 / 500");
+    assert.equal(await page.locator("#blockValue").innerText(), "88");
+    assert.doesNotMatch(await page.locator("#fullLog").innerText(), /CONTRECOUP|tribut personnel/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le Pacte de la Dette prélève réellement son mana après un sort de combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du pacte de dette", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      mana: 100,
+      activePact: { id: "ledger", uses: 3 },
+      known: ["eclipse", "prison"],
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
+    }, "battle-ledger-penalty");
+    await page.locator('[data-view="combat"]').click();
+
+    const prison = page.locator('[data-combat-spell="prison"]');
+    assert.match(await prison.locator("xpath=..").innerText(), /Pacte : −8 mana après/);
+    await prison.click();
+
+    assert.equal(await page.locator("#manaText").innerText(), "72 / 100");
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "97 / 120 PV");
+    assert.match(await page.locator("#fullLog").innerText(), /prélève 8 mana/);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.activePact.uses, 2);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le Pacte de la Chair prélève réellement des PV après un sort de soin en combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      hp: 50,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du pacte vital", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 50,
+      mana: 100,
+      activePact: { id: "sanguine", uses: 3 },
+      known: ["eclipse", "prison", "soulmend"],
+      campaign: { primary: "Ombre", secondary: "Âme", stage: 2 }
+    }, "battle-sanguine-penalty");
+    await page.locator('[data-view="combat"]').click();
+
+    const soulmend = page.locator('[data-combat-spell="soulmend"]');
+    assert.match(await soulmend.locator("xpath=..").innerText(), /Pacte : −3 PV après/);
+    await soulmend.click();
+
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "74 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "72 / 100");
+    assert.match(await page.locator("#fullLog").innerText(), /prélève 3 PV/);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.activePact.uses, 2);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
