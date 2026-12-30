@@ -19,7 +19,7 @@ const MAX_LEVEL=100;
 const MAX_ARCANE_POINTS=25;
 function xpRequiredForLevel(level){
  const step=Math.max(0,level-1);
- return Math.round(100+step*70+5*Math.pow(step,1.5));
+ return Math.round(100+step*100+3*Math.pow(step,1.5));
 }
 function createInitialState(){
  return {name:"Aspirant occultiste",level:1,xp:0,ascensionPoints:0,attributes:{vitality:0,mana:0,arcane:0},mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Deux sorts élémentaires sont accessibles."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],saveVersion:3};
