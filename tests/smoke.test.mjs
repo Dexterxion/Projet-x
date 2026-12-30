@@ -70,7 +70,7 @@ test("le shell PWA est local et met en cache les ressources nécessaires", () =>
   assert.match(serviceWorker, /assets\/css\/style\.css/);
   assert.match(serviceWorker, /src\/combat-extension\.js/);
   assert.match(icon, /<svg/);
-  assert.match(game, /registerServiceWorker\(\)/);
+  assert.match(game, /registerOfflineSupport\(\)/);
 });
 
 test("les commandes clavier et la réduction des animations sont prévues", () => {
