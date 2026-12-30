@@ -39,7 +39,7 @@ function spriteMarkup(school){
 }
 function renderLibrary(){
  const q=$("search").value.toLowerCase();let list=allSpells().filter(s=>(state.filter==="Tous"||s.school===state.filter)&&(`${s.name} ${s.school} ${s.rank}`).toLowerCase().includes(q));
- $("spellList").innerHTML=list.map(s=>{let ok=unlocked(s);let cd=state.cooldowns[s.id]||0;return `<article class="card ${ok?"":"locked"}" data-spell="${escapeHtml(s.id)}">${spriteMarkup(s.school)}<span class="badge ${s.rank.includes("EX")||s.rank.includes("SS")?"red":"gold"}">${ok?"Rang "+s.rank:"SCELLÉ · "+s.rank}</span><h3>${ok?escapeHtml(s.name):"🔒 ???"}</h3><p class="muted">${ok?escapeHtml(s.school)+" · "+s.cost+" mana":"Conditions non remplies"}</p><small>${ok?(cd>0?"Recharge : "+cd+" tour(s)":"Prêt à incanter"):escapeHtml(s.condition)}</small></article>`}).join("")||"<p class='muted'>Aucun sort trouvé.</p>";
+ $("spellList").innerHTML=list.map(s=>{let ok=unlocked(s);let cd=state.cooldowns[s.id]||0;return `<article class="card ${ok?"":"locked"}" data-spell="${escapeHtml(s.id)}" data-school="${escapeHtml(s.school)}">${spriteMarkup(s.school)}<span class="badge ${s.rank.includes("EX")||s.rank.includes("SS")?"red":"gold"}">${ok?"Rang "+s.rank:"SCELLÉ · "+s.rank}</span><h3>${ok?escapeHtml(s.name):"🔒 ???"}</h3><p class="muted">${ok?escapeHtml(s.school)+" · "+s.cost+" mana":"Conditions non remplies"}</p><small>${ok?(cd>0?"Recharge : "+cd+" tour(s)":"Prêt à incanter"):escapeHtml(s.condition)}</small></article>`}).join("")||"<p class='muted'>Aucun sort trouvé.</p>";
  document.querySelectorAll("[data-spell]").forEach(el=>el.onclick=()=>showSpell(el.dataset.spell));
 }
 function showSpell(id){
