@@ -294,7 +294,9 @@
  }
  function syncSchoolControls(){
   const select=$("customSchool");
-  if(select)Array.from(select.options).forEach(option=>{option.disabled=!allowedSchool(option.value)});
+  if(!select)return;
+  Array.from(select.options).forEach(option=>{option.disabled=!allowedSchool(option.value)});
+  if(!allowedSchool(select.value))select.value=data.primary||"";
  }
  activateAxiomanceSpells();
  if(data.primary){
