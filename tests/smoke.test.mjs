@@ -138,3 +138,15 @@ test("la campagne possède cinq signatures, une seconde école et une voie secr�
   assert.match(campaign, /choices\.balance==="renounce"/);
   assert.match(game, /campaign:\{primary:null/);
 });
+
+
+test("les rencontres de campagne sont persistantes et les cinq épreuves conditionnent la fusion", () => {
+  for (const id of ["trial-ombre", "trial-temps", "trial-ame", "trial-realite", "trial-creation"]) {
+    assert.ok(campaign.includes(id), "Épreuve manquante : " + id);
+  }
+  assert.match(campaign, /function chooseCampaignEvent/);
+  assert.match(campaign, /function restoreCampaignEvent/);
+  assert.match(campaign, /function pickCampaignEvent/);
+  assert.match(game, /eventHistory:/);
+  assert.match(game, /storyFlags:/);
+});
