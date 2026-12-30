@@ -1026,7 +1026,7 @@ test("le cinquième étage propose un Gardien optionnel et le dixième impose le
       card: null, battleOverride: null, run: { active: true, floor: 4, route: [] }
     });
     await mid.page.locator('[data-view="combat"]').click();
-    assert.match(await mid.page.locator("#runMap").innerText(), /Sceau du Gardien/);
+    assert.match(await mid.page.locator("#runMap").innerText(), /Sanctuaire du Gardien/);
     assert.match(await mid.page.locator("#runMap").innerText(), /Boss vaincus : 0 \/ 2/);
     await mid.page.locator('[data-node="boss"]').click();
     assert.equal(await mid.page.locator("#enemyName").innerText(), "BOSS — Gardien du sceau");
@@ -1168,7 +1168,7 @@ test("la victoire contre le Gardien enregistre le jalon et permet de poursuivre"
     await page.locator("#continueRun").click();
     const progress = await page.locator("#runMap .expedition-progress").innerText();
     assert.match(progress, /Étage 6 \/ 10/);
-    assert.match(progress, /Escalier des cendres/);
+    assert.match(progress, /Atelier des Premières Formes/);
     assert.match(progress, /Boss vaincus : 1 \/ 2/);
     await page.locator("#saveBtn").click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
@@ -1560,7 +1560,8 @@ test("les cinq écoles déclenchent chacune une signature visuelle lors de l'inc
       ["Temps", "school-time"],
       ["Âme", "school-soul"],
       ["Réalité", "school-reality"],
-      ["Création", "school-creation"]
+      ["Création", "school-creation"],
+      ["Axiomance", "school-axiomance"]
     ];
     for (const [school, className] of schools) {
       const active = await page.evaluate(([name, expectedClass]) => {
