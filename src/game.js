@@ -137,8 +137,17 @@ function showSpell(id){
  if(!unlocked(s)){popup("Sceau verrouillé",s.condition);return}
  selected=s;
  let cd=state.cooldowns[id]||0;
+ let cost=s.cost,risk=Number.isFinite(s.risk)?s.risk:0;
+ if(state.activePact?.bonus==="cost")cost=Math.ceil(cost*state.activePact.amount);
+ if(state.activePact?.bonus==="risk")risk=Math.ceil(risk*state.activePact.amount);
+ const masteredDissonance=s.school==="Dissonance"&&hasDissonanceMastery();
+ const tribute=masteredDissonance?0:(Number.isFinite(s.selfCost)?Math.max(0,s.selfCost):(s.effect==="chaos"?8:0));
+ if(masteredDissonance)risk=0;
+ const backlash=calculateSpellBacklash(cost,risk);
+ const backlashText=masteredDissonance?"Aucun — Dissonance maîtrisée":risk>0?risk+" % · −"+backlash.hp+" PV / −"+backlash.mana+" mana sur échec":"Aucun";
+ const tributeText=masteredDissonance&&((s.selfCost||0)>0||s.effect==="chaos")?"Neutralisé par la maîtrise":tribute>0?"−"+tribute+" PV à chaque lancement":"Aucun";
  $("spellDetail").classList.remove("hidden");
- $("spellDetail").innerHTML=`<div class="rune">ᚷ ᛟ ᚨ ᛉ</div><div class="seal">✧</div><h2>${escapeHtml(s.name)}</h2><span class="badge gold">${escapeHtml(s.school)} · Rang ${escapeHtml(s.rank)}</span><p>${escapeHtml(s.description)}</p><p><b>Incantation :</b> « ${escapeHtml(s.incantation)} »</p><p><b>Coût :</b> ${s.cost} mana · <b>Recharge :</b> ${s.cooldown} tours · <b>Instabilité :</b> ${s.risk}%</p><p><b>État :</b> ${cd>0?"En recharge ("+cd+" tours)":"Prêt"}</p><button id="castBtn" ${cd>0?"disabled":""}>✧ Lancer l'incantation</button>`;
+ $("spellDetail").innerHTML=`<div class="rune">ᚷ ᛟ ᚨ ᛉ</div><div class="seal">✧</div><h2>${escapeHtml(s.name)}</h2><span class="badge gold">${escapeHtml(s.school)} · Rang ${escapeHtml(s.rank)}</span><p>${escapeHtml(s.description)}</p><p><b>Incantation :</b> « ${escapeHtml(s.incantation)} »</p><p><b>Coût :</b> ${cost} mana · <b>Recharge :</b> ${s.cooldown} tours</p><p><b>Risque de contrecoup :</b> ${backlashText}</p><p><b>Tribut personnel :</b> ${tributeText}</p><p><b>État :</b> ${cd>0?"En recharge ("+cd+" tours)":"Prêt"}</p><button id="castBtn" ${cd>0?"disabled":""}>✧ Lancer l'incantation</button>`;
  $("castBtn").onclick=()=>cast(s.id);
 }
 function tickCooldowns(){Object.keys(state.cooldowns).forEach(k=>{state.cooldowns[k]=Math.max(0,state.cooldowns[k]-1);if(!state.cooldowns[k])delete state.cooldowns[k]})}
