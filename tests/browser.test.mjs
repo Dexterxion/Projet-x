@@ -13,6 +13,7 @@ const routes = new Map([
   ["/src/audio-engine.js", "src/audio-engine.js"],
   ["/src/game.js", "src/game.js"],
   ["/src/combat-extension.js", "src/combat-extension.js"],
+  ["/src/campaign.js", "src/campaign.js"],
   ["/manifest.webmanifest", "manifest.webmanifest"],
   ["/assets/icons/codex.svg", "assets/icons/codex.svg"],
   ["/service-worker.js", "service-worker.js"],
@@ -77,7 +78,10 @@ async function openGame() {
     Math.random = () => 0.99;
   });
   await page.goto(baseUrl, { waitUntil: "load" });
+  await page.locator('#campaignContent [data-primary="Ombre"]').waitFor();
+  await page.locator('#campaignContent [data-primary="Ombre"]').click();
   await page.locator("#spellList [data-spell]").first().waitFor();
+  await page.locator('[data-view="library"]').click();
   return { page, pageErrors };
 }
 
@@ -86,6 +90,15 @@ async function openGame() {
 async function reloadWithSeededSave(page, changes, seedName) {
   const currentSave = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
   const seededSave = { ...currentSave, ...changes };
+  if (changes.campaign) {
+    seededSave.campaign = {
+      ...currentSave.campaign,
+      ...changes.campaign,
+      resonance: { ...currentSave.campaign?.resonance, ...changes.campaign.resonance },
+      progress: { ...currentSave.campaign?.progress, ...changes.campaign.progress },
+      choices: { ...currentSave.campaign?.choices, ...changes.campaign.choices }
+    };
+  }
   await page.addInitScript(data => {
     const seedKey = "__codexPhase4_" + data.seedName;
     if (sessionStorage.getItem(seedKey) !== "1") {
@@ -784,7 +797,8 @@ test("les soins des sorts dépendent de leur coût et de leur rang", async () =>
       localStorage.setItem("forbiddenCodexSave", JSON.stringify({
         name: "Mage de test", level: 3, xp: 0, mana: 200, maxMana: 200, hp: 10, maxHp: 100,
         gold: 0, known: ["eclipse", "prison", "soulmend", "worldseed", "rebirth"], custom: [],
-        cooldowns: {}, logs: [], deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 2
+        campaign: { primary: "Âme", secondary: "Création", stage: 2, resonance: { Ombre: 0, Temps: 0, "Âme": 60, Réalité: 0, Création: 60 }, progress: {}, choices: {}, echoes: [], awakened: false },
+        cooldowns: {}, logs: [], deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 3
       }));
     });
     await page.reload({ waitUntil: "load" });
@@ -810,8 +824,9 @@ test("un sort chaotique inflige ses dégâts et le pacte de Braise les renforce"
     await page.addInitScript(() => {
       localStorage.setItem("forbiddenCodexSave", JSON.stringify({
         name: "Mage de test", level: 4, xp: 0, mana: 100, maxMana: 100, hp: 90, maxHp: 100,
-        gold: 0, known: ["eclipse", "prison", "rewrite"], custom: [], cooldowns: {}, logs: [],
-        activePact: { id: "ember", uses: 3 }, deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 2
+        gold: 0, known: ["eclipse", "prison", "rewrite"], custom: [],
+        campaign: { primary: "Ombre", secondary: "Réalité", stage: 2, resonance: { Ombre: 60, Temps: 0, "Âme": 0, Réalité: 60, Création: 0 }, progress: {}, choices: {}, echoes: [], awakened: false },
+        cooldowns: {}, logs: [], activePact: { id: "ember", uses: 3 }, deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 3
       }));
     });
     await page.reload({ waitUntil: "load" });
@@ -983,6 +998,7 @@ test("une ancienne création de soin conserve son effet après restauration", as
       localStorage.setItem("forbiddenCodexSave", JSON.stringify({
         name: "Mage ancien", level: 2, xp: 0, mana: 100, maxMana: 100, hp: 50, maxHp: 100,
         gold: 0, known: ["eclipse", "prison", "custom_oldheal"],
+        campaign: { primary: "Âme", secondary: "Ombre", stage: 2, resonance: { Ombre: 60, Temps: 0, "Âme": 60, Réalité: 0, Création: 0 }, progress: {}, choices: {}, echoes: [], awakened: false },
         custom: [{
           id: "custom_oldheal", name: "Ancienne couture", school: "Âme", rank: "Personnalisé",
           level: 1, cost: 10, damage: 0, cooldown: 1, risk: 0, effect: "heal",
@@ -1267,7 +1283,8 @@ test("le Pacte de la Chair renforce les soins et prélève sa contrepartie", asy
   try {
     await reloadWithSeededSave(page, {
       hp: 50,
-      known: ["eclipse", "prison", "soulmend"]
+      known: ["eclipse", "prison", "soulmend"],
+      campaign: { primary: "Ombre", secondary: "Âme" }
     }, "pacte-chair");
     await page.locator('[data-view="pacts"]').click();
     await page.locator('[data-pact="sanguine"]').click();
@@ -1384,7 +1401,7 @@ test("une ancienne sauvegarde reçoit rétroactivement ses points d'ascension", 
     assert.equal(await page.locator("#ascensionPoints").innerText(), "3");
     assert.match(await page.locator("#levelProgressText").innerText(), /80 \/ 416 XP/);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
-    assert.equal(saved.saveVersion, 3);
+    assert.equal(saved.saveVersion, 4);
     assert.equal(saved.ascensionPoints, 3);
     assert.deepEqual(pageErrors, []);
   } finally {
@@ -1553,6 +1570,78 @@ test("les cinq écoles déclenchent chacune une signature visuelle lors de l'inc
       }, [school, className]);
       assert.deepEqual(active, { shown: true, className: true }, school);
     }
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("la campagne impose une première signature parmi les cinq écoles", async () => {
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto(baseUrl, { waitUntil: "load" });
+  try {
+    await page.locator("#campaignContent [data-primary]").first().waitFor();
+    assert.equal(await page.locator("#campaignContent [data-primary]").count(), 5);
+    assert.equal(await page.locator("#campaign").evaluate(el => el.classList.contains("active")), true);
+    await page.locator('#campaignContent [data-primary="Âme"]').click();
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.campaign.primary, "Âme");
+    assert.ok(save.known.includes("soulmend"));
+    await page.locator('#spellList [data-spell="soulmend"]').waitFor();
+    assert.equal(await page.locator('#spellList [data-spell="soulmend"]').evaluate(el => el.classList.contains("locked")), false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la seconde signature se débloque au niveau 2 après trois victoires", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 2,
+      wins: 3,
+      campaign: { primary: "Ombre", secondary: null, stage: 1 }
+    }, "campaign-secondary");
+    assert.equal(await page.locator('[data-secondary]').count(), 4);
+    await page.locator('[data-secondary="Temps"]').click();
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.campaign.secondary, "Temps");
+    assert.ok(save.known.includes("prison"));
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'Axiomance exige les cinq résonances, les catégories d'expérience et les choix narratifs", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 6,
+      wins: 10,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 5,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "protect", time: "continue", sharing: "share", balance: null },
+        echoes: ["Âme", "Réalité", "Création"],
+        awakened: false
+      }
+    }, "campaign-axiomance");
+    await page.locator('[data-choice-key="balance"][data-choice="renounce"]').click();
+    await page.locator('[data-awaken="true"]').click();
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.campaign.awakened, true);
+    assert.ok(save.known.includes("axiomance-origin"));
+    await page.locator('[data-view="library"]').click();
+    await page.locator('#spellList [data-spell="axiomance-origin"]').waitFor();
+    assert.equal(await page.locator('#spellList [data-spell="axiomance-origin"]').evaluate(el => el.classList.contains("locked")), false);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
