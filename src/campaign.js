@@ -14,7 +14,7 @@
   resonance:{Ombre:0,Temps:0,"Âme":0,"Réalité":0,"Création":0},
   progress:{combat:0,exploration:0,lore:0,craft:0,pact:0},
   choices:{memory:null,time:null,sharing:null,balance:null},
-  echoes:[],awakened:false,eventHistory:[],eventChoices:{},storyFlags:[],activeEvent:null
+  echoes:[],awakened:false,dissonanceAwakened:false,eventHistory:[],eventChoices:{},storyFlags:[],activeEvent:null
  });
  if(!state.campaign)state.campaign=NEW_CAMPAIGN();
  let data=state.campaign;
@@ -28,15 +28,28 @@
  data.activeEvent=typeof data.activeEvent==="string"?data.activeEvent:null;
  data.stage=Number.isFinite(data.stage)?data.stage:0;
  data.awakened=data.awakened===true;
+ data.dissonanceAwakened=data.dissonanceAwakened===true&&!data.awakened;
 
  const axiomanceSpells=[
   {id:"axiomance-origin",name:"Nœud de l’Aube première",school:"Axiomance",rank:"EX",level:1,cost:48,damage:58,cooldown:6,risk:14,goldGain:28,selfCost:6,description:"Les cinq signatures se nouent en un seul sceau. Le sort frappe l’ennemi et laisse derrière lui un éclat d’origine.",incantation:"Quinque Signa, in unum redeant !",condition:"Éveiller l’Axiomance.",effect:"chaos",unique:true},
   {id:"axiomance-heart",name:"Cœur des cinq aurores",school:"Axiomance",rank:"EX+",level:1,cost:62,damage:72,cooldown:7,risk:18,manaGain:34,description:"L’ombre recueille le temps, l’âme nourrit la matière et la réalité leur donne un même battement.",incantation:"Cor Unisonis, pulsa !",condition:"Éveiller l’Axiomance.",effect:"drain",unique:true},
   {id:"axiomance-sanctuary",name:"Sanctuaire de l’Unisson",school:"Axiomance",rank:"EX",level:1,cost:56,damage:0,cooldown:8,risk:12,healAmount:58,description:"Une trame silencieuse restaure le corps sans effacer les blessures qui ont forgé son porteur.",incantation:"Origo Serva, vita permane !",condition:"Éveiller l’Axiomance.",effect:"heal",unique:true}
  ];
+ const dissonanceSpells=[
+  {id:"dissonance-fracture",name:"Rupture des cinq sceaux",school:"Dissonance",rank:"EX+",level:1,cost:72,damage:92,cooldown:8,risk:32,selfCost:16,goldGain:34,description:"Tu forces les cinq signatures à se séparer dans une seule déflagration. La cible est frappée et le Codex prélève un tribut sur ton corps.",incantation:"Quinque Signa, in partes frangantur !",condition:"Éveiller la Dissonance.",effect:"chaos",unique:true},
+  {id:"dissonance-decree",name:"Décret du silence",school:"Dissonance",rank:"EX",level:1,cost:66,damage:70,cooldown:7,risk:26,manaGain:42,description:"Une voix unique couvre les cinq autres. Tu arraches l'énergie de la cible pour nourrir ta volonté.",incantation:"Una Vox, ceteræ taceant !",condition:"Éveiller la Dissonance.",effect:"drain",unique:true},
+  {id:"dissonance-crown",name:"Couronne de l’Unique",school:"Dissonance",rank:"EX+",level:1,cost:58,damage:0,cooldown:9,risk:35,shieldAmount:78,description:"Une couronne de sceaux brisés absorbe les dernières résistances. Elle restaure ta vitalité, mais chaque fragment porte la marque d'une volonté soumise.",incantation:"Regnum Unius, omnes submittantur !",condition:"Éveiller la Dissonance.",effect:"shield",unique:true}
+ ];
  function activateAxiomanceSpells(){
   if(!data.awakened)return;
   axiomanceSpells.forEach(spell=>{
+   if(!baseSpells.some(existing=>existing.id===spell.id))baseSpells.push(spell);
+   if(!state.known.includes(spell.id))state.known.push(spell.id);
+  });
+ }
+ function activateDissonanceSpells(){
+  if(!data.dissonanceAwakened)return;
+  dissonanceSpells.forEach(spell=>{
    if(!baseSpells.some(existing=>existing.id===spell.id))baseSpells.push(spell);
    if(!state.known.includes(spell.id))state.known.push(spell.id);
   });
@@ -50,7 +63,7 @@
   data.resonance[school]=Math.min(99999,Math.max(0,Number(data.resonance[school])||0)+Math.floor(amount));
  }
  function allowedSchool(school){
-  return school==="Axiomance"?data.awakened:(school===data.primary||school===data.secondary);
+  return school==="Axiomance"?data.awakened:school==="Dissonance"?data.dissonanceAwakened:(school===data.primary||school===data.secondary);
  }
  const originalUnlocked=unlocked;
  unlocked=function(spell){
@@ -87,6 +100,7 @@
  renderAll=function(){
   data=state.campaign||(state.campaign=NEW_CAMPAIGN());
   activateAxiomanceSpells();
+  activateDissonanceSpells();
   originalRenderAll();
   renderCampaign();
   restoreCampaignEvent();
@@ -152,7 +166,7 @@
    passage:"Sous les pierres du relais, une femme enveloppée d'un manteau gris entretient une cloche fendue. Elle se présente comme Maelis, dernière Veilleuse du Voile. « Les registres ont oublié les voyageurs, mais cette cloche se souvient de leurs voix. Si je la fais sonner, les noms reviendront. Si je la brise, les morts pourront enfin se taire. » Le Codex te laisse choisir ce que l'Ombre doit préserver.",
    choices:[
     {id:"preserve",title:"Faire résonner la cloche",description:"Tu aides Maelis à prononcer les noms un à un. Les voix reviennent, fragiles mais libres. Maelis inscrit ton geste dans son registre.",effects:{resonance:{Ombre:20},progress:{lore:15,exploration:5},flag:"trial-ombre"}},
-    {id:"silence",title:"Briser la cloche",description:"Le silence retombe sur le relais. Maelis ne te maudit pas ; elle ferme simplement son registre. Tu récupères les éclats que les voix retenaient.",effects:{gold:22,resonance:{Réalité:8},progress:{combat:8}}}
+    {id:"silence",title:"Briser la cloche",description:"Le silence retombe sur le relais. Maelis ne te maudit pas ; elle ferme simplement son registre. Tu récupères les éclats que les voix retenaient.",effects:{gold:22,resonance:{Réalité:8},progress:{combat:8},flag:"trial-ombre-fractured"}}
    ]
   },
   {
@@ -161,7 +175,7 @@
    passage:"Ilyan t'attend au milieu d'un jardin figé. Dans ses mains, une montre contient la dernière seconde vécue par sa sœur avant sa disparition. « Je pourrais la garder et l'entendre encore. Mais tant que je la retiens, personne ne peut sortir de cette boucle. » Le Temps réclame ici une décision, pas une formule.",
    choices:[
     {id:"release",title:"Rendre la seconde au monde",description:"Tu ouvres la montre. La seconde s'envole, le jardin recommence à respirer et Ilyan accepte enfin de reprendre sa route.",effects:{mana:12,resonance:{Temps:20},progress:{exploration:15,lore:12},flag:"trial-temps"}},
-    {id:"keep",title:"Conserver la seconde",description:"Tu refermes la montre et gardes son énergie pour toi. Le jardin demeure immobile, mais le Codex gagne une réserve temporelle.",effects:{mana:28,gold:12,resonance:{Ombre:8},progress:{combat:8}}}
+    {id:"keep",title:"Conserver la seconde",description:"Tu refermes la montre et gardes son énergie pour toi. Le jardin demeure immobile, mais le Codex gagne une réserve temporelle.",effects:{mana:28,gold:12,resonance:{Ombre:8},progress:{combat:8},flag:"trial-temps-bound"}}
    ]
   },
   {
@@ -170,7 +184,7 @@
    passage:"Ena est assise devant un sanctuaire où des silhouettes translucides attendent qu'on les appelle. Elle reconnaît le Sans-Trace. « Une voix m'a confié le nom de ma mère. Je peux le prononcer, mais j'ai peur de découvrir que je ne ressens plus rien. » Le Codex t'avertit : l'Âme ne peut être forcée à guérir.",
    choices:[
     {id:"listen",title:"Écouter sans imposer de réponse",description:"Tu restes auprès d'Ena jusqu'à ce qu'elle prononce le nom d'elle-même. Sa mère ne revient pas, mais le souvenir cesse d'être une prison.",effects:{hp:14,resonance:{"Âme":20},progress:{lore:15,exploration:5},flag:"trial-ame"}},
-    {id:"take",title:"Absorber la douleur",description:"Tu retires le poids de son chagrin et l'absorbes dans le Codex. Ena sourit, mais son souvenir devient lointain.",effects:{mana:24,gold:10,resonance:{Réalité:8},progress:{combat:8}}}
+    {id:"take",title:"Absorber la douleur",description:"Tu retires le poids de son chagrin et l'absorbes dans le Codex. Ena sourit, mais son souvenir devient lointain.",effects:{mana:24,gold:10,resonance:{Réalité:8},progress:{combat:8},flag:"trial-ame-absorbed"}}
    ]
   },
   {
@@ -179,7 +193,7 @@
    passage:"Ysra a construit une salle où deux vérités incompatibles existent côte à côte. Dans l'un des miroirs, le Sans-Trace apparaît avec un visage ; dans l'autre, il n'a jamais existé. « Les anciens Géomètres auraient détruit l'un des miroirs. Mais si les deux sont vrais, qui sommes-nous pour décider lequel mérite de vivre ? »",
    choices:[
     {id:"accept",title:"Accepter les deux reflets",description:"Tu laisses les miroirs coexister. Leur contradiction devient une porte au lieu d'une fracture.",effects:{resonance:{Réalité:20},progress:{lore:18,exploration:8},gold:8,flag:"trial-realite"}},
-    {id:"shatter",title:"Briser le miroir impossible",description:"Tu imposes une seule version du monde. La salle se stabilise, mais le reflet qui disparaît emporte une vérité avec lui.",effects:{gold:26,hp:-8,resonance:{Ombre:8},progress:{combat:10}}}
+    {id:"shatter",title:"Briser le miroir impossible",description:"Tu imposes une seule version du monde. La salle se stabilise, mais le reflet qui disparaît emporte une vérité avec lui.",effects:{gold:26,hp:-8,resonance:{Ombre:8},progress:{combat:10},flag:"trial-realite-shattered"}}
    ]
   },
   {
@@ -188,7 +202,7 @@
    passage:"Orel a achevé le premier pont vivant depuis la Fracture. Il te tend une plaque runique encore chaude. « Cette formule pourrait rebâtir Ilmar. Si tu la gardes, elle pourrait aussi bâtir une forteresse que personne ne pourra t'enlever. » La Création demande ce que l'on choisit de faire exister.",
    choices:[
     {id:"share",title:"Partager la formule",description:"Tu confies la plaque aux artisans. Ils pourront la modifier et l'enseigner. Le pont s'achève sous les mains de toute la cité.",effects:{gold:10,resonance:{Création:20},progress:{craft:15,lore:12},flag:"trial-creation"}},
-    {id:"hoard",title:"Garder la formule",description:"Tu graves la formule dans une page privée du Codex. Tu gagnes des matériaux, mais le pont reste incomplet.",effects:{gold:30,resonance:{Réalité:8},progress:{craft:5}}}
+    {id:"hoard",title:"Garder la formule",description:"Tu graves la formule dans une page privée du Codex. Tu gagnes des matériaux, mais le pont reste incomplet.",effects:{gold:30,resonance:{Réalité:8},progress:{craft:5},flag:"trial-creation-hoarded"}}
    ]
   },
   {
@@ -236,12 +250,32 @@
     {id:"open",title:"Ouvrir le Codex à tous",description:"Tu déposes le grimoire au centre des routes. Chaque école pourra y inscrire ses connaissances sans en revendiquer la propriété. Le Codex devient une mémoire commune.",effects:{resonance:{Ombre:8,Temps:8,"Âme":8,"Réalité":8,"Création":8},progress:{lore:25,exploration:15},gold:20,flag:"axiomance-codex-shared"}},
     {id:"carry",title:"Emporter le Codex comme témoin",description:"Tu gardes le grimoire auprès de toi, non comme une arme ou un trône, mais comme la mémoire vivante des routes. Tu promets de ne jamais en fermer les pages aux autres.",effects:{resonance:{"Âme":10,"Création":10},progress:{lore:25,exploration:15},mana:30,flag:"axiomance-codex-carried"}}
    ]
+  },
+  {
+   id:"dissonance-name",kind:"epilogue",floor:7,place:"Le Palais des Serments",character:"Nyx, archiviste des absences",school:"Dissonance",glyph:"⟁",
+   title:"Le nom qui commande",
+   passage:"Dans le Palais des Serments, Nyx ne te tend pas la page arrachée à ton enfance. Elle la garde contre elle. « J'ai effacé ton nom pour que les Ordres ne puissent pas te posséder. Mais toi, tu as choisi le trône. Tu crois que je vais te rendre ce qu'ils auraient utilisé comme une chaîne ? » Le Codex répond à sa place : les cinq sceaux inscrivent un nouveau nom au-dessus de l'ancien. Ce nom n'est pas celui de ta naissance. C'est le titre que le monde devra prononcer désormais.",
+   choices:[
+    {id:"inscribe",title:"Inscrire ton nom au-dessus des autres",description:"Tu acceptes le nom de Souverain des Sceaux. Nyx refuse de s'incliner, mais elle ne peut empêcher l'encre de s'inscrire.",effects:{resonance:{Ombre:8,Réalité:8},progress:{lore:20,exploration:12},gold:18,flag:"dissonance-name-inscribed"}},
+    {id:"refuse",title:"Refuser jusqu'à ton propre titre",description:"Tu refuses que même ton identité devienne un ordre. Nyx conserve la page et te laisse repartir sans nom, mais pas sans vérité.",effects:{resonance:{"Âme":8,Temps:8},progress:{lore:20,exploration:12},mana:30,flag:"dissonance-name-refused"}}
+   ]
+  },
+  {
+   id:"dissonance-heart",kind:"epilogue",floor:8,place:"L’Antichambre du Drake",character:"Aveline, première archiviste du Codex",school:"Dissonance",glyph:"⟁",
+   title:"Le monde à une seule voix",
+   passage:"Aveline apparaît au seuil de l'Antichambre. « L'Axiomance n'était pas le seul secret de la page blanche. Lorsque les cinq Ordres ont découvert qu'une même personne pouvait entendre les cinq signatures, ils ont aussi imaginé l'autre issue : un monde stable parce qu'une seule volonté déciderait de tout. La Dissonance n'est pas née du chaos. Elle est née de la peur du désaccord. » Elle t'explique que le Drake ne garde pas seulement l'Unisson : il garde aussi le sceau qui empêche une volonté unique de devenir la loi de Néréa. Pourtant, il ne peut plus effacer ce que tu as choisi.",
+   choices:[
+    {id:"bind",title:"Sceller les cinq voix sous ton nom",description:"Tu refermes le Codex sur les cinq signatures. Elles demeurent puissantes, mais ne pourront plus s'accorder sans ton autorisation.",effects:{resonance:{Ombre:10,Temps:10,"Âme":10,"Réalité":10,"Création":10},progress:{lore:25,exploration:15},gold:24,flag:"dissonance-codex-bound"}},
+    {id:"unseal",title:"Laisser une fissure dans le sceau",description:"Tu refuses de prétendre que ton règne est éternel. Tu laisses une brèche par laquelle les cinq voix pourront un jour te contredire.",effects:{resonance:{"Âme":10,"Création":10},progress:{lore:25,exploration:15},mana:34,flag:"dissonance-codex-unsealed"}}
+   ]
   }
  ];
  function pickCampaignEvent(floor){
-  const epilogueByFloor={7:"axiomance-name",8:"axiomance-heart"};
+  const epilogueByFloor=data.dissonanceAwakened
+   ?{7:"dissonance-name",8:"dissonance-heart"}
+   :{7:"axiomance-name",8:"axiomance-heart"};
   const epilogueId=epilogueByFloor[floor];
-  if(data.awakened&&epilogueId&&!data.eventHistory.includes(epilogueId)){
+  if((data.awakened||data.dissonanceAwakened)&&epilogueId&&!data.eventHistory.includes(epilogueId)){
    const epilogue=campaignEvents.find(event=>event.id===epilogueId);
    if(epilogue)return epilogue;
   }
@@ -308,7 +342,7 @@
   if(type!=="event"){originalChooseNode(type);return}
   const run=state.run;
   if(!run||!run.active||run.pending){originalChooseNode(type);return}
-  const awakenedEpilogueFloor=data.awakened&&run.floor===7;
+  const awakenedEpilogueFloor=(data.awakened||data.dissonanceAwakened)&&run.floor===7;
   const allowed=run.floor===9?["boss"]:run.floor===4?["combat","elite","boss"]:run.floor%4===3?(awakenedEpilogueFloor?["rest","treasure","event"]:["rest","treasure"]):["combat","elite","event"];
   if(!allowed.includes("event"))return;
   const event=pickCampaignEvent(run.floor);
@@ -385,14 +419,44 @@
   trials.forEach(([flag,label])=>checks.push([label,data.storyFlags.includes(flag),data.storyFlags.includes(flag)?"Épreuve accomplie":"Rencontre à découvrir"]));
   return checks;
  }
- function canAwaken(){return data.primary&&data.secondary&&fusionChecks().every(check=>check[1])}
+ function dissonanceChecks(){
+  const checks=[
+   ["Atteindre le niveau 6",state.level>=6,"Niveau "+state.level+" / 6"],
+   ["Remporter dix combats",state.wins>=10,state.wins+" / 10 victoires"],
+   ["Accumuler 500 XP de combat",(data.progress.combat||0)>=500,(data.progress.combat||0)+" / 500"],
+   ["Explorer les routes brisées",(data.progress.exploration||0)>=100,(data.progress.exploration||0)+" / 100"],
+   ["Comprendre les chroniques",(data.progress.lore||0)>=90,(data.progress.lore||0)+" / 90"],
+   ["Créer deux sorts",(data.progress.craft||0)>=30,(data.progress.craft||0)+" / 30"],
+   ["Conclure deux pactes",(data.progress.pact||0)>=30,(data.progress.pact||0)+" / 30"],
+   ["Effacer les souvenirs douloureux",data.choices.memory==="erase","Choix : "+(data.choices.memory||"non effectué")],
+   ["Réécrire le temps",data.choices.time==="rewrite","Choix : "+(data.choices.time||"non effectué")],
+   ["Garder le savoir pour soi",data.choices.sharing==="hoard","Choix : "+(data.choices.sharing||"non effectué")],
+   ["Prendre le trône",data.choices.balance==="claim","Choix : "+(data.choices.balance||"non effectué")]
+  ];
+  SCHOOLS.forEach(school=>checks.push(["Résonance "+school,(data.resonance[school]||0)>=60,(data.resonance[school]||0)+" / 60"]));
+  const trials=[
+   ["trial-ombre-fractured","Épreuve de l’Ombre — cloche brisée"],
+   ["trial-temps-bound","Épreuve du Temps — seconde retenue"],
+   ["trial-ame-absorbed","Épreuve de l’Âme — douleur absorbée"],
+   ["trial-realite-shattered","Épreuve de la Réalité — miroir brisé"],
+   ["trial-creation-hoarded","Épreuve de la Création — formule gardée"]
+  ];
+  trials.forEach(([flag,label])=>checks.push([label,data.storyFlags.includes(flag),data.storyFlags.includes(flag)?"Épreuve accomplie":"Rencontre à découvrir"]));
+  return checks;
+ }
+ function canAwaken(){return !data.dissonanceAwakened&&data.primary&&data.secondary&&fusionChecks().every(check=>check[1])}
+ function canAwakenDissonance(){return !data.awakened&&!data.dissonanceAwakened&&data.primary&&data.secondary&&dissonanceChecks().every(check=>check[1])}
  function renderFinal(){
   if(state.level<6||state.wins<10)return '<div class="campaign-chapter locked"><span class="campaign-kicker">Chapitre V · Le Trône du Dernier Sceau</span><h2>Le gardien de la Première Aube</h2><p>Au sommet de la Flèche, le Drake du Dernier Sceau veille sur la page qui fut arrachée au Codex. Il ne protège pas un trésor : il empêche les cinq signatures de se confondre à nouveau.</p>'+gateText(6,10)+'</div>';
   let html='<div class="campaign-chapter"><span class="campaign-kicker">Chapitre V · Le Trône du Dernier Sceau</span><h2>Le choix du Sans-Trace</h2><p>Au terme de tes routes, le Codex te montre l’origine de la Fracture : les cinq Ordres n’ont pas échoué parce que leurs signatures étaient incompatibles. Ils ont échoué parce que chacun voulait être la voix qui commanderait aux autres. La dernière page t’offre le même pouvoir et le même piège.</p>';
   if(!data.choices.balance){
    html+='<div class="campaign-choice-grid"><article class="detail"><h3>Refuser le trône</h3><p>Tu renonces à commander aux cinq signatures. Tu choisis de les faire tenir ensemble sans les réduire à une seule volonté.</p><button type="button" data-choice-key="balance" data-choice="renounce">Préserver l’équilibre</button></article><article class="detail"><h3>Prendre le trône</h3><p>Tu imposes ton ordre au monde. La Fracture se referme, mais les cinq voix se taisent devant la tienne.</p><button type="button" data-choice-key="balance" data-choice="claim">Prendre le contrôle</button></article></div>';
   }else if(data.choices.balance==="claim"){
-   html+='<div class="notice"><b>Fin de route : le Trône silencieux.</b><p>Tu as choisi le contrôle. Le monde t’obéit, mais l’Unisson ne peut naître d’une voix qui étouffe les autres. L’Axiomance reste hors de portée dans cette partie.</p></div>';
+   html+='<div class="campaign-consequence"><b>Fin de route : le Trône silencieux.</b><p>Tu as choisi le contrôle. Le monde t’obéit, mais l’Unisson ne peut naître d’une voix qui étouffe les autres. L’Axiomance reste hors de portée dans cette partie. Pourtant, une page sombre s’est ouverte derrière le sceau : la Dissonance pourrait répondre à tes choix, si tu assumes jusqu’au bout le prix de l’autorité.</p></div>';
+   const checks=dissonanceChecks();
+   html+='<h3>Conditions de la Dissonance</h3><div class="campaign-checklist">'+checks.map(check=>'<div class="'+(check[1]?"complete":"incomplete")+'"><span>'+(check[1]?"✓":"○")+' '+check[0]+'</span><small>'+check[2]+'</small></div>').join("")+'</div>';
+   if(canAwakenDissonance())html+='<button type="button" class="campaign-awaken campaign-dissonance-awaken" data-awaken-dissonance="true">⟁ Révéler la Dissonance — Signature de la Rupture</button>';
+   else html+='<p class="muted">Le sceau inversé demeure fermé. Il exige les cinq épreuves accomplies par la voie de la domination, ainsi que les mêmes efforts de combat, d’exploration et de maîtrise.</p>';
   }else{
    html+='<div class="campaign-consequence"><b>Tu as refusé le trône.</b><p>Pour la première fois depuis la Fracture, les cinq signatures ne cherchent plus à se dominer. Il ne reste qu’à prouver que tu les as réellement comprises.</p></div>';
    const checks=fusionChecks();
@@ -405,17 +469,23 @@
  function renderAwakened(){
   return '<div class="campaign-awakening"><span class="campaign-kicker">Épilogue secret · La page qui n’existait pas</span><div class="campaign-axiom-glyph">✥</div><h2>AXIOMANCE — La Signature de l’Unisson</h2><p>Les cinq sceaux s’élèvent autour de toi. L’Ombre ne dévore plus la lumière ; elle lui donne un contour. Le Temps ne retient plus les instants ; il leur permet de se répondre. L’Âme ne commande ni à la vie ni à la mort ; elle les relie. La Réalité cesse d’être une prison de lois, et la Création cesse d’être une possession.</p><p>Le Codex ouvre enfin sa page blanche. Ce n’est pas une sixième école, ni le mélange mécanique de cinq pouvoirs. L’Axiomance est une signature unique née lorsque les cinq autres acceptent de coexister sans se soumettre. Elle ne peut être transmise par un maître, copiée par une forge ou obtenue par la seule puissance. Elle est la preuve d’un chemin.</p><p>Les routes de Néréa ne sont pas réparées d’un seul geste. Mais pour la première fois, elles cessent de se répéter. Tu n’es plus seulement le Sans-Trace : tu es le premier porteur de l’Unisson.</p><h3>Nouvelle signature éveillée</h3><p>Trois incantations uniques rejoignent le Codex. Elles possèdent leur propre signature visuelle et restent utilisables aux côtés de tes deux écoles choisies.</p><div class="campaign-unique-list">'+axiomanceSpells.map(spell=>'<article class="detail"><span class="badge gold">Axiomance · '+spell.rank+'</span><h3>'+spell.name+'</h3><p>'+spell.description+'</p><small>'+spell.cost+' mana · '+spell.cooldown+' tours de recharge</small></article>').join("")+'</div></div>';
  }
+ function renderDissonanceAwakened(){
+  return '<div class="campaign-awakening campaign-dissonance-awakening"><span class="campaign-kicker">Épilogue interdit · La page retournée</span><div class="campaign-dissonance-glyph">⟁</div><h2>DISSONANCE — La Signature de la Rupture</h2><p>Les cinq sceaux se dressent devant toi, puis se courbent. L’Ombre efface les noms qui pourraient te contester. Le Temps retient les instants qui servent ton règne et abandonne les autres. L’Âme devient une réserve de douleurs que tu peux prélever. La Réalité ne tolère plus deux vérités contraires. La Création bâtit ce que tu ordonnes, jamais ce qu’elle imagine.</p><p>La Dissonance n’est pas une sixième école et elle n’est pas le simple contraire élémentaire de l’Axiomance. Elle est une signature unique née lorsque les cinq voix sont contraintes à répondre à une seule volonté. Elle ne supprime pas leur puissance : elle supprime leur liberté de se répondre. Sa stabilité ressemble à la paix, jusqu’au jour où plus personne n’ose parler.</p><p>Le Sans-Trace devient le Souverain des Sceaux. Le monde n’est pas guéri : il est tenu. Le Drake du Dernier Sceau ne reconnaît pas ton règne, mais il ne peut nier que tu as ouvert la page que les Ordres avaient cachée. Tu es le premier porteur de la Rupture.</p><h3>Incantations interdites éveillées</h3><p>Trois sorts uniques rejoignent le Codex. Ils restent accessibles aux côtés des deux signatures choisies, mais ne peuvent coexister avec l’Axiomance dans une même campagne.</p><div class="campaign-unique-list">'+dissonanceSpells.map(spell=>'<article class="detail"><span class="badge red">Dissonance · '+spell.rank+'</span><h3>'+spell.name+'</h3><p>'+spell.description+'</p><small>'+spell.cost+' mana · '+spell.cooldown+' tours de recharge</small></article>').join("")+'</div></div>';
+ }
  function renderCampaign(){
   data=state.campaign||(state.campaign=NEW_CAMPAIGN());
   activateAxiomanceSpells();
+  activateDissonanceSpells();
   const host=$("campaignContent");
   if(!host)return;
   if(!data.primary){host.innerHTML=renderOpening();bindCampaignButtons();$("campaignProgress").innerHTML="";syncSchoolControls();document.querySelectorAll(".nav button").forEach(button=>button.classList.toggle("active",button.dataset.view==="campaign"));document.querySelectorAll(".view").forEach(view=>view.classList.toggle("active",view.id==="campaign"));return}
-  let heading='<div class="campaign-status"><div><span class="campaign-kicker">Campagne persistante · Néréa</span><h2>'+escapeHtml(state.name)+'</h2><p>Signature première : <b>'+data.primary+'</b> · Seconde : <b>'+(data.secondary||"à éveiller")+'</b> · Chapitre '+Math.min(5,Math.max(1,data.stage))+' / 5</p></div><span class="badge '+(data.awakened?"gold":"")+'">'+(data.awakened?"AXIOMANCE ÉVEILLÉE":"LE CODEX SE SOUVIENT")+'</span></div>';
+  const awakenedLabel=data.awakened?"AXIOMANCE ÉVEILLÉE":data.dissonanceAwakened?"DISSONANCE ÉVEILLÉE":"LE CODEX SE SOUVIENT";
+  let heading='<div class="campaign-status"><div><span class="campaign-kicker">Campagne persistante · Néréa</span><h2>'+escapeHtml(state.name)+'</h2><p>Signature première : <b>'+data.primary+'</b> · Seconde : <b>'+(data.secondary||"à éveiller")+'</b> · Chapitre '+Math.min(5,Math.max(1,data.stage))+' / 5</p></div><span class="badge '+((data.awakened||data.dissonanceAwakened)?"gold":"")+'">'+awakenedLabel+'</span></div>';
   let story="";
   if(data.stage===1)story=renderSecondary();
   else if(data.stage>=2&&data.stage<=4)story=renderChapter();
   else if(data.stage===5)story=renderFinal();
+  else if(data.dissonanceAwakened)story=renderDissonanceAwakened();
   else if(data.stage>=6||data.awakened)story=renderAwakened();
   host.innerHTML=heading+story;
   $("campaignProgress").innerHTML=renderMeters();
@@ -429,6 +499,7 @@
   document.querySelectorAll("[data-echo]").forEach(button=>button.onclick=()=>chooseEcho(button.dataset.echo));
   document.querySelectorAll("[data-continue-chapter]").forEach(button=>button.onclick=()=>{data.stage++;renderCampaign();autoSave()});
   document.querySelectorAll("[data-awaken]").forEach(button=>button.onclick=awakenAxiomance);
+  document.querySelectorAll("[data-awaken-dissonance]").forEach(button=>button.onclick=awakenDissonance);
  }
  function choosePrimary(school){
   if(data.primary||!SCHOOLS.includes(school))return;
@@ -469,11 +540,19 @@
   renderAll();autoSave();
  }
  function awakenAxiomance(){
-  if(data.awakened||!canAwaken())return;
+  if(data.awakened||data.dissonanceAwakened||!canAwaken())return;
   data.awakened=true;data.stage=6;activateAxiomanceSpells();
   log("ÉVEIL SECRET — L’Axiomance, Signature de l’Unisson, est née de la résonance des cinq écoles.");
   renderAll();window.CodexVFX?.spell("Axiomance","#campaignContent");playAudioCue("level");
   popup("L’Axiomance est éveillée","Les cinq signatures se sont accordées sans se soumettre. Trois incantations uniques sont désormais inscrites dans ton Codex.");
+  autoSave();
+ }
+ function awakenDissonance(){
+  if(data.awakened||data.dissonanceAwakened||!canAwakenDissonance())return;
+  data.dissonanceAwakened=true;data.stage=6;activateDissonanceSpells();
+  log("ÉVEIL INTERDIT — La Dissonance, Signature de la Rupture, a soumis les cinq voix à une seule volonté.");
+  renderAll();window.CodexVFX?.spell("Dissonance","#campaignContent");playAudioCue("boss");
+  popup("La Dissonance est éveillée","Les cinq signatures ont cessé de se répondre librement. Trois incantations uniques sont désormais inscrites dans ton Codex.");
   autoSave();
  }
  function syncSchoolControls(){
@@ -483,6 +562,7 @@
   if(!allowedSchool(select.value))select.value=data.primary||"";
  }
  activateAxiomanceSpells();
+ activateDissonanceSpells();
  if(data.primary){
   // Les sauvegardes antérieures au système de campagne sont migrées sans perdre leurs sorts.
   if(!data.secondary&&data.stage===0)data.stage=1;
