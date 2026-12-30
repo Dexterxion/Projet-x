@@ -446,7 +446,7 @@ test("une potion restaure 25 PV et ne peut pas être utilisée deux fois", async
 
 
 async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak = 0, relics = [] } = {}) {
-  const starterCard = card ?? {
+  const starterCard = card === undefined ? {
     id: "strike",
     uid: "phase1_card",
     name: "Frappe runique",
@@ -455,7 +455,7 @@ async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak
     desc: "Inflige 6 dégâts.",
     icon: "⚔️",
     damage: 6
-  };
+  } : card;
   const battleEnemy = {
     name: "Cible de l'audit",
     kind: "wolf",
