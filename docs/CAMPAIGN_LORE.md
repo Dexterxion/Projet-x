@@ -178,4 +178,10 @@ Au **Palais des Serments**, Nyx refuse de rendre au Sans-Trace le nom effacé de
 
 Dans l'**Antichambre du Drake**, Aveline révèle que la Dissonance était le second scénario des Ordres : un monde sans dispute parce qu'une seule voix aurait le dernier mot. Le porteur peut sceller les cinq signatures sous son nom ou laisser une fissure dans le sceau, reconnaissant que même son règne pourrait un jour être contesté.
 
+### Le dernier prix — maîtrise absolue de la Dissonance
+
+Une troisième voie, cachée dans l'épilogue, n'apparaît que si le porteur a d'abord inscrit son nom comme **Souverain des Sceaux** au Palais des Serments, puis choisi de **sceller les cinq voix sous son nom** dans l'Antichambre. Après ces deux décisions, le Codex propose une dernière action : consumer le dernier rêve de paix.
+
+Ce sacrifice est irréversible. Le porteur renonce à l'idée d'une coexistence libre entre les cinq signatures et accepte que le monde ne tienne plus que par sa volonté. En échange, les trois sorts de Dissonance ne peuvent plus provoquer de contrecoup ni prélever leur tribut vital personnel. Le coût normal en mana, les temps de recharge et les éventuelles pénalités de pactes restent applicables. La maîtrise n'est donc pas un simple objet ou une récompense de combat : elle est l'aboutissement d'une suite d'actions et de choix qui détruit définitivement l'espoir d'une paix fondée sur le libre arbitre.
+
 La Dissonance n'est donc pas présentée comme une récompense morale. Elle est une autre réponse au traumatisme de la Fracture : remplacer le risque du désaccord par la certitude de l'obéissance. Son épilogue laisse entrevoir la question qui guidera la suite de Néréa : une paix imposée peut-elle vraiment être appelée une paix ?
