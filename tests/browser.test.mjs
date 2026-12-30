@@ -1312,7 +1312,7 @@ test("une victoire accorde l'expérience, fait évoluer le rang et donne un poin
     await page.locator('#combatDeck [data-card="level_up_finisher"]').click();
     await page.locator("#modalOk").click();
     assert.equal(await page.locator("#level").innerText(), "2");
-    assert.equal(await page.locator("#xpText").innerText(), "25 / 175");
+    assert.equal(await page.locator("#xpText").innerText(), "25 / 203");
     await page.locator('[data-view="progress"]').click();
     assert.equal(await page.locator("#ascensionPoints").innerText(), "1");
     assert.match(await page.locator("#rankText").innerText(), /Novice/);
