@@ -39,7 +39,15 @@
   paradoxheart:{casts:15,pacts:1},
   lastdawn:{casts:22,gold:100,pacts:2}
  };
- extraSpells.forEach(spell=>{if(unlockRules[spell.id])spell.unlock=unlockRules[spell.id]});
+ const unlockDescriptions={
+  sigilfracture:"Niveau 2 et 4 incantations lancées.",
+  soultempest:"Niveau 3, 8 incantations lancées et 25 éclats.",
+  worldbloom:"Niveau 3, 7 incantations lancées et 30 éclats.",
+  truthaegis:"Niveau 4, 10 incantations lancées et 1 pacte conclu.",
+  paradoxheart:"Niveau 4, 15 incantations lancées et 1 pacte conclu.",
+  lastdawn:"Niveau 5, 22 incantations lancées, 100 éclats et 2 pactes conclus."
+ };
+ extraSpells.forEach(spell=>{if(unlockRules[spell.id]){spell.unlock=unlockRules[spell.id];spell.condition=unlockDescriptions[spell.id]}});
  baseSpells.push(...extraSpells);
  const extraCards=[
   {id:'meteor',name:'Météore runique',type:'attack',cost:2,desc:'Inflige 15 dégâts.',icon:'☄️',damage:15},
