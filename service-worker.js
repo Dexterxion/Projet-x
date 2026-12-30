@@ -1,4 +1,4 @@
-const CACHE_NAME = "codex-shell-v7";
+const CACHE_NAME = "codex-shell-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const APP_SHELL = [
   "./src/vfx-engine.js",
   "./src/audio-engine.js",
   "./src/campaign.js",
+  "./src/admin.js",
   "./src/game.js",
   "./src/combat-extension.js"
 ];
