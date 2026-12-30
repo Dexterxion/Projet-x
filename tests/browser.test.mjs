@@ -322,7 +322,7 @@ test("le filtre de bibliothèque reste sélectionné après rechargement", async
 test("une carte de garde réduit correctement les dégâts ennemis", async () => {
   const { page, pageErrors } = await openGame();
   try {
-    await page.evaluate(() => {
+    await page.addInitScript(() => {
       const card = {
         id: "defend",
         uid: "defend_test",
@@ -390,7 +390,7 @@ test("une carte de garde réduit correctement les dégâts ennemis", async () =>
 test("une potion restaure 25 PV et ne peut pas être utilisée deux fois", async () => {
   const { page, pageErrors } = await openGame();
   try {
-    await page.evaluate(() => {
+    await page.addInitScript(() => {
       localStorage.setItem("forbiddenCodexSave", JSON.stringify({
         name: "Mage blessé",
         level: 1,
