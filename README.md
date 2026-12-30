@@ -40,16 +40,28 @@ Tu peux aussi ouvrir `index.html` directement, mais le serveur local est préfé
 
 ```text
 Projet-x/
-├── index.html\n├── manifest.webmanifest\n├── service-worker.js
-├── assets/\n│   ├── css/style.css\n│   └── icons/codex.svg
+├── index.html
+├── manifest.webmanifest
+├── service-worker.js
+├── assets/
+│   ├── css/style.css
+│   └── icons/codex.svg
 ├── src/
 │   ├── game.js
 │   └── combat-extension.js
-├── docs/ARCHITECTURE.md
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── ASSET_PROVENANCE.md
 ├── tests/
 │   ├── smoke.test.mjs
 │   └── browser.test.mjs
-├── .github/workflows/\n│   ├── quality.yml\n│   └── pages.yml\n├── .github/dependabot.yml
+├── .github/
+│   ├── dependabot.yml
+│   └── workflows/
+│       ├── quality.yml
+│       └── pages.yml
+├── .gitignore
+├── SECURITY.md
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── package.json
@@ -65,7 +77,7 @@ npx playwright install chromium
 npm test
 ```
 
-La suite vérifie la syntaxe JavaScript, la structure HTML, le démarrage du jeu, le lancement d'un sort, la sauvegarde et la restauration, un tour de combat, l'import JSON valide ou invalide, la persistance des préférences et des filtres, le manifeste PWA et la résistance du rendu à une sauvegarde contenant du HTML malveillant. La même suite est exécutée automatiquement dans GitHub Actions.
+La suite vérifie la syntaxe JavaScript, la structure HTML, le démarrage du jeu, le lancement d'un sort, la sauvegarde et la restauration, un tour de combat, l'import JSON valide ou invalide, la persistance des préférences et des filtres, le manifeste PWA, le dialogue clavier et la résistance du rendu à une sauvegarde contenant du HTML malveillant. La même suite est exécutée automatiquement dans GitHub Actions.
 
 ## Application installable et mode hors ligne
 
@@ -77,7 +89,7 @@ Le workflow `.github/workflows/pages.yml` prépare uniquement les fichiers néce
 
 1. Ouvre **Settings → Pages** dans le dépôt.
 2. Dans **Build and deployment → Source**, sélectionne **GitHub Actions**.
-3. Sur le prochain push dans `main`, le workflow publiera le jeu. Tu peux aussi le lancer depuis l'onglet **Actions** avec **Deploy browser game to GitHub Pages**.
+3. Sur le prochain push dans `main`, le workflow publiera le jeu. Tu peux aussi le lancer depuis l'onglet **Actions** avec **Deploy browser game to GitHub Pages** après activation de Pages. Le déploiement est déclenché après la réussite du workflow **Quality checks**.
 
 Le site sera accessible à l'adresse `https://dexterxion.github.io/Projet-x/` après le premier déploiement réussi. Le dépôt ne doit pas contenir de données privées : un site GitHub Pages est public.
 
