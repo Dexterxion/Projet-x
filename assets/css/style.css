@@ -520,3 +520,23 @@ main.panel{overflow:hidden}
 .campaign-trial-state.complete{border-color:#527d68;color:#b8e2c8}
 .campaign-trial-state.incomplete{color:#c7b4c5}
 .campaign-trial-state small{color:#9d91a3;text-align:right}
+
+
+/* ===== DISSONANCE — SIGNATURE DE LA RUPTURE ===== */
+.campaign-dissonance-awakening{
+ border-color:#a34e72;
+ background:radial-gradient(ellipse at 50% 0,#3b142c 0,#1a0c18 48%,#09070d 100%);
+ box-shadow:0 0 48px #d12c6630,inset 0 0 35px #5b173a55;
+}
+.campaign-dissonance-awakening h2{color:#f0a0bd;text-shadow:0 0 18px #c83c75}
+.campaign-dissonance-awakening p{color:#d9c0ce}
+.campaign-dissonance-glyph{font-size:86px;line-height:1.2;color:#f09ab8;text-shadow:0 0 18px #ff7ba9,0 0 42px #a51f55,0 0 78px #3b0c26;animation:dissonancePulse 2.1s ease-in-out infinite}
+.campaign-dissonance-awaken{background:linear-gradient(100deg,#42152b,#782542,#2b1023)!important;border-color:#d66a91!important;box-shadow:0 0 28px #c03b7038!important}
+.campaign-dissonance-awaken:hover{filter:brightness(1.15)}
+.school-dissonance{color:#f2c0d0;background:conic-gradient(from 35deg at 50% 50%,#611735bb,#1a0d1abb,#ae315f99,#09070dbb,#611735bb)}
+.school-dissonance .codex-spell-core{width:72px;height:72px;border:2px solid #f5a6c1;background:radial-gradient(circle,#fff 0 4%,#f19bb8 17%,#9e2856 42%,#351027 68%,transparent 79%);box-shadow:0 0 30px #e34b82,inset 0 0 20px #5e1738}
+.school-dissonance .codex-spell-ring{width:166px;height:166px;border:2px dashed #df719b;box-shadow:0 0 28px #a72d5d,inset 0 0 22px #491027}
+.school-dissonance .codex-spell-orbit{width:190px;height:190px;border:1px solid #f0a4bd;transform:translate(-50%,-50%) rotate(63deg);border-radius:18%}
+.school-dissonance .codex-spell-glyph{text-shadow:0 0 14px #fff,0 0 34px #ed5f92,0 0 48px #74163f}
+@keyframes dissonancePulse{0%,100%{transform:scale(.97) rotate(-1deg);filter:brightness(.8)}50%{transform:scale(1.05) rotate(2deg);filter:brightness(1.35)}}
+@media(prefers-reduced-motion:reduce){.campaign-dissonance-glyph{animation:none!important;text-shadow:none}}
