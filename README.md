@@ -129,6 +129,6 @@ La campagne secrète comprend deux signatures incompatibles : l'Axiomance (Uniss
 
 ## Console administrateur propriétaire
 
-La console administrateur est réservée au compte GitHub `Dexterxion`. L'accès est vérifié en direct via `GET https://api.github.com/user` avec un jeton personnel GitHub à granularité fine, sans permission ni accès aux dépôts. Le jeton est effacé immédiatement après la vérification et n'est jamais stocké par le jeu. Une nouvelle vérification est nécessaire après rechargement.
+La console administrateur est réservée au compte GitHub `Dexterxion`. L'accès est vérifié en direct via `GET https://api.github.com/user` avec un jeton personnel GitHub à granularité fine, sans permission supplémentaire sur les dépôts, l'organisation ou le compte. GitHub maintient toutefois l'accès en lecture seule aux dépôts publics prévu pour les jetons à granularité fine. Le jeton est effacé immédiatement après la vérification et n'est jamais stocké par le jeu. Une nouvelle vérification est nécessaire après rechargement.
 
 Les commandes agissent uniquement sur la sauvegarde locale ouverte : XP, éclats, victoires, restauration des ressources, déblocage des sorts des signatures choisies et éveil de l'Axiomance ou de la Dissonance. Il ne s'agit pas d'une console serveur ni d'un contrôle des sauvegardes des autres joueurs : le jeu est hébergé comme application statique GitHub Pages.
