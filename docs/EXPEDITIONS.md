@@ -5,7 +5,7 @@
 La Flèche comporte dix étages. La carte conserve le choix de chaque salle et montre l'étape actuelle ainsi que le nombre de boss vaincus.
 
 - Les étages ordinaires proposent un combat, une élite ou un événement.
-- Les étages 4 et 8 de l'index interne (4e et 8e étapes après les premiers choix de carte) sont des haltes de repos ou de trésor.
+- Les 4e et 8e étapes sont des haltes de repos ou de trésor.
 - Le cinquième étage ajoute un affrontement optionnel contre le Gardien du sceau.
 - Le dixième étage impose l'affrontement final contre le Drake du dernier sceau.
 
