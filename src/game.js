@@ -264,8 +264,27 @@ function renderUnlocks(){
  return `<div class="detail"><h3>${ok?"✧":"🔒"} ${ok?s.name:"Sceau — "+s.rank}</h3><p>${escapeHtml(s.condition)}</p><p class="muted">Progression : ${ok?"Débloqué":condition?"Conditions remplies":"En attente"}</p><button class="unlockBtn" data-id="${s.id}" ${ok||!condition?"disabled":""}>${ok?"Déjà inscrit":"Briser le sceau"}</button></div>`}).join("");
  document.querySelectorAll(".unlockBtn").forEach(b=>b.onclick=()=>{let s=baseSpells.find(x=>x.id===b.dataset.id);if(!s||state.known.includes(s.id))return;state.known.push(s.id);log("Le sceau de "+s.name+" est brisé. Le sort rejoint tes archives.");sound(620,.4);renderAll()});
 }
+function forgeMasteryTier(school){
+ const mastery=state.forge?.mastery?.[school]||0;
+ return mastery>=6?"Maître forgeron":mastery>=4?"Compagnon":mastery>=2?"Apprenti confirmé":"Novice";
+}
+function renderForgeInventory(){
+ const forge=state.forge||(state.forge=createInitialForge());
+ $("forgeMaterials").innerHTML=`<div class="forge-resource"><b>${forge.dust}</b><span>Poussière runique</span></div><div class="forge-resource"><b>${forge.unbound}</b><span>Fragments libres</span></div><div class="forge-resource"><b>${forge.cores}</b><span>Noyaux de fracture</span></div><div class="forge-resource forge-resource-gold"><b>${state.gold}</b><span>Éclats</span></div>`;
+ $("forgeEssences").innerHTML=FORGE_SCHOOLS.map(school=>`<div class="forge-essence"><span>${escapeHtml(school)}</span><b>${forge.essence[school]||0}</b></div>`).join("");
+ $("forgeMastery").innerHTML=FORGE_SCHOOLS.map(school=>{
+  const mastery=forge.mastery[school]||0,next=mastery>=6?"Maîtrise accomplie":mastery>=4?"Prochain seuil : 6":mastery>=2?"Prochain seuil : 4":"Prochain seuil : 2";
+  return `<div class="forge-mastery-row"><span><b>${escapeHtml(school)}</b><small>${forgeMasteryTier(school)}</small></span><span><b>${mastery} / 6</b><small>${next}</small></span></div>`;
+ }).join("");
+ $("forgeHistory").innerHTML=(forge.history||[]).map(entry=>`<p>${escapeHtml(entry)}</p>`).join("")||"<p class='muted'>Aucune opération enregistrée.</p>";
+}
 function renderForge(){
- $("customList").innerHTML=state.custom.map(s=>`<div class="card"><span class="badge">Création · ${escapeHtml(s.school)}</span><h3>${escapeHtml(s.name)}</h3><p>${s.cost} mana · ${s.damage} puissance</p></div>`).join("")||"<p class='muted'>Aucune création pour le moment.</p>";
+ renderForgeInventory();
+ $("customList").innerHTML=state.custom.map(s=>{
+  const quality=s.forgeQuality||"Héritage",power=s.forgePower||Math.max(1,Math.round((s.damage||s.healAmount||s.shieldAmount||8)/8)),catalyst=s.forgeCatalyst&&s.forgeCatalyst!=="none"?" · "+s.forgeCatalyst:"";
+  return `<article class="card forge-created-spell"><span class="badge">Création · ${escapeHtml(s.school)}</span><h3>${escapeHtml(s.name)}</h3><p>${s.cost} mana · ${s.damage||s.healAmount||s.shieldAmount||s.manaGain||0} puissance · ${s.risk}% risque</p><small>${escapeHtml(quality)} · Puissance de forge ${power}${escapeHtml(catalyst)}</small><button class="secondary" data-dismantle="${escapeHtml(s.id)}">Démanteler · récupérer des matériaux</button></article>`;
+ }).join("")||"<p class='muted'>Aucune création pour le moment. Tes premières recettes attendent des matériaux.</p>";
+ document.querySelectorAll("[data-dismantle]").forEach(button=>button.onclick=()=>dismantleForgeSpell(button.dataset.dismantle));
  previewForge();
 }
 function renderPacts(){
@@ -463,6 +482,16 @@ function endTurn(){
  tickCooldowns();b.spellUsed=false;
  b.turn++;b.energy=b.maxEnergy;drawCards(5);renderCombat();renderStats();
 }
+function forgeLootSchool(enemy){
+ return ({wolf:"Ombre",skull:"Âme",knight:"Réalité",demon:"Création",guardian:"Temps",dragon:"Temps"})[enemy?.kind]||state.campaign?.primary||"Ombre";
+}
+function awardForgeMaterials(enemy){
+ const forge=state.forge||(state.forge=createInitialForge()),boss=enemy?.boss===true,elite=!boss&&String(enemy?.name||"").startsWith("Élite");
+ const dust=boss?5:elite?3:2,essence=boss?3:elite?2:1,cores=boss?2:elite?1:0,school=forgeLootSchool(enemy);
+ forge.dust=Math.min(100000,forge.dust+dust);forge.essence[school]=Math.min(100000,(forge.essence[school]||0)+essence);forge.cores=Math.min(100000,forge.cores+cores);
+ const line="Récolte — +"+dust+" poussière, +"+essence+" essence de "+school+(cores?" et +"+cores+" noyau(x) de fracture":"")+".";
+ forge.history.unshift(line);forge.history=forge.history.slice(0,12);battleFeed("Récolte des Forges : "+line);log(line);
+}
 function winBattle(){
  let b=state.battle;
  soundVictory();if(!b||b.over)return;
@@ -470,12 +499,12 @@ function winBattle(){
  let gold=b.enemy.gold*(state.relics.some(x=>x.effect==="gold")?1.5:1);
  state.gold+=Math.round(gold);
  const xpReward=state.level>=MAX_LEVEL?0:b.enemy.xp;
- gainXp(xpReward);
+ gainXp(xpReward);awardForgeMaterials(b.enemy);
  battleFeed("Victoire ! +"+xpReward+" XP, +"+Math.round(gold)+" éclats.");
  if(b.enemy.boss===true&&state.run)state.run.bossesDefeated=Math.min(2,(state.run.bossesDefeated||0)+1);
- if(state.run.floor>=9){state.run.active=false;state.run.completed=true;state.run.failed=false;state.run.pending=null;showRunComplete()}
+ if(state.run?.floor>=9){state.run.active=false;state.run.completed=true;state.run.failed=false;state.run.pending=null;showRunComplete()}
  else showCardReward();
- renderCombat();renderStats();
+ renderCombat();renderStats();renderForge();
 }
 function showCardReward(){
  playAudioCue("reward");
