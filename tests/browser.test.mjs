@@ -91,8 +91,8 @@ async function openGame() {
     throw new Error("Initialisation de la campagne impossible. " + JSON.stringify({ debug, pageErrors }), { cause: error });
   }
   await page.locator('#campaignContent [data-primary="Ombre"]').click();
-  await page.locator("#spellList [data-spell]").first().waitFor();
   await page.locator('[data-view="library"]').click();
+  await page.locator("#library.active #spellList [data-spell]").first().waitFor();
   return { page, pageErrors };
 }
 
@@ -118,7 +118,8 @@ async function reloadWithSeededSave(page, changes, seedName) {
     }
   }, { save: seededSave, seedName });
   await page.reload({ waitUntil: "load" });
-  await page.locator("#spellList [data-spell]").first().waitFor();
+  await page.locator('[data-view="library"]').click();
+  await page.locator("#library.active #spellList [data-spell]").first().waitFor();
 }
 
 test("le jeu démarre et affiche sa bibliothèque de sorts", async () => {
