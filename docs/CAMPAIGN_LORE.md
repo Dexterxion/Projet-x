@@ -129,3 +129,13 @@ Elle possède sa propre signature visuelle. Les cinq écoles restent utilisables
 La campagne repose sur quatre tensions : mémoire contre oubli, deuil contre obsession, savoir partagé contre pouvoir solitaire, harmonie contre domination. La Fracture est née de la volonté de commander aux autres signatures ; le mystère du Sans-Trace est lié à l'absence de mémoire qui a rendu possible son lien avec le Codex.
 
 La première campagne n'est que le commencement. L'éveil de l'Axiomance ouvre un épilogue et prépare de nouvelles routes, de nouveaux adversaires et des choix plus difficiles sur ce que signifie réellement réparer Néréa.
+
+## Épilogue — Le nom et le cœur sous la Fracture
+
+L'éveil de l'Axiomance ne clôt pas immédiatement l'histoire. Il ouvre deux rencontres rares, réservées aux expéditions ultérieures du porteur de l'Unisson. Elles se déroulent sur les deux dernières routes avant le Drake.
+
+Au **Palais des Serments**, Nyx révèle qu'elle a retiré le nom du Sans-Trace des registres alors qu'il était encore enfant. Les cinq Ordres avaient découvert sa résonance naturelle avec les cinq signatures et voulaient faire de lui une clef vivante. Nyx l'a rendu introuvable pour qu'aucun Ordre ne puisse le revendiquer. Le joueur peut écouter le souvenir de son nom ou choisir de laisser cette page en paix. Le jeu ne force pas un prénom prédéfini : cette identité reste celle que le joueur décide de reconstruire.
+
+Dans l'**Antichambre du Drake**, Aveline, première archiviste du Codex, précise que le Sans-Trace n'a pas été créé par la Fracture. Il est né avant elle ; sa particularité est d'avoir pu entendre les cinq signatures sans qu'aucune ne domine les autres. Le Drake garde le dernier sceau non pour punir le porteur, mais pour empêcher qu'une harmonie imposée recommence le désastre. Le joueur peut ouvrir le Codex à tous et en faire une mémoire commune, ou le porter comme témoin en promettant de ne jamais en interdire l'accès.
+
+Ces deux rencontres ne constituent pas une nouvelle condition pour l'Axiomance : elles prolongent son épilogue et inscrivent deux décisions supplémentaires dans la sauvegarde persistante. Elles préparent une suite où le conflit ne porte plus sur l'accès à la puissance, mais sur la manière de reconstruire une société après la Fracture.
