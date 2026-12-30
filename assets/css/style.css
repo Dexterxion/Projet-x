@@ -393,3 +393,47 @@ main.panel{overflow:hidden}
  .arena.vfx-boss-wave{animation:none}
  .fighter.vfx-impact .character-art{animation:none}
 }
+
+
+/* Effets de signature des cinq écoles du Codex */
+#spellDetail{position:relative;isolation:isolate;overflow:hidden}
+.codex-spell-overlay{position:absolute;z-index:4;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;animation:schoolFlash 1.35s ease-out forwards;mix-blend-mode:screen}
+.codex-spell-core,.codex-spell-ring,.codex-spell-orbit{position:absolute;left:50%;top:50%;width:112px;height:112px;border:1px solid currentColor;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 24px currentColor,inset 0 0 20px currentColor}
+.codex-spell-core{width:56px;height:56px;opacity:.72;animation:schoolCore .95s ease-out both}
+.codex-spell-ring{width:138px;height:138px;border-style:dashed;opacity:.85;animation:schoolSpin 1.3s linear both}
+.codex-spell-orbit{width:174px;height:76px;border-radius:50%;opacity:.7;transform:translate(-50%,-50%) rotate(-32deg);animation:schoolOrbit 1.1s ease-out both}
+.codex-spell-glyph{position:relative;font-family:Georgia,serif;font-size:56px;line-height:1;color:currentColor;text-shadow:0 0 12px currentColor,0 0 34px currentColor;animation:schoolGlyph .9s cubic-bezier(.15,.8,.2,1) both}
+.codex-spell-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 12px 4px currentColor}
+.codex-spell-spark.spark-a{left:calc(50% - 76px);top:calc(50% - 52px);animation:schoolSparkA 1s ease-out both}
+.codex-spell-spark.spark-b{left:calc(50% + 66px);top:calc(50% + 46px);animation:schoolSparkB 1.15s ease-out both}
+.school-shadow{color:#bc7cff;background:radial-gradient(circle at 50% 50%,#24102ca8,transparent 46%)}
+.school-shadow .codex-spell-core{background:radial-gradient(circle,#07040d 0 20%,#6d35a9 56%,transparent 72%);border-color:#d7b4ff}
+.school-shadow .codex-spell-glyph{filter:drop-shadow(0 0 14px #9b52f5)}
+.school-time{color:#f2cf79;background:radial-gradient(circle at 50% 50%,#6b4b1d66,transparent 48%)}
+.school-time .codex-spell-ring{border-style:double;border-width:3px}
+.school-time .codex-spell-orbit{width:84px;height:160px;transform:translate(-50%,-50%) rotate(28deg)}
+.school-time .codex-spell-core{background:radial-gradient(circle,#fff2bd,#b68b3e 48%,transparent 72%)}
+.school-soul{color:#79e8c4;background:radial-gradient(circle at 50% 50%,#145b5266,transparent 48%)}
+.school-soul .codex-spell-ring{width:90px;height:150px;border-radius:50% 50% 44% 44%;border-style:dotted}
+.school-soul .codex-spell-orbit{width:150px;height:44px;transform:translate(-50%,-50%) rotate(55deg)}
+.school-soul .codex-spell-core{background:radial-gradient(circle,#d5fff0,#3dbd9a 48%,transparent 74%)}
+.school-reality{color:#d6a8ff;background:conic-gradient(from 20deg at 50% 50%,#6c2ba044,#5ac4d344,#f3cb7644,#6c2ba044)}
+.school-reality .codex-spell-ring{border-radius:12px;transform:translate(-50%,-50%) rotate(45deg);animation:schoolSpin 1.3s linear both}
+.school-reality .codex-spell-orbit{width:150px;height:150px;border-radius:12px;transform:translate(-50%,-50%) rotate(22deg)}
+.school-reality .codex-spell-core{border-radius:8px;transform:translate(-50%,-50%) rotate(45deg);background:linear-gradient(135deg,#b28cff88,#7ee9e088,#ffe09a88)}
+.school-creation{color:#f6d58c;background:radial-gradient(circle at 50% 50%,#70491977,transparent 48%)}
+.school-creation .codex-spell-ring{border-style:double;border-width:4px}
+.school-creation .codex-spell-orbit{width:150px;height:150px;border-style:dotted;transform:translate(-50%,-50%) rotate(60deg)}
+.school-creation .codex-spell-core{background:radial-gradient(circle,#fff4cf,#c78e3d 45%,transparent 75%);border-color:#fff0b5}
+@keyframes schoolFlash{0%{opacity:0}18%,62%{opacity:1}100%{opacity:0}}
+@keyframes schoolCore{0%{scale:.08;opacity:0}35%{scale:1.25;opacity:1}100%{scale:1.7;opacity:0}}
+@keyframes schoolSpin{0%{scale:.25;rotate:-95deg;opacity:0}30%{opacity:1}100%{scale:1.35;rotate:145deg;opacity:0}}
+@keyframes schoolOrbit{0%{scale:.2;opacity:0}35%{opacity:.9}100%{scale:1.4;rotate:150deg;opacity:0}}
+@keyframes schoolGlyph{0%{scale:.1;rotate:-30deg;opacity:0}30%{scale:1.15;rotate:0;opacity:1}100%{scale:.8;opacity:0}}
+@keyframes schoolSparkA{0%{translate:0 0;opacity:0}25%{opacity:1}100%{translate:-42px -55px;opacity:0}}
+@keyframes schoolSparkB{0%{translate:0 0;opacity:0}25%{opacity:1}100%{translate:45px 48px;opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ .codex-spell-overlay{animation:none;opacity:.8}
+ .codex-spell-core,.codex-spell-ring,.codex-spell-orbit,.codex-spell-glyph,.codex-spell-spark{animation:none}
+ .codex-spell-overlay{opacity:0;transition:opacity .18s ease}
+}
