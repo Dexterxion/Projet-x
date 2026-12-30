@@ -47,7 +47,9 @@
    <button data-view="forge">⚗ Forge de sorts</button>
    <button data-view="pacts">🩸 Pactes occultes</button>
    <button data-view="journal">📜 Journal du mage</button>
+   <button id="adminNavBtn" data-view="admin" hidden>🛡️ Administration</button>
   </nav>
+  <button id="adminAccessBtn" class="small secondary" type="button">🔐 Accès propriétaire</button>
   <h3>Chroniques récentes</h3><div class="log" id="miniLog" aria-live="polite" aria-relevant="additions text"><p>Le Codex s'éveille...</p></div>
  </aside>
 
@@ -150,6 +152,56 @@
    </div>
    <p class="muted" id="saveHelp">Les fichiers JSON du Codex jusqu’à 1 Mo sont acceptés. L’import remplace la partie actuelle après confirmation.</p>
   </section>
+
+  <section class="view" id="admin">
+   <h2>🛡️ Console administrateur</h2>
+   <p class="muted">Espace réservé au propriétaire du projet. La vérification d'identité est faite auprès de GitHub à chaque session.</p>
+   <div id="adminLoginPanel" class="admin-panel">
+    <h3>Vérifier le compte propriétaire</h3>
+    <p>Connecte-toi avec un jeton personnel GitHub <b>à granularité fine</b>, sans accès aux dépôts et sans permission. Le jeton sert uniquement à vérifier ton identité, puis il est immédiatement effacé du champ. Il n'est jamais enregistré dans la sauvegarde.</p>
+    <label for="adminToken">Jeton GitHub du propriétaire</label>
+    <input id="adminToken" type="password" name="owner-github-token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" inputmode="text">
+    <div class="actions">
+     <button id="adminLoginBtn" type="button">Vérifier mon compte</button>
+     <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Créer un jeton à granularité fine</a>
+    </div>
+    <p id="adminLoginStatus" class="admin-status" role="status" aria-live="polite">Compte autorisé : Dexterxion. Aucun autre compte ne peut ouvrir cette console.</p>
+   </div>
+   <div id="adminPanel" class="admin-panel" hidden>
+    <div class="admin-session-line">
+     <p><b>Session propriétaire vérifiée</b><span id="adminVerifiedAccount">Dexterxion</span></p>
+     <button id="adminLogoutBtn" class="secondary small" type="button">Fermer la session</button>
+    </div>
+    <p class="muted">Les commandes ci-dessous modifient uniquement la sauvegarde locale ouverte dans ce navigateur.</p>
+    <div class="admin-tools-grid">
+     <article class="detail">
+      <h3>Progression</h3>
+      <label for="adminXpAmount">XP à ajouter</label>
+      <input id="adminXpAmount" type="number" min="1" max="100000" step="1" value="500">
+      <button id="adminGrantXp" type="button">Accorder l'XP</button>
+      <label for="adminGoldAmount">Éclats à ajouter</label>
+      <input id="adminGoldAmount" type="number" min="1" max="100000" step="1" value="500">
+      <button id="adminGrantGold" type="button">Accorder les éclats</button>
+      <label for="adminWinsAmount">Victoires à ajouter</label>
+      <input id="adminWinsAmount" type="number" min="1" max="1000" step="1" value="10">
+      <button id="adminGrantWins" type="button">Accorder les victoires</button>
+     </article>
+     <article class="detail">
+      <h3>Ressources</h3>
+      <p class="muted">Restaure les ressources sans modifier le niveau ni les attributs.</p>
+      <button id="adminRestoreResources" type="button">Restaurer PV, mana et potions</button>
+      <button id="adminUnlockActive" type="button">Débloquer les sorts des signatures choisies</button>
+     </article>
+     <article class="detail admin-secret-tools">
+      <h3>Signatures secrètes</h3>
+      <p class="muted">Pour les tests et la création de contenu. Une seule signature secrète peut être active à la fois.</p>
+      <button id="adminAwakenAxiomance" type="button">Éveiller l'Axiomance</button>
+      <button id="adminAwakenDissonance" type="button">Éveiller la Dissonance</button>
+     </article>
+    </div>
+    <p id="adminActionStatus" class="admin-status" role="status" aria-live="polite"></p>
+   </div>
+  </section>
  </main>
 </div>
 <footer>CODEX ANCIEN · ÉDITION RPG · Progression et sacrifices entièrement fictifs</footer>
@@ -162,6 +214,7 @@
 
 <script src="src/combat-extension.js" defer></script>
 <script src="src/campaign.js" defer></script>
+<script src="src/admin.js" defer></script>
 
 </body>
 </html>
