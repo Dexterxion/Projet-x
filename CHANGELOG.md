@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## En préparation — refonte du leveling
+
+- L'expérience n'est plus attribuée par incantation ni par méditation répétée ; les victoires en combat restent la source principale d'XP.
+- La courbe d'expérience devient progressive et le rang du mage évolue par paliers jusqu'au niveau 100.
+- Chaque niveau donne un point d'ascension et une petite hausse de base des réserves ; le joueur choisit entre vitalité, réserve de mana et maîtrise arcanique.
+- Ajout d'un plafond de +50 % pour la maîtrise arcanique, d'un affichage des points non dépensés et d'un indicateur de progression vers le niveau suivant.
+- Les sauvegardes existantes sont migrées et récupèrent rétroactivement les points d'ascension correspondant aux niveaux déjà atteints.
+- Ajout de tests Chromium sur les sources d'XP, les montées de niveau, les trois voies, la persistance et la migration.
+
+
 ## En préparation — phase 4 : extension du grimoire et des pactes
 
 - Six nouveaux sorts sont ajoutés avec des écoles, coûts, risques, recharges et conditions de déverrouillage distincts.

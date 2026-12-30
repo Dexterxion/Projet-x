@@ -245,3 +245,15 @@ button:focus-visible,.nav button:focus-visible,input:focus-visible,select:focus-
 .map-node small{display:block;color:var(--muted);margin-top:5px}
 .map-node.boss{border-color:#b83d59;background:linear-gradient(145deg,#3a1728,#211327);box-shadow:0 0 18px #b83d5944}
 .map-node.boss button{border-color:#d76b7b;background:#532039;color:#ffe2c7}
+
+/* Progression du mage : choix d'ascension accessibles et adaptatifs */
+.ascension-panel{margin-bottom:18px}
+.ascension-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ascension-heading h3{margin-bottom:4px}
+.ascension-heading p{margin:4px 0}
+.ascension-grid{grid-template-columns:repeat(auto-fit,minmax(185px,1fr));margin:12px 0}
+.ascension-card{cursor:default;display:flex;flex-direction:column;gap:7px}
+.ascension-card h3{margin:3px 0}
+.ascension-card p{font-size:13px;line-height:1.45;color:var(--muted);flex:1}
+.ascension-card button{width:100%;font-size:13px;padding:9px 8px}
+.ascension-card:after{pointer-events:none}

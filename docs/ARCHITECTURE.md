@@ -48,3 +48,8 @@ Le projet peut être installé comme application web progressive : `manifest.web
 ## Principe
 
 Les fonctionnalités ne doivent être annoncées comme terminées que lorsqu'elles sont implémentées et vérifiées. Les statistiques d'utilisation, les contributions et les retours doivent provenir d'activités réelles.
+
+
+## Progression et ascension
+
+Le niveau est plafonné à 100. Les points d'expérience sont attribués par les victoires en combat, pas par la simple répétition des incantations ou de la méditation. La courbe augmente progressivement avec le niveau. Chaque niveau accorde un point d'ascension et une petite hausse de base des réserves ; les points se répartissent ensuite entre vitalité, réserve de mana et maîtrise arcanique. Les champs de progression sont bornés et les sauvegardes de l'ancien format reçoivent rétroactivement un point par niveau déjà atteint.

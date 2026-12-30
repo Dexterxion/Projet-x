@@ -90,6 +90,19 @@
   <section class="view" id="progress">
    <h2>🔒 Progression & sceaux</h2>
    <p>Le Codex ne livre pas ses secrets gratuitement. Accomplis les conditions pour briser les sceaux.</p>
+   <div class="detail ascension-panel">
+    <div class="ascension-heading">
+     <div><h3>✦ Voies d'ascension</h3><p class="muted">Points disponibles : <b id="ascensionPoints">0</b></p></div>
+     <span class="badge gold">Progression du mage</span>
+    </div>
+    <p id="levelProgressText" class="muted">Prochain niveau : 0 / 100 XP.</p>
+    <div class="spell-grid ascension-grid">
+     <article class="card ascension-card"><span class="badge">Corps</span><h3>Vitalité</h3><p>Augmente les PV maximum et restaure immédiatement 12 PV.</p><button id="upgradeVitality">Choisir : Vitalité (+12 PV max)</button></article>
+     <article class="card ascension-card"><span class="badge">Réserve</span><h3>Réserve arcanique</h3><p>Augmente le mana maximum et restaure immédiatement 18 mana.</p><button id="upgradeMana">Choisir : Réserve (+18 mana max)</button></article>
+     <article class="card ascension-card"><span class="badge">Maîtrise</span><h3>Maîtrise arcanique</h3><p>Augmente de 2 % les dégâts de tous les sorts offensifs. Plafond : +50 %.</p><button id="upgradeArcane">Choisir : Maîtrise arcanique</button></article>
+    </div>
+    <p id="attributeSummary" class="muted" aria-live="polite">Voies choisies : Vitalité 0 · Réserve 0 · Maîtrise 0 % de dégâts magiques.</p>
+   </div>
    <div id="unlockList"></div>
    <div class="notice">Les effets de contrecoup sont simulés dans ce jeu : aucun sacrifice réel n'est demandé.</div>
   </section>
