@@ -79,6 +79,22 @@ async function openGame() {
   return { page, pageErrors };
 }
 
+// Les tests qui changent l'état doivent écrire leur fixture au démarrage du
+// document suivant : beforeunload sauvegarde sinon l'ancien état en mémoire.
+async function reloadWithSeededSave(page, changes, seedName) {
+  const currentSave = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+  const seededSave = { ...currentSave, ...changes };
+  await page.addInitScript(data => {
+    const seedKey = "__codexPhase4_" + data.seedName;
+    if (sessionStorage.getItem(seedKey) !== "1") {
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify(data.save));
+      sessionStorage.setItem(seedKey, "1");
+    }
+  }, { save: seededSave, seedName });
+  await page.reload({ waitUntil: "load" });
+  await page.locator("#spellList [data-spell]").first().waitFor();
+}
+
 test("le jeu démarre et affiche sa bibliothèque de sorts", async () => {
   const { page, pageErrors } = await openGame();
   try {
@@ -1178,16 +1194,12 @@ test("une défaite termine proprement l'expédition et propose un redémarrage",
 test("les six nouveaux sorts ont des sceaux distincts et des conditions vérifiées", async () => {
   const { page, pageErrors } = await openGame();
   try {
-    await page.evaluate(() => {
-      const key = "forbiddenCodexSave";
-      const save = JSON.parse(localStorage.getItem(key));
-      save.level = 5;
-      save.casts = 30;
-      save.gold = 250;
-      save.pactsDone = 2;
-      localStorage.setItem(key, JSON.stringify(save));
-    });
-    await page.reload({ waitUntil: "load" });
+    await reloadWithSeededSave(page, {
+      level: 5,
+      casts: 30,
+      gold: 250,
+      pactsDone: 2
+    }, "grimoire-unlocks");
     await page.locator('[data-view="progress"]').click();
     const ids = ["sigilfracture", "soultempest", "worldbloom", "truthaegis", "paradoxheart", "lastdawn"];
     for (const id of ids) {
@@ -1251,14 +1263,10 @@ test("le Pacte de la Dette renforce les dégâts mais prélève du mana après l
 test("le Pacte de la Chair renforce les soins et prélève sa contrepartie", async () => {
   const { page, pageErrors } = await openGame();
   try {
-    await page.evaluate(() => {
-      const key = "forbiddenCodexSave";
-      const save = JSON.parse(localStorage.getItem(key));
-      save.hp = 50;
-      save.known = ["eclipse", "prison", "soulmend"];
-      localStorage.setItem(key, JSON.stringify(save));
-    });
-    await page.reload({ waitUntil: "load" });
+    await reloadWithSeededSave(page, {
+      hp: 50,
+      known: ["eclipse", "prison", "soulmend"]
+    }, "pacte-chair");
     await page.locator('[data-view="pacts"]').click();
     await page.locator('[data-pact="sanguine"]').click();
     await page.locator("#modalOk").click();
