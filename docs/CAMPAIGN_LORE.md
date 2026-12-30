@@ -84,6 +84,22 @@ Les décisions narratives des chapitres modifient également les résonances :
 
 Ces choix n'empêchent pas de terminer la campagne ordinaire, mais ils influencent l'accès à la voie secrète.
 
+## Les rencontres narratives de la Flèche
+
+Les salles d'événement ne distribuent plus seulement une récompense aléatoire. Elles racontent des fragments du monde et donnent au joueur des décisions qui restent inscrites dans la sauvegarde. Les personnages ne sont pas de simples silhouettes : ils se souviennent des décisions et peuvent revenir au cours d'expéditions ultérieures.
+
+Cinq épreuves sont placées sur des étages précis :
+
+- **Le Relais des noms effacés — Maelis (Ombre)** : faire résonner une cloche qui conserve les noms des voyageurs ou la briser pour rendre le silence aux disparus.
+- **Le Jardin des secondes — Ilyan (Temps)** : libérer la dernière seconde de sa sœur ou la garder comme une réserve de pouvoir.
+- **Le Sanctuaire des voix — Ena (Âme)** : écouter une douleur sans l'imposer à quelqu'un ou l'absorber à sa place.
+- **Le Tribunal des reflets — Ysra (Réalité)** : accepter deux vérités contradictoires ou en détruire une pour stabiliser le monde.
+- **Les Forges d'Ilmar — Orel (Création)** : partager la formule du premier pont vivant ou la conserver pour soi.
+
+Chaque épreuve propose au moins deux options. Elles modifient les ressources, les résonances et les catégories d'expérience. Les décisions favorables inscrivent un serment propre à la signature dans la chronique du Codex.
+
+Des rencontres secondaires peuvent ensuite faire revenir Ena, Ilyan et d'autres personnages : la lanterne des voyageurs, l'observatoire sans toit ou les archives sous la route. La campagne conserve l'historique des événements et le choix exact effectué ; une partie peut donc être interrompue puis reprise au milieu d'une rencontre.
+
 ## La signature unique : Axiomance
 
 **Axiomance — la Signature de l'Unisson** n'est pas une sixième école et ne constitue pas un simple mélange de cinq effets. C'est une signature singulière qui n'apparaît que lorsque les cinq traditions cessent de chercher à se dominer.
@@ -96,6 +112,7 @@ Le joueur ne peut la révéler qu'après avoir :
 - forgé au moins deux sorts ;
 - conclu au moins deux pactes ;
 - élevé chacune des cinq résonances à 60 ;
+- accompli les cinq épreuves de signature et conservé leurs cinq serments dans la chronique ;
 - protégé les souvenirs de Veyra, respecté le cours du temps, partagé le savoir des Forges et refusé le Trône du Dernier Sceau.
 
 Le dernier choix est fondamental. Prendre le trône permet d'imposer sa volonté au monde, mais rend l'Unisson impossible dans cette partie. Refuser le trône ne suffit pas à lui seul : toutes les expériences et toutes les résonances doivent également être réunies.
