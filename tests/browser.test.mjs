@@ -945,8 +945,10 @@ test("les élites et le boss paient une récompense proportionnelle à leur diff
     await boss.page.locator('[data-view="combat"]').click();
     await boss.page.locator('[data-node="boss"]').click();
     await boss.page.locator('#combatDeck [data-card="boss_finisher"]').click();
-    assert.equal(await boss.page.locator("#gold").innerText(), "80");
-    assert.equal(await boss.page.locator("#xpText").innerText(), "100 / 200");
+    assert.equal(await boss.page.locator("#gold").innerText(), "100");
+    assert.equal(await boss.page.locator("#xpText").innerText(), "120 / 200");
+    assert.equal(await boss.page.locator("#rewardPanel h3").innerText(), "🏆 La Flèche est conquise !");
+
     assert.deepEqual(boss.pageErrors, []);
   } finally {
     await boss.page.close();
@@ -974,6 +976,164 @@ test("une ancienne création de soin conserve son effet après restauration", as
     await page.locator('[data-spell="custom_oldheal"]').click();
     await page.locator("#castBtn").click();
     assert.equal(await page.locator("#hpText").innerText(), "85 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("le cinquième étage propose un Gardien optionnel et le dixième impose le Drake", async () => {
+  const mid = await openGame();
+  try {
+    await installCombatSave(mid.page, {
+      card: null, battleOverride: null, run: { active: true, floor: 4, route: [] }
+    });
+    await mid.page.locator('[data-view="combat"]').click();
+    assert.match(await mid.page.locator("#runMap").innerText(), /Sceau du Gardien/);
+    assert.match(await mid.page.locator("#runMap").innerText(), /Boss vaincus : 0 \/ 2/);
+    await mid.page.locator('[data-node="boss"]').click();
+    assert.equal(await mid.page.locator("#enemyName").innerText(), "BOSS — Gardien du sceau");
+    assert.equal(await mid.page.locator("#combatEnemyHpText").innerText(), "209 / 209 PV");
+    assert.equal(await mid.page.locator("#enemyIntent").innerText(), "Attaque : 23 dégâts");
+    assert.deepEqual(mid.pageErrors, []);
+  } finally {
+    await mid.page.close();
+  }
+
+  const final = await openGame();
+  try {
+    await installCombatSave(final.page, {
+      card: null, battleOverride: null, run: { active: true, floor: 9, route: [] }
+    });
+    await final.page.locator('[data-view="combat"]').click();
+    assert.equal(await final.page.locator('#runMap [data-node="boss"]').count(), 1);
+    await final.page.locator('[data-node="boss"]').click();
+    assert.equal(await final.page.locator("#enemyName").innerText(), "BOSS FINAL — Drake du dernier sceau");
+    assert.equal(await final.page.locator("#combatEnemyHpText").innerText(), "264 / 264 PV");
+    assert.equal(await final.page.locator("#enemyIntent").innerText(), "Attaque : 25 dégâts");
+    assert.deepEqual(final.pageErrors, []);
+  } finally {
+    await final.page.close();
+  }
+});
+
+test("le Gardien annonce puis applique son sceau drainant", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      run: { active: true, floor: 4, route: ["combat", "combat", "combat", "rest"], pending: "boss" },
+      battleOverride: {
+        enemy: { name: "Gardien test", kind: "guardian", boss: true, bossId: "seal-guardian", hp: 200, maxHp: 200, atk: 13, xp: 0, gold: 0 },
+        turn: 3, over: false, won: false, block: 0, energy: 3, maxEnergy: 3, weak: 0,
+        hand: [], draw: [], discard: []
+      }
+    });
+    await page.locator('[data-view="combat"]').click();
+    assert.equal(await page.locator("#enemyIntent").innerText(), "Sceau drainant : 20 dégâts et -8 mana");
+    await page.locator("#endTurn").click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "80 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "92 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le souffle du Drake ignore la moitié du blocage, comme annoncé", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      run: { active: true, floor: 9, route: Array(9).fill("combat"), pending: "boss" },
+      battleOverride: {
+        enemy: { name: "Drake test", kind: "dragon", boss: true, bossId: "final-drake", hp: 264, maxHp: 264, atk: 15, xp: 0, gold: 0 },
+        turn: 3, over: false, won: false, block: 10, energy: 3, maxEnergy: 3, weak: 0,
+        hand: [], draw: [], discard: []
+      }
+    });
+    await page.locator('[data-view="combat"]').click();
+    assert.equal(await page.locator("#enemyIntent").innerText(), "Souffle draconique : 24 dégâts (ignore 50 % du blocage)");
+    await page.locator("#endTurn").click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "81 / 100 PV");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("un boss entre en phase II à mi-vie et conserve cette phase après rechargement", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const tap = { id: "tap", uid: "boss_phase_trigger", name: "Frappe de test", type: "attack", cost: 0, desc: "Inflige 1 dégât.", icon: "⚔️", damage: 1 };
+    await installCombatSave(page, {
+      card: tap,
+      run: { active: true, floor: 9, route: Array(9).fill("combat"), pending: "boss" },
+      battleOverride: {
+        enemy: { name: "Drake test", kind: "dragon", boss: true, bossId: "final-drake", enraged: false, hp: 50, maxHp: 100, atk: 15, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3, weak: 0,
+        hand: [tap], draw: [], discard: []
+      }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="boss_phase_trigger"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "49 / 100 PV");
+    assert.equal(await page.locator("#enemyIntent").innerText(), "Phase II — Attaque : 21 dégâts");
+    await page.locator("#saveBtn").click();
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.battle.enemy.bossId, "final-drake");
+    assert.equal(saved.battle.enemy.enraged, true);
+    assert.equal(await page.locator("#enemyIntent").innerText(), "Phase II — Attaque : 21 dégâts");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la victoire contre le Gardien enregistre le jalon et permet de poursuivre", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const finisher = { id: "finisher", uid: "guardian_finisher", name: "Sentence de test", type: "attack", cost: 0, desc: "Inflige 300 dégâts.", icon: "⚖️", damage: 300 };
+    await installCombatSave(page, {
+      card: finisher, battleOverride: null,
+      run: { active: true, floor: 4, route: ["combat", "combat", "combat", "rest"] }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="boss"]').click();
+    await page.locator('#combatDeck [data-card="guardian_finisher"]').click();
+    assert.equal(await page.locator("#continueRun").isVisible(), true);
+    await page.locator("#continueRun").click();
+    assert.equal(await page.locator("#runMap .expedition-progress").innerText(), "Étage 6 / 10Escalier des cendresBoss vaincus : 1 / 2");
+    await page.locator("#saveBtn").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.run.bossesDefeated, 1);
+    assert.equal(saved.run.floor, 5);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une défaite termine proprement l'expédition et propose un redémarrage", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null, hp: 1,
+      battleOverride: {
+        enemy: { name: "Cible létale", kind: "wolf", hp: 48, maxHp: 48, atk: 20, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3, weak: 0,
+        hand: [], draw: [], discard: []
+      },
+      run: { active: true, floor: 0, route: [] }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator("#endTurn").click();
+    assert.equal(await page.locator("#battleState").innerText(), "Échouée");
+    assert.match(await page.locator("#rewardPanel").innerText(), /Expédition interrompue/);
+    assert.equal(await page.locator("#newRun").isVisible(), true);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
