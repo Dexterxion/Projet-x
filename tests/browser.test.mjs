@@ -1533,6 +1533,11 @@ test("les effets de combat VFX se déclenchent, restent plafonnés et respectent
 test("les cinq écoles déclenchent chacune une signature visuelle lors de l'incantation", async () => {
   const { page, pageErrors } = await openGame();
   try {
+    await page.locator('[data-spell="eclipse"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#spellDetail .codex-spell-overlay.school-shadow").count(), 1,
+      "Une vraie incantation d'Ombre doit afficher son effet visuel.");
+
     const schools = [
       ["Ombre", "school-shadow"],
       ["Temps", "school-time"],
