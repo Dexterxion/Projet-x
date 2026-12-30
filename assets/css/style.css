@@ -492,3 +492,9 @@ main.panel{overflow:hidden}
 .school-axiomance .codex-spell-ring{width:166px;height:166px;border:2px double #f3dfa7;box-shadow:0 0 26px #b88be8,inset 0 0 24px #6bd3c6}
 .school-axiomance .codex-spell-orbit{width:190px;height:190px;border:1px dashed #a9eedb;transform:translate(-50%,-50%) rotate(45deg)}
 .school-axiomance .codex-spell-glyph{text-shadow:0 0 14px #fff,0 0 32px #e6c17c,0 0 46px #8bded2}
+
+.campaign-school-card[data-campaign-school="Ombre"] .campaign-glyph{color:#c28aff;box-shadow:0 0 18px #9c5ddf44}
+.campaign-school-card[data-campaign-school="Temps"] .campaign-glyph{color:#f0ce79;box-shadow:0 0 18px #d5ae5b44}
+.campaign-school-card[data-campaign-school="Âme"] .campaign-glyph{color:#7de2bf;box-shadow:0 0 18px #54bd9e44}
+.campaign-school-card[data-campaign-school="Réalité"] .campaign-glyph{color:#d6a8ff;box-shadow:0 0 18px #b389e844}
+.campaign-school-card[data-campaign-school="Création"] .campaign-glyph{color:#f6d58c;box-shadow:0 0 18px #cf9a4b44}
