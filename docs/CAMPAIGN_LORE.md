@@ -98,6 +98,21 @@ Cinq épreuves sont placées sur des étages précis :
 
 Chaque épreuve propose au moins deux options. Elles modifient les ressources, les résonances et les catégories d'expérience. Les décisions favorables inscrivent un serment propre à la signature dans la chronique du Codex.
 
+### Les Forges d'Ilmar — la véritable discipline de la Première Forme
+
+Orel n'a jamais considéré la forge comme un simple moyen de fabriquer une arme. Pour lui, créer un sort revient à donner une forme durable à une idée ; chaque formule est donc un engagement envers la matière, l'école et le monde qui la porte. Après la Fracture, les cinq enclumes d'Ilmar furent conservées séparément afin qu'aucun artisan ne puisse reproduire seul le rituel qui avait brisé les routes.
+
+Le Sans-Trace reçoit un atelier incomplet. Il ne possède d'abord que quelques poignées de **poussière runique**, deux **fragments libres** capables de remplacer une essence précise et aucune essence spécialisée. Les victoires rapportent de la poussière et l'essence liée à la nature de l'ennemi : l'Ombre est récupérée sur les prédateurs, l'Âme sur les cultistes, la Réalité sur les chevaliers, la Création sur les démons et le Temps sur les gardiens. Les élites donnent davantage de matière et un noyau de fracture ; les boss peuvent en fournir plusieurs.
+
+Une matrice se compose en trois étapes :
+1. **Conception :** choisir un nom, une signature, un effet et une puissance. Le niveau du mage limite l'intensité maximale ; la formule consomme aussi des éclats.
+2. **Catalyse :** rester sur une matrice brute ou utiliser un procédé découvert par la maîtrise. Le Fil d'Écho stabilise le sort au prix d'une recharge plus longue. L'Éclat de Fracture augmente son rendement, mais ajoute du risque et un tribut vital. Le Noyau harmonique d'Ilmar n'est révélé qu'au porteur qui a partagé la formule du premier pont vivant.
+3. **Stabilisation :** choisir une soudure stable, une tension contrôlée ou une surcharge. Plus le rendement recherché est élevé, plus la matrice peut se rompre. Un échec consume les composants, récupère seulement un peu de poussière et blesse le forgeron ; le sort n'entre pas dans le Codex.
+
+Les cinq signatures ne produisent pas le même type de formule. L'Ombre favorise les projections offensives ; le Temps réduit les délais ; l'Âme renforce les soins, protections et drains ; la Réalité augmente l'intensité au prix d'une instabilité accrue ; la Création donne davantage de tenue aux soins et aux égides. Chaque réussite approfondit la maîtrise de l'école. À deux points, le Fil d'Écho est découvert ; à quatre, l'Éclat de Fracture devient accessible.
+
+Une formule forgée n'est pas une relique irrévocable. Au refuge, le porteur peut la **démanteler** : le sort disparaît du Codex, mais une partie de sa poussière et une essence de sa signature sont récupérées. Le registre d'Orel conserve les récoltes, réussites, échecs et démantèlements. Il n'existe donc pas de création gratuite : chaque sort vient d'une matière obtenue, d'un choix technique et d'un risque assumé.
+
 Des rencontres secondaires peuvent ensuite faire revenir Ena, Ilyan et d'autres personnages : la lanterne des voyageurs, l'observatoire sans toit ou les archives sous la route. La campagne conserve l'historique des événements et le choix exact effectué ; une partie peut donc être interrompue puis reprise au milieu d'une rencontre.
 
 ## La signature unique : Axiomance
