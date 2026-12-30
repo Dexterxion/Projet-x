@@ -1662,6 +1662,8 @@ test("l'Axiomance exige les cinq résonances, les catégories d'expérience et l
         progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
         choices: { memory: "protect", time: "continue", sharing: "share", balance: null },
         echoes: ["Âme", "Réalité", "Création"],
+        storyFlags: ["trial-ombre", "trial-temps", "trial-ame", "trial-realite", "trial-creation"],
+        eventHistory: ["trial-ombre", "trial-temps", "trial-ame", "trial-realite", "trial-creation"],
         awakened: false
       }
     }, "campaign-axiomance");
@@ -1674,6 +1676,65 @@ test("l'Axiomance exige les cinq résonances, les catégories d'expérience et l
     await page.locator('#spellList [data-spell="axiomance-origin"]').waitFor();
     assert.equal(await page.locator('#spellList [data-spell="axiomance-origin"]').evaluate(el => el.classList.contains("locked")), false);
     assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("une épreuve de signature propose un choix, survit au rechargement et modifie la chronique", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      run: { active: true, floor: 0, route: [], bossesDefeated: 0, completed: false, failed: false, pending: null, rewardClaimed: false, relicRewardClaimed: false },
+      battle: null,
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
+    }, "campaign-trial-ombre");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="trial-ombre"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Maelis/);
+    assert.match(await page.locator("#rewardPanel").innerText(), /La cloche qui se souvient/);
+    await page.reload({ waitUntil: "load" });
+    await page.locator('#rewardPanel [data-story-event="trial-ombre"]').waitFor();
+    await page.locator('[data-campaign-event-choice="preserve"]').click();
+    let save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("trial-ombre"));
+    assert.equal(save.campaign.eventChoices["trial-ombre"], "preserve");
+    assert.ok(save.campaign.resonance.Ombre >= 80);
+    await page.locator("#continueCampaignEvent").click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.run.floor, 1);
+    assert.equal(save.run.pending, null);
+    assert.ok(save.campaign.eventHistory.includes("trial-ombre"));
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'Axiomance reste verrouillée tant que les cinq épreuves de signature ne sont pas accomplies", async () => {
+  const { page } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 6,
+      wins: 10,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 5,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "protect", time: "continue", sharing: "share", balance: "renounce" },
+        storyFlags: ["trial-ombre", "trial-temps", "trial-ame", "trial-realite"],
+        echoes: ["Âme", "Réalité", "Création"],
+        awakened: false
+      }
+    }, "campaign-axiomance-missing-trial");
+    await page.locator('[data-view="campaign"]').click();
+    assert.equal(await page.locator('[data-awaken="true"]').count(), 0);
+    assert.match(await page.locator("#campaignContent").innerText(), /Épreuve de la Création/);
+    assert.match(await page.locator("#campaignContent").innerText(), /Rencontre à découvrir/);
   } finally {
     await page.close();
   }
