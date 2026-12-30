@@ -305,10 +305,10 @@ test("le filtre de bibliothèque reste sélectionné après rechargement", async
     await page.reload({ waitUntil: "load" });
     assert.equal(await page.locator('#filters [data-filter="Ombre"]').getAttribute("class"), "small active");
     const schools = await page.locator("#spellList .card").evaluateAll(cards =>
-      cards.map(card => card.querySelector(".muted")?.textContent ?? "")
+      cards.map(card => card.dataset.school)
     );
     assert.ok(schools.length > 0);
-    assert.ok(schools.every(label => label.includes("Ombre")));
+    assert.ok(schools.every(school => school === "Ombre"));
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
