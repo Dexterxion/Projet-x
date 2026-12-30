@@ -6,14 +6,14 @@
   "use strict";
 
   const PRESETS = {
-    cast:     { count: 34, colors: ["#bb8cff", "#e4c7ff", "#8b5cff", "#f0d7a2"], speed: 150, life: .55, size: 2.8, ring: true, direction: "radial" },
+    cast:     { count: 34, colors: ["#bb8cff", "#e4c7ff", "#8b5cff", "#f0d7a2"], speed: 150, life: .55, size: 2.8, ring: true, rune: true, direction: "radial" },
     impact:   { count: 28, colors: ["#fff1d0", "#ffb56b", "#d85c82", "#b78cff"], speed: 205, life: .42, size: 3.2, ring: true, direction: "radial" },
     critical: { count: 72, colors: ["#fff4cf", "#ffcb70", "#ff668c", "#c47bff"], speed: 255, life: .7, size: 4.1, ring: true, direction: "radial" },
     heal:     { count: 30, colors: ["#a5ffd4", "#55dca7", "#e0ffe9"], speed: 105, life: .85, size: 3.2, direction: "up" },
-    shield:   { count: 26, colors: ["#9be8ff", "#62aaff", "#e3f7ff"], speed: 125, life: .65, size: 3, ring: true, direction: "radial" },
+    shield:   { count: 26, colors: ["#9be8ff", "#62aaff", "#e3f7ff"], speed: 125, life: .65, size: 3, ring: true, rune: true, direction: "radial" },
     poison:   { count: 28, colors: ["#9cdb76", "#57b889", "#d4ff9c"], speed: 90, life: .9, size: 3.5, direction: "up" },
     burn:     { count: 34, colors: ["#fff0a0", "#ffad4d", "#ff694f", "#d64a63"], speed: 155, life: .7, size: 3.8, direction: "up" },
-    boss:     { count: 92, colors: ["#ff526f", "#b83270", "#ffb36b", "#d9a0ff"], speed: 235, life: .9, size: 4.3, ring: true, direction: "radial" },
+    boss:     { count: 92, colors: ["#ff526f", "#b83270", "#ffb36b", "#d9a0ff"], speed: 235, life: .9, size: 4.3, ring: true, rune: true, direction: "radial" },
     victory:  { count: 76, colors: ["#ffe5a0", "#fff6d5", "#c8a0ff", "#8fe6c2"], speed: 170, life: 1.15, size: 3.7, direction: "up" },
     death:    { count: 58, colors: ["#a7a0c9", "#6e658d", "#d47c91", "#30263d"], speed: 125, life: .95, size: 4, ring: true, direction: "radial" }
   };
@@ -120,7 +120,7 @@
     }
   }
 
-  function addRing(point, color, strength) {
+  function addRing(point, color, strength, rune = false) {
     rings.push({
       x: point.x,
       y: point.y,
@@ -128,7 +128,10 @@
       speed: 175 * strength,
       life: reducedMotion ? .16 : .52,
       maxLife: reducedMotion ? .16 : .52,
-      color
+      color,
+      rune,
+      rotation: Math.random() * Math.PI * 2,
+      spin: rune ? -1.1 : .25
     });
   }
 
@@ -192,8 +195,24 @@
       context.strokeStyle = ring.color;
       context.lineWidth = reducedMotion ? 1 : 2;
       context.beginPath();
-      context.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+      context.save();
+      context.translate(ring.x, ring.y);
+      ring.rotation += ring.spin * delta;
+      context.rotate(ring.rotation);
+      context.beginPath();
+      context.arc(0, 0, ring.radius, 0, Math.PI * 2);
       context.stroke();
+      if (ring.rune) {
+        for (let mark = 0; mark < 12; mark += 1) {
+          const angle = mark * Math.PI / 6;
+          const inner = ring.radius * (mark % 3 === 0 ? .78 : .88);
+          context.beginPath();
+          context.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+          context.lineTo(Math.cos(angle) * ring.radius, Math.sin(angle) * ring.radius);
+          context.stroke();
+        }
+      }
+      context.restore();
       ring.radius += ring.speed * delta;
     }
 
@@ -236,7 +255,8 @@
     }
 
     if (preset.ring && !reducedMotion) {
-      addRing(point, preset.colors[0], strength);
+      addRing(point, preset.colors[0], strength, !!preset.rune);
+      if (preset.rune) addRing(point, preset.colors[1], strength * .72, true);
       if (presetName === "critical" || presetName === "boss" || presetName === "death") {
         addRing(point, preset.colors[1], strength * .75);
       }
@@ -256,7 +276,10 @@
   }
 
   if (reducedQuery?.addEventListener) {
-    reducedQuery.addEventListener("change", event => { reducedMotion = !!event.matches; });
+    reducedQuery.addEventListener("change", event => {
+      reducedMotion = !!event.matches;
+      if (reducedMotion) clear();
+    });
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) clear();
