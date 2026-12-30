@@ -165,6 +165,7 @@ function cast(id){
  if(pact){pact.uses--;if(pact.uses<=0){log("Le pacte "+pact.name+" est arrivé à son terme.");state.activePact=null}}
  tickCooldowns();state.cooldowns[id]=s.cooldown;renderAll();
  $("spellDetail").classList.add("spell-flash");setTimeout(()=>$("spellDetail").classList.remove("spell-flash"),800);
+ window.CodexVFX?.spell(s.school,"#spellDetail");
 }
 function gainXp(amount){
  if(!Number.isFinite(amount)||amount<=0||state.level>=MAX_LEVEL)return;
