@@ -125,25 +125,16 @@ function showSpell(id){
 }
 function tickCooldowns(){Object.keys(state.cooldowns).forEach(k=>{state.cooldowns[k]=Math.max(0,state.cooldowns[k]-1);if(!state.cooldowns[k])delete state.cooldowns[k]})}
 function sound(freq=330,duration=.18){
- if(!soundOn)return;
- try{
-  audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state==="suspended")audioCtx.resume();
-  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-  o.type=freq<180?"triangle":"sine";
-  o.frequency.setValueAtTime(freq,audioCtx.currentTime);
-  g.gain.setValueAtTime(.055,audioCtx.currentTime);
-  g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);
-  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);
- }catch(e){}
+ if(soundOn)window.CodexAudio?.tone(freq,duration);
 }
 function soundChord(notes=[440,554,659],duration=.24){
  if(!soundOn)return;
  notes.forEach((freq,index)=>setTimeout(()=>sound(freq,duration),index*55));
 }
-function soundVictory(){soundChord([392,494,587,784],.32)}
-function soundHit(){sound(125,.12)}
-function soundUi(){sound(680,.09)}
+function playAudioCue(name){if(soundOn)window.CodexAudio?.play(name)}
+function soundVictory(){playAudioCue("victory")}
+function soundHit(){playAudioCue("hit")}
+function soundUi(){playAudioCue("ui")}
 function cast(id){
  let s=allSpells().find(x=>x.id===id);if(!s||!unlocked(s))return;
  if((state.cooldowns[id]||0)>0){popup("Sort en recharge","Attends encore "+state.cooldowns[id]+" tour(s).");return}
@@ -168,12 +159,13 @@ function cast(id){
  if(pact?.bonus==="refund"){const refund=Math.floor(cost*pact.amount);state.mana=Math.min(state.maxMana,state.mana+refund);if(refund)log("Le Pacte du Miroir restitue "+refund+" mana.");}
  let roll=Math.random()*100;
  if(roll<risk){let loss=Math.max(4,Math.round(s.risk/2));state.hp=Math.max(1,state.hp-loss);state.mana=Math.max(0,state.mana-5);log("CONTRECOUP ! Le sort blesse le mage : -"+loss+" vitalité et -5 mana.");sound(95,.5);popup("Contrecoup arcanique !","L'instabilité s'est retournée contre toi. Tu perds "+loss+" points de vie et 5 mana.");}
- else{log("Incantation réussie : "+s.incantation);sound(440,.25)}
+ else{log("Incantation réussie : "+s.incantation);playAudioCue("cast")}
  if(pact?.afterCastManaCost){const paid=Math.min(state.mana,pact.afterCastManaCost);state.mana=Math.max(0,state.mana-pact.afterCastManaCost);log("La dette du pacte prélève "+paid+" mana après l'incantation.");}
  if(pact?.afterCastHpCost){state.hp=Math.max(1,state.hp-pact.afterCastHpCost);log("Le pacte prélève "+pact.afterCastHpCost+" PV après l'incantation.");}
  if(pact){pact.uses--;if(pact.uses<=0){log("Le pacte "+pact.name+" est arrivé à son terme.");state.activePact=null}}
  tickCooldowns();state.cooldowns[id]=s.cooldown;renderAll();
  $("spellDetail").classList.add("spell-flash");setTimeout(()=>$("spellDetail").classList.remove("spell-flash"),800);
+ window.CodexVFX?.spell(s.school,"#spellDetail");
 }
 function gainXp(amount){
  if(!Number.isFinite(amount)||amount<=0||state.level>=MAX_LEVEL)return;
@@ -188,6 +180,7 @@ function gainXp(amount){
   state.mana=Math.min(state.maxMana,state.mana+5);
   gained.push(state.level);
   log("NIVEAU SUPÉRIEUR ! Tu atteins le niveau "+state.level+".");
+  playAudioCue("level");
  }
  if(state.level>=MAX_LEVEL)state.xp=0;
  if(gained.length){
@@ -215,7 +208,7 @@ function makePact(id){
  if(p.hp&&state.hp<=p.hp){popup("Vitalité insuffisante","Le pacte réclame "+p.hp+" points de vie.");return}
  if(p.mana&&state.mana<p.mana){popup("Mana insuffisant","Le pacte réclame "+p.mana+" mana.");return}
  if(p.hp)state.hp-=p.hp;if(p.mana)state.mana-=p.mana;
- state.activePact={...p};state.pactsDone++;state.turn++;log("Pacte conclu : "+p.name+". Prix annoncé : "+p.price+".");
+ state.activePact={...p};state.pactsDone++;state.turn++;playAudioCue("pact");log("Pacte conclu : "+p.name+". Prix annoncé : "+p.price+".");
  const paidNow=p.hp||p.mana;
  popup("Pacte scellé",p.desc+(paidNow?" Le prix initial a été payé.":" Le premier prélèvement aura lieu après la prochaine incantation."));
  sound(150,.5);renderAll();
@@ -334,7 +327,7 @@ function chooseNode(type){
  const r=state.run;if(!r||!r.active||r.pending)return;
  const allowed=r.floor===9?["boss"]:r.floor===4?["combat","elite","boss"]:r.floor%4===3?["rest","treasure"]:["combat","elite","event"];
  if(!allowed.includes(type))return;
- r.pending=type;r.rewardClaimed=false;r.relicRewardClaimed=false;r.route.push(type);
+ r.pending=type;r.rewardClaimed=false;r.relicRewardClaimed=false;r.route.push(type);if(type==="boss")playAudioCue("boss");
  if(type==="rest"){state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Sanctuaire : tu récupères 25 PV.");advanceFloor();return}
  if(type==="treasure"){let g=22+Math.floor(Math.random()*16);state.gold+=g;battleFeed("Coffre découvert : +"+g+" éclats.");offerRelic();return}
  if(type==="event"){
@@ -411,6 +404,7 @@ function winBattle(){
  renderCombat();renderStats();
 }
 function showCardReward(){
+ playAudioCue("reward");
  let choices=shuffle(cardLibrary.filter(c=>!['curse'].includes(c.id))).slice(0,3);
  let panel=$("rewardPanel"),resolved=false,rewardSelected=false;
  panel.classList.remove("hidden");
@@ -472,7 +466,7 @@ function showRunComplete(){
  $("newRun").onclick=restartExpedition;
 }
 function showRunDefeat(title="Expédition terminée"){
- sound(90,.38);
+ playAudioCue("defeat");
  let p=$("rewardPanel"),bosses=state.run?.bossesDefeated||0;p.classList.remove("hidden");
  p.innerHTML='<h3>☠ '+escapeHtml(title)+'</h3><p>La Flèche t’a repoussé à l’étage '+Math.min(10,(state.run?.floor||0)+1)+'. Gardiens vaincus : <b>'+bosses+' / 2</b>.</p><p>Rassemble tes forces et prépare une nouvelle expédition.</p><button id="newRun">Recommencer la Flèche</button>';
  $("newRun").onclick=restartExpedition;
@@ -501,7 +495,7 @@ function renderCombat(){
  $("combatDeck").innerHTML=b.hand.map(c=>'<button class="deck-card '+escapeHtml(c.type)+'" data-card="'+escapeHtml(c.uid||"")+'" '+(c.cost>b.energy?'disabled':'')+'><div><span class="cost">'+c.cost+'</span><div class="card-art">'+escapeHtml(c.icon)+'</div><span class="card-type">'+(c.type==='attack'?'Attaque':c.type==='skill'?'Compétence':'Pouvoir')+'</span><strong>'+escapeHtml(c.name)+'</strong></div><small>'+escapeHtml(c.desc)+'</small></button>').join('')||'<p class="muted">Main vide. Termine ton tour pour piocher.</p>';
  document.querySelectorAll('[data-card]').forEach(el=>el.onclick=()=>playCard(el.dataset.card));
 }
-$("startBattle").onclick=startBattle;$("endTurn").onclick=endTurn;$("potion").onclick=()=>{if(!state.battle||state.battle.over||state.potions<=0)return;state.potions--;state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Potion : +25 PV.");renderCombat();renderStats()};$("escape").onclick=()=>{if(!state.run?.active)return;if(confirm("Abandonner cette expédition ?")){state.run.active=false;state.run.failed=true;state.run.pending=null;state.battle=null;showRunDefeat("Expédition abandonnée");renderCombat()}};
+$("startBattle").onclick=startBattle;$("endTurn").onclick=endTurn;$("potion").onclick=()=>{if(!state.battle||state.battle.over||state.potions<=0)return;state.potions--;state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Potion : +25 PV.");playAudioCue("potion");renderCombat();renderStats()};$("escape").onclick=()=>{if(!state.run?.active)return;if(confirm("Abandonner cette expédition ?")){state.run.active=false;state.run.failed=true;state.run.pending=null;state.battle=null;showRunDefeat("Expédition abandonnée");renderCombat()}};
 
 function renderAll(){renderStats();renderLevelProgression();document.querySelectorAll("#filters button").forEach(b=>{const active=b.dataset.filter===state.filter;b.classList.toggle("active",active);b.classList.toggle("secondary",!active)});renderLibrary();renderUnlocks();renderForge();renderPacts();renderLogs();renderCombat();autoSave()}
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view))});
@@ -529,10 +523,30 @@ $("createSpell").onclick=()=>{
  let s={id:"custom_"+Date.now(),name,school:$("customSchool").value,rank:"Personnalisé",level:1,cost,damage,cooldown:Math.ceil(power/2),risk,healAmount:effect==="heal"?power*6:0,manaGain:effect==="drain"?6+power*2:0,shieldAmount:effect==="shield"?power*4:0,goldGain:effect==="chaos"?5+power*2:0,selfCost:effect==="chaos"?Math.max(4,Math.round(power*1.2)):0,description:"Sort façonné par "+state.name+". Effet choisi : "+$("customEffect").selectedOptions[0].text+".",incantation:"Arcanum "+name+" !",condition:"Création personnelle.",effect};
  state.custom.push(s);state.known.push(s.id);$("customName").value="";log("Création inscrite : "+name+". Stabilisation : -10 mana.");renderAll();popup("Sort créé",name+" a été inscrit dans le Codex. Son coût d'incantation sera de "+cost+" mana.");
 };
-function updateSoundButton(){$("soundBtn").textContent="♫ Son : "+(soundOn?"ON":"OFF");$("soundBtn").setAttribute("aria-pressed",String(soundOn))}
-try{soundOn=localStorage.getItem("codexSoundEnabled")==="true"}catch(error){/* Les préférences restent désactivées si le stockage est interdit. */}
+let musicOn=false;
+function updateSoundButton(){
+ $("soundBtn").textContent="♫ Effets : "+(soundOn?"ON":"OFF");
+ $("soundBtn").setAttribute("aria-pressed",String(soundOn));
+ $("musicBtn").textContent="♪ Ambiance : "+(musicOn?"ON":"OFF");
+ $("musicBtn").setAttribute("aria-pressed",String(musicOn));
+}
+try{
+ soundOn=localStorage.getItem("codexSoundEnabled")==="true";
+ musicOn=localStorage.getItem("codexMusicEnabled")==="true";
+}catch(error){/* Les préférences restent désactivées si le stockage est interdit. */}
+window.CodexAudio?.setSfxEnabled(soundOn);
 updateSoundButton();
-$("soundBtn").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem("codexSoundEnabled",String(soundOn))}catch(error){/* Le jeu reste jouable sans stockage des préférences. */}updateSoundButton();if(soundOn)sound(520,.25)};
+if(musicOn)window.addEventListener("pointerdown",()=>{if(musicOn)window.CodexAudio?.setMusicEnabled(true)},{once:true});
+$("soundBtn").onclick=()=>{
+ soundOn=!soundOn;window.CodexAudio?.setSfxEnabled(soundOn);
+ try{localStorage.setItem("codexSoundEnabled",String(soundOn))}catch(error){}
+ updateSoundButton();if(soundOn)sound(520,.25);
+};
+$("musicBtn").onclick=()=>{
+ musicOn=!musicOn;window.CodexAudio?.setMusicEnabled(musicOn);
+ try{localStorage.setItem("codexMusicEnabled",String(musicOn))}catch(error){}
+ updateSoundButton();if(soundOn&&musicOn)playAudioCue("ui");
+};
 const SAVE_VERSION=3;
 function isRecord(value){return !!value&&typeof value==="object"&&!Array.isArray(value)}
 function boundedNumber(value,fallback,min,max){return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback}

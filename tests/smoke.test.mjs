@@ -6,14 +6,21 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../assets/css/style.css", import.meta.url), "utf8");
 const game = readFileSync(new URL("../src/game.js", import.meta.url), "utf8");
 const extension = readFileSync(new URL("../src/combat-extension.js", import.meta.url), "utf8");
+const audio = readFileSync(new URL("../src/audio-engine.js", import.meta.url), "utf8");
+const vfx = readFileSync(new URL("../src/vfx-engine.js", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 const icon = readFileSync(new URL("../assets/icons/codex.svg", import.meta.url), "utf8");
 
 test("le document charge les ressources locales du jeu", () => {
   assert.match(html, /assets\/css\/style\.css/);
+  assert.match(html, /src\/vfx-engine\.js/);
+  assert.match(html, /src\/audio-engine\.js/);
   assert.match(html, /src\/game\.js/);
   assert.match(html, /src\/combat-extension\.js/);
+  assert.match(serviceWorker, /codex-shell-v4/);
+  assert.match(serviceWorker, /src\/vfx-engine\.js/);
+  assert.match(serviceWorker, /src\/audio-engine\.js/);
   assert.doesNotMatch(html, /(?:src|href)=["']https?:\/\//i);
 });
 
@@ -32,6 +39,8 @@ test("les styles et les deux scripts ne sont pas vides", () => {
   assert.ok(css.length > 1000);
   assert.ok(game.length > 1000);
   assert.ok(extension.length > 1000);
+  assert.ok(audio.length > 1000);
+  assert.ok(vfx.length > 5000);
 });
 
 test("les corrections de déblocage et de sauvegarde sont présentes", () => {
@@ -78,4 +87,29 @@ test("les commandes clavier et la réduction des animations sont prévues", () =
   assert.match(html, /aria-modal="true"/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /prefers-reduced-motion:reduce/);
+});
+
+
+test("la bande-son procédurale originale et ses événements sont documentés", () => {
+  assert.match(audio, /const cues=/);
+  for (const cue of ["cast", "hit", "victory", "defeat", "level", "boss", "pact"]) {
+    assert.match(audio, new RegExp(cue));
+  }
+  assert.match(html, /id="musicBtn"/);
+  assert.match(game, /setMusicEnabled/);
+});
+
+
+test("le moteur VFX est procédural, plafonné et sensible à la réduction des animations", () => {
+  assert.match(vfx, /const PRESETS\s*=/);
+  assert.match(vfx, /maxParticles/);
+  assert.match(vfx, /prefers-reduced-motion/);
+  assert.match(vfx, /CodexVFX/);
+  assert.match(vfx, /SCHOOL_STYLES/);
+  assert.match(vfx, /function spell\(/);
+  for (const effect of ["cast", "impact", "critical", "heal", "shield", "poison", "burn", "boss", "victory", "death"]) {
+    assert.match(vfx, new RegExp(effect));
+  }
+  assert.match(extension, /CodexVFX/);
+  assert.match(game, /CodexVFX\?\.spell\(s\.school/);
 });

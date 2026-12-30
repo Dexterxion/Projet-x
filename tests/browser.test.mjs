@@ -9,6 +9,8 @@ const routes = new Map([
   ["/", "index.html"],
   ["/index.html", "index.html"],
   ["/assets/css/style.css", "assets/css/style.css"],
+  ["/src/vfx-engine.js", "src/vfx-engine.js"],
+  ["/src/audio-engine.js", "src/audio-engine.js"],
   ["/src/game.js", "src/game.js"],
   ["/src/combat-extension.js", "src/combat-extension.js"],
   ["/manifest.webmanifest", "manifest.webmanifest"],
@@ -1450,7 +1452,7 @@ test("le moteur sonore produit un retour après activation volontaire", async ()
       }
       createGain() {
         return {
-          gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+          gain: { value: 1, setValueAtTime() {}, setTargetAtTime() {}, exponentialRampToValueAtTime() {} },
           connect() {}
         };
       }
@@ -1472,6 +1474,85 @@ test("le moteur sonore produit un retour après activation volontaire", async ()
     await page.locator("#castBtn").click();
     const startsAfterCast = await page.evaluate(() => window.__codexAudioStarts);
     assert.ok(startsAfterCast > startsAfterEnable);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("les effets audio et la musique roguelite sont indépendants et activables", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator("#soundBtn").click();
+    assert.equal(await page.locator("#soundBtn").getAttribute("aria-pressed"), "true");
+    await page.locator("#musicBtn").click();
+    assert.equal(await page.locator("#musicBtn").getAttribute("aria-pressed"), "true");
+    assert.deepEqual(pageErrors, []);
+    const audioState = await page.evaluate(() => ({
+      sfx: localStorage.getItem("codexSoundEnabled"),
+      music: localStorage.getItem("codexMusicEnabled"),
+      engine: typeof window.CodexAudio?.play
+    }));
+    assert.deepEqual(audioState, { sfx: "true", music: "true", engine: "function" });
+    await page.locator("#musicBtn").click();
+    assert.equal(await page.locator("#musicBtn").getAttribute("aria-pressed"), "false");
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("les effets de combat VFX se déclenchent, restent plafonnés et respectent le mode réduit", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const firstBurst = await page.evaluate(() => {
+      const started = window.CodexVFX?.burst("critical", { target: "#enemyFighter" });
+      return { started, stats: window.CodexVFX?.getStats(), canvas: !!document.querySelector("#codexVfxCanvas") };
+    });
+    assert.equal(firstBurst.started, true);
+    assert.equal(firstBurst.canvas, true);
+    assert.ok(firstBurst.stats.particleCount > 0);
+    assert.ok(firstBurst.stats.particleCount <= firstBurst.stats.maxParticles);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const reduced = await page.evaluate(() => {
+      window.CodexVFX.clear();
+      window.CodexVFX.burst("boss", { target: "#enemyFighter" });
+      return window.CodexVFX.getStats();
+    });
+    assert.equal(reduced.reducedMotion, true);
+    assert.ok(reduced.particleCount <= 20);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("les cinq écoles déclenchent chacune une signature visuelle lors de l'incantation", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator('[data-spell="eclipse"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#spellDetail .codex-spell-overlay.school-shadow").count(), 1,
+      "Une vraie incantation d'Ombre doit afficher son effet visuel.");
+
+    const schools = [
+      ["Ombre", "school-shadow"],
+      ["Temps", "school-time"],
+      ["Âme", "school-soul"],
+      ["Réalité", "school-reality"],
+      ["Création", "school-creation"]
+    ];
+    for (const [school, className] of schools) {
+      const active = await page.evaluate(([name, expectedClass]) => {
+        const shown = window.CodexVFX.spell(name, "#spellDetail");
+        const overlay = document.querySelector("#spellDetail .codex-spell-overlay");
+        return { shown, className: overlay?.classList.contains(expectedClass) ?? false };
+      }, [school, className]);
+      assert.deepEqual(active, { shown: true, className: true }, school);
+    }
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();

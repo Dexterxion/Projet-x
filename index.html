@@ -13,7 +13,7 @@
 <body>
 <a class="skip-link" href="#gameMain">Passer à l’application</a>
 <header>
- <div class="header-actions"><button class="small secondary" id="soundBtn">♫ Son : OFF</button><button class="small secondary" id="saveBtn">Sauvegarder</button></div>
+ <div class="header-actions"><button class="small secondary" id="soundBtn" aria-pressed="false">♫ Effets : OFF</button><button class="small secondary" id="musicBtn" aria-pressed="false">♪ Ambiance : OFF</button><button class="small secondary" id="saveBtn">Sauvegarder</button></div>
  <h1>☠ CODEX DES SORTS INTERDITS ☠</h1>
  <p>« Tout pouvoir réclame un prix. Toute page réclame un témoin. »</p>
  <div class="hero-stage" aria-label="Sprites magiques en trois dimensions">
@@ -149,6 +149,8 @@
 
 <div class="modal" id="modal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText"><h2 id="modalTitle">Le Codex murmure…</h2><p id="modalText"></p><div class="actions"><button id="modalOk">Sceller le destin</button></div></div></div>
 
+<script src="src/vfx-engine.js" defer></script>
+<script src="src/audio-engine.js" defer></script>
 <script src="src/game.js" defer></script>
 
 <script src="src/combat-extension.js" defer></script>
