@@ -6,6 +6,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../assets/css/style.css", import.meta.url), "utf8");
 const game = readFileSync(new URL("../src/game.js", import.meta.url), "utf8");
 const extension = readFileSync(new URL("../src/combat-extension.js", import.meta.url), "utf8");
+const audio = readFileSync(new URL("../src/audio-engine.js", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 const icon = readFileSync(new URL("../assets/icons/codex.svg", import.meta.url), "utf8");
@@ -32,6 +33,7 @@ test("les styles et les deux scripts ne sont pas vides", () => {
   assert.ok(css.length > 1000);
   assert.ok(game.length > 1000);
   assert.ok(extension.length > 1000);
+  assert.ok(audio.length > 1000);
 });
 
 test("les corrections de déblocage et de sauvegarde sont présentes", () => {
@@ -78,4 +80,14 @@ test("les commandes clavier et la réduction des animations sont prévues", () =
   assert.match(html, /aria-modal="true"/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /prefers-reduced-motion:reduce/);
+});
+
+
+test("la bande-son procédurale originale et ses événements sont documentés", () => {
+  assert.match(audio, /const cues=/);
+  for (const cue of ["cast", "hit", "victory", "defeat", "level", "boss", "pact"]) {
+    assert.match(audio, new RegExp(cue));
+  }
+  assert.match(html, /id="musicBtn"/);
+  assert.match(game, /setMusicEnabled/);
 });
