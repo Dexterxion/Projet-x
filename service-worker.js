@@ -1,10 +1,11 @@
-const CACHE_NAME = "codex-shell-v2";
+const CACHE_NAME = "codex-shell-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./assets/css/style.css",
   "./assets/icons/codex.svg",
+  "./src/vfx-engine.js",
   "./src/audio-engine.js",
   "./src/game.js",
   "./src/combat-extension.js"
