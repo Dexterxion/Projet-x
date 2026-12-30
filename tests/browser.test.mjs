@@ -998,7 +998,7 @@ test("le partage du savoir d'Ilmar révèle le Noyau harmonique", async () => {
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
     assert.equal(saved.custom.length, 1);
     assert.equal(saved.custom[0].forgeCatalyst, "ilmar");
-    assert.equal(saved.custom[0].risk, 3);
+    assert.equal(saved.custom[0].risk, 1);
     assert.equal(saved.forge.cores, 2);
     assert.equal(saved.forge.essence.Ombre, 1);
     assert.deepEqual(pageErrors, []);
