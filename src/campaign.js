@@ -296,8 +296,11 @@
  function restoreCampaignEvent(){
   if(state.run?.active&&state.run.pending==="event"&&data.activeEvent){
    const event=campaignEvents.find(item=>item.id===data.activeEvent);
-   if(event)renderCampaignEvent(event);
-   else{data.activeEvent=null;state.run.pending=null;autoSave()}
+   if(event){
+    // Une rencontre interrompue doit rouvrir l'expédition, pas rester derrière la vue Campagne.
+    showView("combat");
+    renderCampaignEvent(event);
+   }else{data.activeEvent=null;state.run.pending=null;autoSave()}
   }
  }
  const originalChooseNode=chooseNode;
