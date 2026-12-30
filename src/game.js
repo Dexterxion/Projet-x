@@ -626,7 +626,10 @@ function sanitizeSave(parsed,defaults=state){
  if(Array.isArray(parsed.known))next.known=[...new Set(parsed.known.filter(x=>typeof x==="string"&&x.length<=100))].slice(0,200);
  if(Array.isArray(parsed.custom))next.custom=parsed.custom.slice(0,100).filter(s=>isRecord(s)&&typeof s.id==="string"&&s.id.startsWith("custom_")&&typeof s.name==="string"&&s.name.length<=80&&typeof s.school==="string"&&["damage","drain","heal","shield","chaos"].includes(s.effect)).map(s=>({...s,id:s.id.slice(0,100),name:s.name.slice(0,80),school:["Ombre","Temps","Âme","Réalité","Création"].includes(s.school)?s.school:"Ombre",rank:typeof s.rank==="string"?s.rank.slice(0,20):"Personnalisé",description:typeof s.description==="string"?s.description.slice(0,300):"",incantation:typeof s.incantation==="string"?s.incantation.slice(0,120):"",condition:typeof s.condition==="string"?s.condition.slice(0,160):"Création personnelle.",cost:boundedNumber(s.cost,10,1,10000),damage:boundedNumber(s.damage,0,0,100000),cooldown:boundedNumber(s.cooldown,1,1,100),risk:boundedNumber(s.risk,0,0,100),healAmount:boundedNumber(s.healAmount,s.effect==="heal"?35:0,0,1000),manaGain:boundedNumber(s.manaGain,s.effect==="drain"?18:0,0,1000),shieldAmount:boundedNumber(s.shieldAmount,s.effect==="shield"?15:0,0,1000),goldGain:boundedNumber(s.goldGain,s.effect==="chaos"?15:0,0,100000),selfCost:boundedNumber(s.selfCost,s.effect==="chaos"?8:0,0,1000),level:boundedNumber(s.level,1,1,100)}));
  if(Array.isArray(parsed.logs))next.logs=parsed.logs.filter(x=>typeof x==="string").slice(0,80).map(x=>x.slice(0,500));
-  next.campaign=sanitizeCampaignData(parsed.campaign,next.campaign);
+  const legacyCampaign = !isRecord(parsed.campaign) && Array.isArray(parsed.known)
+   ? {primary:"Ombre",secondary:"Temps",stage:2,resonance:{Ombre:60,Temps:60,"Âme":0,"Réalité":0,"Création":0}}
+   : parsed.campaign;
+  next.campaign=sanitizeCampaignData(legacyCampaign,next.campaign);
  if(isRecord(parsed.cooldowns))next.cooldowns=Object.fromEntries(Object.entries(parsed.cooldowns).filter(([k,v])=>k.length<=100&&Number.isFinite(v)&&v>0).slice(0,200).map(([k,v])=>[k,Math.min(1000,Math.floor(v))]));
  if(isRecord(parsed.activePact)&&pacts.some(p=>p.id===parsed.activePact.id)){
   const pact=pacts.find(p=>p.id===parsed.activePact.id);next.activePact={...pact,uses:boundedNumber(parsed.activePact.uses,pact.uses,1,100)};
