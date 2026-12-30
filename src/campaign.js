@@ -99,6 +99,8 @@
     showView("campaign");return;
    }
    if(previous)previous();
+   // Le routeur narratif réapplique l'état de navigation après le gestionnaire historique.
+   showView(button.dataset.view);
    if(button.dataset.view==="campaign")renderCampaign();
   };
  });
