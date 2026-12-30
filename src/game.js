@@ -159,7 +159,7 @@ function cast(id){
  if(pact?.bonus==="refund"){const refund=Math.floor(cost*pact.amount);state.mana=Math.min(state.maxMana,state.mana+refund);if(refund)log("Le Pacte du Miroir restitue "+refund+" mana.");}
  let roll=Math.random()*100;
  if(roll<risk){let loss=Math.max(4,Math.round(s.risk/2));state.hp=Math.max(1,state.hp-loss);state.mana=Math.max(0,state.mana-5);log("CONTRECOUP ! Le sort blesse le mage : -"+loss+" vitalité et -5 mana.");sound(95,.5);popup("Contrecoup arcanique !","L'instabilité s'est retournée contre toi. Tu perds "+loss+" points de vie et 5 mana.");}
- else{log("Incantation réussie : "+s.incantation);sound(440,.25)}
+ else{log("Incantation réussie : "+s.incantation);playAudioCue("cast")}
  if(pact?.afterCastManaCost){const paid=Math.min(state.mana,pact.afterCastManaCost);state.mana=Math.max(0,state.mana-pact.afterCastManaCost);log("La dette du pacte prélève "+paid+" mana après l'incantation.");}
  if(pact?.afterCastHpCost){state.hp=Math.max(1,state.hp-pact.afterCastHpCost);log("Le pacte prélève "+pact.afterCastHpCost+" PV après l'incantation.");}
  if(pact){pact.uses--;if(pact.uses<=0){log("Le pacte "+pact.name+" est arrivé à son terme.");state.activePact=null}}
@@ -534,6 +534,7 @@ try{
 }catch(error){/* Les préférences restent désactivées si le stockage est interdit. */}
 window.CodexAudio?.setSfxEnabled(soundOn);
 updateSoundButton();
+if(musicOn)window.addEventListener("pointerdown",()=>{if(musicOn)window.CodexAudio?.setMusicEnabled(true)},{once:true});
 $("soundBtn").onclick=()=>{
  soundOn=!soundOn;window.CodexAudio?.setSfxEnabled(soundOn);
  try{localStorage.setItem("codexSoundEnabled",String(soundOn))}catch(error){}
