@@ -194,7 +194,8 @@ function renderMap(){
  document.querySelectorAll("[data-node]").forEach(el=>el.onclick=()=>chooseNode(el.dataset.node));
 }
 function startBattle(){
- if(state.run&&state.run.active){popup("Expédition en cours","Poursuis ton chemin sur la carte avant d'en commencer une autre.");return}
+ if(state.run&&state.run.active)
+ if(state.run&&!state.run.active){restartExpedition();return}{popup("Expédition en cours","Poursuis ton chemin sur la carte avant d'en commencer une autre.");return}
  state.run={active:true,floor:0,route:[],bossesDefeated:0,completed:false,failed:false};
  state.deck=state.deck&&state.deck.length?state.deck:makeStarterDeck();state.potions=Math.max(2,state.potions);state.relics=state.relics||[];state.battle=null;
  $("rewardPanel").classList.add("hidden");$("combatPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");
