@@ -12,11 +12,35 @@ const pacts=[
  {id:"echo",name:"Pacte de l'Écho",price:"20 points de mana",desc:"Réduit de 30 % le coût en mana pendant 4 incantations.",bonus:"cost",amount:.7,uses:4,mana:20},
  {id:"veil",name:"Pacte du Voile",price:"15 points de vie",desc:"Réduit les risques de contrecoup de 40 % pendant 3 incantations.",bonus:"risk",amount:.6,uses:3,hp:15}
 ];
-let state={name:"Aspirant occultiste",level:1,xp:0,mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Deux sorts élémentaires sont accessibles."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[]};
+function createInitialState(){
+ return {name:"Aspirant occultiste",level:1,xp:0,mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Deux sorts élémentaires sont accessibles."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],saveVersion:2};
+}
+let state=createInitialState();
 let selected=null, soundOn=false,audioCtx=null;
 function log(msg){state.logs.unshift("Tour "+state.turn+" — "+msg);state.logs=state.logs.slice(0,80);renderLogs()}
-function popup(title,msg){$("modalTitle").textContent=title;$("modalText").textContent=msg;$("modal").classList.add("open")}
-$("modalOk").onclick=()=>$("modal").classList.remove("open");
+let modalReturnFocus=null;
+function closePopup(){
+ $("modal").classList.remove("open");
+ if(modalReturnFocus?.isConnected)modalReturnFocus.focus();
+ modalReturnFocus=null;
+}
+function popup(title,msg){
+ modalReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+ $("modalTitle").textContent=title;
+ $("modalText").textContent=msg;
+ $("modal").classList.add("open");
+ $("modalOk").focus();
+}
+$("modalOk").onclick=closePopup;
+$("modal").addEventListener("keydown",event=>{
+ if(event.key==="Escape"){event.preventDefault();closePopup();return}
+ if(event.key!=="Tab")return;
+ const controls=[...$("modal").querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length);
+ if(!controls.length)return;
+ const first=controls[0],last=controls[controls.length-1];
+ if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+ else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+});
 function allSpells(){return [...baseSpells,...state.custom]}
 function rankName(){return ["I — Novice","II — Initié","III — Arcaniste","IV — Maître","V — Archonte"][Math.min(state.level-1,4)]}
 function renderStats(){
@@ -36,7 +60,7 @@ function spriteMarkup(school){
 }
 function renderLibrary(){
  const q=$("search").value.toLowerCase();let list=allSpells().filter(s=>(state.filter==="Tous"||s.school===state.filter)&&(`${s.name} ${s.school} ${s.rank}`).toLowerCase().includes(q));
- $("spellList").innerHTML=list.map(s=>{let ok=unlocked(s);let cd=state.cooldowns[s.id]||0;return `<article class="card ${ok?"":"locked"}" data-spell="${escapeHtml(s.id)}">${spriteMarkup(s.school)}<span class="badge ${s.rank.includes("EX")||s.rank.includes("SS")?"red":"gold"}">${ok?"Rang "+s.rank:"SCELLÉ · "+s.rank}</span><h3>${ok?escapeHtml(s.name):"🔒 ???"}</h3><p class="muted">${ok?escapeHtml(s.school)+" · "+s.cost+" mana":"Conditions non remplies"}</p><small>${ok?(cd>0?"Recharge : "+cd+" tour(s)":"Prêt à incanter"):escapeHtml(s.condition)}</small></article>`}).join("")||"<p class='muted'>Aucun sort trouvé.</p>";
+ $("spellList").innerHTML=list.map(s=>{let ok=unlocked(s);let cd=state.cooldowns[s.id]||0;return `<article class="card ${ok?"":"locked"}" data-spell="${escapeHtml(s.id)}" data-school="${escapeHtml(s.school)}">${spriteMarkup(s.school)}<span class="badge ${s.rank.includes("EX")||s.rank.includes("SS")?"red":"gold"}">${ok?"Rang "+s.rank:"SCELLÉ · "+s.rank}</span><h3>${ok?escapeHtml(s.name):"🔒 ???"}</h3><p class="muted">${ok?escapeHtml(s.school)+" · "+s.cost+" mana":"Conditions non remplies"}</p><small>${ok?(cd>0?"Recharge : "+cd+" tour(s)":"Prêt à incanter"):escapeHtml(s.condition)}</small></article>`}).join("")||"<p class='muted'>Aucun sort trouvé.</p>";
  document.querySelectorAll("[data-spell]").forEach(el=>el.onclick=()=>showSpell(el.dataset.spell));
 }
 function showSpell(id){
@@ -145,9 +169,9 @@ function showRunComplete(){let p=$("rewardPanel");p.classList.remove('hidden');p
 function renderCombat(){let b=state.battle,r=state.run;$("battleState").textContent=!r?"Aucune":r.active?"En expédition": "Terminée";$("battleTurn").textContent=r?(r.floor+1)+" / 10":"0 / 10";$("potions").textContent=state.potions;$("wins").textContent=state.wins;$("runTitle").textContent="La Flèche du Codex";$("startBattle").disabled=!!(r&&r.active);$("mapPanel").classList.toggle('hidden',!!(b&&!b.over)||!$("rewardPanel").classList.contains('hidden'));$("combatPanel").classList.toggle('hidden',!(b&&!b.over));if(r)renderMap();if(!b||b.over){$("combatDeck").innerHTML="";return}$("combatMageName").textContent=state.name;$("playerSprite").innerHTML=mageSprite();$("combatPlayerHp").style.width=Math.max(0,100*state.hp/state.maxHp)+"%";$("combatPlayerHpText").textContent=Math.floor(state.hp)+" / "+state.maxHp+" PV";$("playerBlock").textContent="Blocage : "+b.block;$("blockValue").textContent=b.block;$("energyText").textContent=b.energy+" / "+b.maxEnergy;$("energyLarge").textContent=b.energy+" / "+b.maxEnergy;$("drawCount").textContent=b.draw.length;$("discardCount").textContent=b.discard.length;$("enemyName").textContent=b.enemy.name;$("enemySprite").innerHTML=enemySprite(b.enemy.kind);$("combatEnemyHp").style.width=Math.max(0,100*b.enemy.hp/b.enemy.maxHp)+"%";$("combatEnemyHpText").textContent=Math.max(0,b.enemy.hp)+" / "+b.enemy.maxHp+" PV";$("enemyIntent").textContent=currentIntent();$("turnLabel").textContent="Tour "+b.turn+" — joue tes cartes";$("potion").disabled=state.potions<=0;$("combatDeck").innerHTML=b.hand.map(c=>`<button class="deck-card ${escapeHtml(c.type)}" data-card="${escapeHtml(c.uid||"")}" ${c.cost>b.energy?'disabled':''}><div><span class="cost">${c.cost}</span><div class="card-art">${escapeHtml(c.icon)}</div><span class="card-type">${c.type==='attack'?'Attaque':c.type==='skill'?'Compétence':'Pouvoir'}</span><strong>${escapeHtml(c.name)}</strong></div><small>${escapeHtml(c.desc)}</small></button>`).join('')||'<p class="muted">Main vide. Termine ton tour pour piocher.</p>';document.querySelectorAll('[data-card]').forEach(el=>el.onclick=()=>playCard(el.dataset.card))}
 $("startBattle").onclick=startBattle;$("endTurn").onclick=endTurn;$("potion").onclick=()=>{if(!state.battle||state.battle.over||state.potions<=0)return;state.potions--;state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Potion : +25 PV.");renderCombat();renderStats()};$("escape").onclick=()=>{if(!state.run)return;if(confirm("Abandonner cette expédition ?")){state.run.active=false;state.battle=null;$("combatPanel").classList.add('hidden');$("mapPanel").classList.remove('hidden');renderCombat()}};
 
-function renderAll(){renderStats();renderLibrary();renderUnlocks();renderForge();renderPacts();renderLogs();renderCombat();autoSave()}
+function renderAll(){renderStats();document.querySelectorAll("#filters button").forEach(b=>{const active=b.dataset.filter===state.filter;b.classList.toggle("active",active);b.classList.toggle("secondary",!active)});renderLibrary();renderUnlocks();renderForge();renderPacts();renderLogs();renderCombat();autoSave()}
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view))});
-document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll("#filters button").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});renderLibrary()});
+document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll("#filters button").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});renderLibrary();autoSave()});
 $("search").oninput=renderLibrary;
 $("mageName").onchange=()=>{state.name=$("mageName").value.trim()||"Mage sans nom";log("Le porteur du Codex se nomme désormais "+state.name+".")};
 $("restBtn").onclick=()=>{state.turn++;state.hp=Math.min(state.maxHp,state.hp+35);state.mana=Math.min(state.maxMana,state.mana+45);tickCooldowns();log("Repos : +35 vitalité, +45 mana. Les recharges avancent d'un tour.");renderAll()};
@@ -165,7 +189,10 @@ $("createSpell").onclick=()=>{
  let s={id:"custom_"+Date.now(),name,school:$("customSchool").value,rank:"Personnalisé",level:1,cost,damage,cooldown:Math.ceil(power/2),risk,description:"Sort façonné par "+state.name+". Effet choisi : "+$("customEffect").selectedOptions[0].text+".",incantation:"Arcanum "+name+" !",condition:"Création personnelle.",effect};
  state.custom.push(s);state.known.push(s.id);$("customName").value="";log("Création inscrite : "+name+". Stabilisation : -10 mana.");renderAll();popup("Sort créé",name+" a été inscrit dans le Codex. Son coût d'incantation sera de "+cost+" mana.");
 };
-$("soundBtn").onclick=()=>{soundOn=!soundOn;$("soundBtn").textContent="♫ Son : "+(soundOn?"ON":"OFF");if(soundOn)sound(520,.25)};
+function updateSoundButton(){$("soundBtn").textContent="♫ Son : "+(soundOn?"ON":"OFF");$("soundBtn").setAttribute("aria-pressed",String(soundOn))}
+try{soundOn=localStorage.getItem("codexSoundEnabled")==="true"}catch(error){/* Les préférences restent désactivées si le stockage est interdit. */}
+updateSoundButton();
+$("soundBtn").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem("codexSoundEnabled",String(soundOn))}catch(error){/* Le jeu reste jouable sans stockage des préférences. */}updateSoundButton();if(soundOn)sound(520,.25)};
 const SAVE_VERSION=2;
 function isRecord(value){return !!value&&typeof value==="object"&&!Array.isArray(value)}
 function boundedNumber(value,fallback,min,max){return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback}
@@ -187,9 +214,9 @@ function sanitizeBattle(battle){
  const cards=list=>list.slice(0,100).map(sanitizeCard).filter(Boolean);
  return {enemy,turn:boundedNumber(battle.turn,1,1,100000),over:battle.over===true,won:battle.won===true,block:boundedNumber(battle.block,0,0,100000),energy:boundedNumber(battle.energy,0,0,100),maxEnergy:boundedNumber(battle.maxEnergy,3,1,100),weak:boundedNumber(battle.weak,0,0,100),poison:boundedNumber(battle.poison,0,0,10000),burn:boundedNumber(battle.burn,0,0,10000),hand:cards(battle.hand),draw:cards(battle.draw),discard:cards(battle.discard)};
 }
-function sanitizeSave(parsed){
+function sanitizeSave(parsed,defaults=state){
  if(!isRecord(parsed))return null;
- const next={...state};
+ const next={...defaults};
  if(typeof parsed.name==="string")next.name=parsed.name.trim().slice(0,32)||"Aspirant occultiste";
  for(const [key,min,max] of [["level",1,100],["xp",0,100000],["gold",0,100000000],["casts",0,1000000],["pactsDone",0,100000],["turn",0,10000000],["potions",0,999],["wins",0,1000000]])next[key]=boundedNumber(parsed[key],next[key],min,max);
  next.maxHp=boundedNumber(parsed.maxHp,next.maxHp,1,100000);next.maxMana=boundedNumber(parsed.maxMana,next.maxMana,1,100000);
@@ -206,7 +233,7 @@ function sanitizeSave(parsed){
  if(Array.isArray(parsed.battle))next.battle=null;else next.battle=sanitizeBattle(parsed.battle);
  if(isRecord(parsed.run)&&typeof parsed.run.active==="boolean")next.run={active:parsed.run.active,floor:boundedNumber(parsed.run.floor,0,0,10),route:Array.isArray(parsed.run.route)?parsed.run.route.filter(x=>["combat","elite","event","rest","treasure","boss"].includes(x)).slice(0,10):[]};
  else next.run=null;
- if(typeof parsed.filter==="string")next.filter=parsed.filter.slice(0,40);
+ if(["Tous","Ombre","Temps","Âme","Réalité","Création"].includes(parsed.filter))next.filter=parsed.filter;
  next.saveVersion=SAVE_VERSION;
  return next;
 }
@@ -218,6 +245,31 @@ function save(){
 function autoSave(){try{state.saveVersion=SAVE_VERSION;localStorage.setItem("forbiddenCodexSave",JSON.stringify(state));}catch(err){/* Stockage privé, quota atteint ou accès refusé : le jeu reste jouable. */}}
 window.addEventListener("beforeunload",autoSave);
 $("saveBtn").onclick=save;
+const MAX_SAVE_FILE_BYTES=1024*1024;
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=async event=>{
+ const file=event.target.files?.[0];
+ event.target.value="";
+ if(!file)return;
+ if(file.size>MAX_SAVE_FILE_BYTES){popup("Fichier trop volumineux","La sauvegarde doit faire 1 Mo ou moins.");return}
+ try{
+  const parsed=JSON.parse(await file.text());
+  const hasSaveData=["name","level","known","custom","mana","hp","battle","run","deck","saveVersion"].some(key=>Object.prototype.hasOwnProperty.call(parsed||{},key));
+  if(!hasSaveData)throw new Error("Ce fichier ne ressemble pas à une sauvegarde du Codex.");
+  const restored=sanitizeSave(parsed,createInitialState());
+  if(!restored)throw new Error("Le format de sauvegarde est invalide.");
+  if(!confirm("Remplacer la partie actuelle par cette sauvegarde ? Pense à exporter ta partie actuelle avant de continuer."))return;
+  const validSpellIds=new Set([...baseSpells.map(spell=>spell.id),...restored.custom.map(spell=>spell.id)]);
+  restored.known=[...new Set(restored.known.filter(id=>validSpellIds.has(id)))];
+  state={...createInitialState(),...restored};
+  renderAll();
+  $("spellDetail").classList.add("hidden");
+  popup("Sauvegarde importée","La progression a été restaurée et enregistrée dans ce navigateur.");
+ }catch(error){
+  console.warn("Import de sauvegarde refusé",error);
+  popup("Import impossible",error instanceof SyntaxError?"Le fichier JSON est illisible. Vérifie le fichier puis réessaie.":(error.message||"Le fichier ne peut pas être importé."));
+ }
+};
 $("exportBtn").onclick=()=>{
  try{
   const blob=new Blob([JSON.stringify({...state,saveVersion:SAVE_VERSION},null,2)],{type:"application/json"});
@@ -259,3 +311,11 @@ try {
  reset.onclick=()=>{try{localStorage.removeItem("forbiddenCodexSave")}catch(e){}location.reload()};
  message.appendChild(reset);document.body.prepend(message);
 }
+function registerOfflineSupport(){
+ if(!("serviceWorker" in navigator)||!window.isSecureContext||["localhost","127.0.0.1"].includes(location.hostname))return;
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./service-worker.js")
+   .catch(error=>console.warn("Le mode hors ligne n'a pas pu être activé",error));
+ },{once:true});
+}
+registerOfflineSupport();

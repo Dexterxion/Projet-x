@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## En préparation — prochaine évolution
+
+- Ajout de l'import de sauvegardes JSON avec limite de taille, validation, normalisation et confirmation avant remplacement.
+- Mémorisation du réglage sonore et du filtre de bibliothèque.
+- Ajout d'un manifeste PWA, d'une icône SVG et d'un service worker pour le shell hors ligne.
+- Ajout d'un workflow de déploiement GitHub Pages conditionné à l'activation de Pages et à la réussite des contrôles qualité.
+- Amélioration de l'accessibilité clavier, du focus des fenêtres de dialogue, des annonces dynamiques et de la réduction des animations.
+- Extension des tests Chromium sur les imports valides/invalides, les préférences, les filtres, le manifeste, le blocage en combat et les potions.
+
 ## Non publié — import initial du prototype
 
 - Import de la version existante du Codex dans le dépôt.

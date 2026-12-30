@@ -1,12 +1,14 @@
 # Codex des Sorts Interdits
 
+[![Quality checks](https://github.com/Dexterxion/Projet-x/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Dexterxion/Projet-x/actions/workflows/quality.yml)
+
 **Un RPG roguelike de navigateur autour d'un grimoire vivant, de magie interdite et de combats tactiques.**
 
 Projet-x est le dépôt de développement du *Codex des Sorts Interdits*. Le jeu est un prototype solo en HTML, CSS et JavaScript natifs, sans framework ni dépendance externe à installer.
 
 ## État du projet
 
-Cette branche importe et structure le prototype local existant. Les fonctionnalités décrites ci-dessous sont présentes dans le code, mais leur équilibrage, leur couverture de tests et leur validation sur plusieurs navigateurs restent à approfondir.
+Le dépôt contient un prototype solo en évolution. Les fonctionnalités décrites ci-dessous sont présentes dans le code ; l'équilibrage, la couverture complète des règles et les vérifications sur plusieurs navigateurs restent à approfondir.
 
 ## Fonctionnalités du prototype
 
@@ -17,7 +19,7 @@ Cette branche importe et structure le prototype local existant. Les fonctionnali
 - Progression du personnage : niveau, expérience, vitalité, mana et éclats.
 - Expédition roguelike avec rencontres, repos, trésors et événements.
 - Combat tactique par cartes : attaque, défense, énergie, effets et récompenses.
-- Reliques, potions et sauvegarde locale dans le navigateur.
+- Reliques, potions, export et import de sauvegarde JSON locale.
 - Interface responsive, animations CSS et illustrations SVG intégrées.
 
 ## Lancer le jeu
@@ -41,15 +43,27 @@ Tu peux aussi ouvrir `index.html` directement, mais le serveur local est préfé
 ```text
 Projet-x/
 ├── index.html
-├── assets/css/style.css
+├── manifest.webmanifest
+├── service-worker.js
+├── assets/
+│   ├── css/style.css
+│   └── icons/codex.svg
 ├── src/
 │   ├── game.js
 │   └── combat-extension.js
-├── docs/ARCHITECTURE.md
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── ASSET_PROVENANCE.md
 ├── tests/
 │   ├── smoke.test.mjs
 │   └── browser.test.mjs
-├── .github/workflows/quality.yml
+├── .github/
+│   ├── dependabot.yml
+│   └── workflows/
+│       ├── quality.yml
+│       └── pages.yml
+├── .gitignore
+├── SECURITY.md
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── package.json
@@ -65,11 +79,25 @@ npx playwright install chromium
 npm test
 ```
 
-La suite vérifie la syntaxe JavaScript, la structure HTML, le démarrage du jeu, le lancement d'un sort, la sauvegarde et la restauration de la progression, un tour de combat et la résistance du rendu à une sauvegarde contenant du HTML malveillant. La même suite est exécutée automatiquement dans GitHub Actions.
+La suite vérifie la syntaxe JavaScript, la structure HTML, le démarrage du jeu, le lancement d'un sort, la sauvegarde et la restauration, un tour de combat, l'import JSON valide ou invalide, la persistance des préférences et des filtres, le manifeste PWA, le dialogue clavier et la résistance du rendu à une sauvegarde contenant du HTML malveillant. La même suite est exécutée automatiquement dans GitHub Actions.
+
+## Application installable et mode hors ligne
+
+Le Codex fournit un manifeste PWA et un service worker. Une fois ouvert sur une origine HTTPS et chargé une première fois, le shell de l'application peut être conservé pour un usage hors ligne. Le stockage de progression reste local au navigateur ; le mode hors ligne n'ajoute aucune synchronisation cloud.
+
+### Déploiement GitHub Pages
+
+Le workflow `.github/workflows/pages.yml` prépare uniquement les fichiers nécessaires au jeu et les publie après activation de Pages. Pour l'activer une première fois :
+
+1. Ouvre **Settings → Pages** dans le dépôt.
+2. Dans **Build and deployment → Source**, sélectionne **GitHub Actions**.
+3. Sur le prochain push dans `main`, le workflow publiera le jeu. Tu peux aussi le lancer depuis l'onglet **Actions** avec **Deploy browser game to GitHub Pages** après activation de Pages. Le déploiement est déclenché après la réussite du workflow **Quality checks**.
+
+Le site sera accessible à l'adresse `https://dexterxion.github.io/Projet-x/` après le premier déploiement réussi. Le dépôt ne doit pas contenir de données privées : un site GitHub Pages est public.
 
 ## Sauvegarde
 
-La progression est enregistrée dans le stockage local du navigateur. Elle reste propre à ce navigateur et à cet appareil. Utilise la fonction d'export du journal pour conserver une copie JSON de ta partie.
+La progression est enregistrée dans le stockage local du navigateur. Elle reste propre à ce navigateur et à cet appareil. Dans le Journal du mage, tu peux exporter une copie JSON ou importer une sauvegarde (1 Mo maximum) après confirmation. L'import remplace la partie courante ; exporte-la avant de la remplacer.
 
 ## Feuille de route
 
@@ -81,7 +109,7 @@ Consulte [docs/ASSET_PROVENANCE.md](docs/ASSET_PROVENANCE.md) pour l'inventaire 
 
 ## Contributions
 
-Les rapports de bugs et propositions d'amélioration sont les bienvenus. Consulte [CONTRIBUTING.md](CONTRIBUTING.md).
+Les rapports de bugs et propositions d'amélioration sont les bienvenus. Consulte [CONTRIBUTING.md](CONTRIBUTING.md) et [SECURITY.md](SECURITY.md).
 
 ## Licence
 

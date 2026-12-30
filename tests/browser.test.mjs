@@ -11,11 +11,16 @@ const routes = new Map([
   ["/assets/css/style.css", "assets/css/style.css"],
   ["/src/game.js", "src/game.js"],
   ["/src/combat-extension.js", "src/combat-extension.js"],
+  ["/manifest.webmanifest", "manifest.webmanifest"],
+  ["/assets/icons/codex.svg", "assets/icons/codex.svg"],
+  ["/service-worker.js", "service-worker.js"],
 ]);
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".svg": "image/svg+xml",
 };
 
 let server;
@@ -191,6 +196,248 @@ test("une sauvegarde hostile est bornée et son contenu textuel ne devient pas d
     assert.equal(await page.locator("#combatDeck svg").count(), 0);
     assert.ok((await page.locator("#combatDeck").innerText()).includes("<img src=x"));
     assert.equal(await page.evaluate(() => window.__xss === true), false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le manifeste PWA définit une application installable", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const response = await page.request.get(baseUrl + "/manifest.webmanifest");
+    assert.equal(response.ok(), true);
+    const manifest = await response.json();
+    assert.equal(manifest.name, "Codex des Sorts Interdits");
+    assert.equal(manifest.start_url, "./");
+    assert.ok(manifest.icons.some(icon => icon.src === "assets/icons/codex.svg"));
+    assert.ok(await page.locator('link[rel="manifest"]').count());
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une sauvegarde JSON valide peut remplacer la partie après confirmation", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    page.on("dialog", dialog => dialog.accept());
+    const backup = {
+      saveVersion: 2,
+      name: "Mage importé",
+      level: 4,
+      xp: 23,
+      mana: 80,
+      maxMana: 145,
+      hp: 101,
+      maxHp: 130,
+      gold: 450,
+      casts: 12,
+      pactsDone: 1,
+      known: ["eclipse", "prison", "not-a-spell"],
+      custom: [],
+      cooldowns: {},
+      logs: ["Sauvegarde importée."],
+      battle: null,
+      run: null,
+      deck: [],
+      relics: []
+    };
+
+    await page.locator("#importFile").setInputFiles({
+      name: "codex-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+
+    assert.equal(await page.locator("#mageName").inputValue(), "Mage importé");
+    assert.equal(await page.locator("#level").innerText(), "4");
+    assert.equal(await page.locator("#gold").innerText(), "450");
+    assert.equal(await page.locator("#manaText").innerText(), "80 / 145");
+    assert.equal(await page.locator("#hpText").innerText(), "101 / 130");
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.deepEqual(stored.known, ["eclipse", "prison"]);
+    assert.equal(stored.name, "Mage importé");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "modalOk");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#modal").getAttribute("class"), "modal");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("un JSON invalide est refusé sans remplacer la progression courante", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator("#mageName").fill("Partie à conserver");
+    await page.locator("#mageName").press("Tab");
+    const before = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    await page.locator("#importFile").setInputFiles({
+      name: "not-a-save.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ hello: "world" }))
+    });
+    await page.waitForFunction(() => document.querySelector("#modalTitle")?.textContent === "Import impossible");
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(after.name, before.name);
+    assert.equal(await page.locator("#modalTitle").innerText(), "Import impossible");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la préférence sonore survit au rechargement", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator("#soundBtn").click();
+    assert.equal(await page.locator("#soundBtn").getAttribute("aria-pressed"), "true");
+    await page.reload({ waitUntil: "load" });
+    assert.equal(await page.locator("#soundBtn").getAttribute("aria-pressed"), "true");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le filtre de bibliothèque reste sélectionné après rechargement", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator('#filters [data-filter="Ombre"]').click();
+    assert.equal(await page.locator('#filters [data-filter="Ombre"]').getAttribute("class"), "small active");
+    await page.reload({ waitUntil: "load" });
+    assert.equal(await page.locator('#filters [data-filter="Ombre"]').getAttribute("class"), "small active");
+    const schools = await page.locator("#spellList .card").evaluateAll(cards =>
+      cards.map(card => card.dataset.school)
+    );
+    assert.ok(schools.length > 0);
+    assert.ok(schools.every(school => school === "Ombre"));
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une carte de garde réduit correctement les dégâts ennemis", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.addInitScript(() => {
+      const card = {
+        id: "defend",
+        uid: "defend_test",
+        name: "Garde gravée",
+        type: "skill",
+        cost: 1,
+        desc: "Gagne 5 blocage.",
+        icon: "🛡️",
+        block: 5
+      };
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify({
+        name: "Mage tactique",
+        level: 1,
+        xp: 0,
+        mana: 100,
+        maxMana: 100,
+        hp: 100,
+        maxHp: 100,
+        gold: 0,
+        known: ["eclipse", "prison"],
+        custom: [],
+        cooldowns: {},
+        logs: [],
+        deck: [card],
+        relics: [],
+        potions: 0,
+        wins: 0,
+        run: { active: true, floor: 0, route: [] },
+        battle: {
+          enemy: { name: "Cible d'entraînement", kind: "wolf", hp: 48, maxHp: 48, atk: 10, xp: 0, gold: 0 },
+          turn: 1,
+          over: false,
+          won: false,
+          block: 0,
+          energy: 3,
+          maxEnergy: 3,
+          weak: 0,
+          hand: [card],
+          draw: [],
+          discard: []
+        }
+      }));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+    const guardDebug = await page.evaluate(() => ({
+      combatPanel: document.querySelector("#combatPanel")?.className,
+      combatView: document.querySelector("#combat")?.className,
+      cards: [...document.querySelectorAll("#combatDeck [data-card]")].map(el => el.dataset.card),
+      save: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle
+    }));
+    assert.equal(await page.locator("#combatPanel").isVisible(), true, JSON.stringify(guardDebug));
+    assert.equal(await page.locator('#combatDeck [data-card="defend_test"]').count(), 1, JSON.stringify(guardDebug));
+    await page.locator('#combatDeck [data-card="defend_test"]').click();
+    assert.equal(await page.locator("#blockValue").innerText(), "5");
+    await page.locator("#endTurn").click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "95 / 100 PV");
+    assert.match(await page.locator("#turnLabel").innerText(), /Tour 2/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une potion restaure 25 PV et ne peut pas être utilisée deux fois", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.addInitScript(() => {
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify({
+        name: "Mage blessé",
+        level: 1,
+        xp: 0,
+        mana: 100,
+        maxMana: 100,
+        hp: 40,
+        maxHp: 100,
+        gold: 0,
+        known: ["eclipse", "prison"],
+        custom: [],
+        cooldowns: {},
+        logs: [],
+        deck: [],
+        relics: [],
+        potions: 1,
+        wins: 0,
+        run: { active: true, floor: 0, route: [] },
+        battle: {
+          enemy: { name: "Cible d'entraînement", kind: "wolf", hp: 48, maxHp: 48, atk: 1, xp: 0, gold: 0 },
+          turn: 1,
+          over: false,
+          won: false,
+          block: 0,
+          energy: 3,
+          maxEnergy: 3,
+          weak: 0,
+          hand: [],
+          draw: [],
+          discard: []
+        }
+      }));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+    const potionDebug = await page.evaluate(() => ({
+      combatPanel: document.querySelector("#combatPanel")?.className,
+      combatView: document.querySelector("#combat")?.className,
+      hp: document.querySelector("#combatPlayerHpText")?.textContent,
+      potions: document.querySelector("#potions")?.textContent,
+      save: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle
+    }));
+    assert.equal(await page.locator("#combatPanel").isVisible(), true, JSON.stringify(potionDebug));
+    await page.locator("#potion").click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "65 / 100 PV");
+    assert.equal(await page.locator("#potions").innerText(), "0");
+    assert.equal(await page.locator("#potion").isDisabled(), true);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
