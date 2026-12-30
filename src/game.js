@@ -510,7 +510,13 @@ function renderCombatSpells(b){
   const blocked=b.spellUsed||cooldown>0||state.mana<cost;
   const status=b.spellUsed?"Déjà utilisé ce tour":cooldown>0?"Recharge : "+cooldown+" tour(s)":state.mana<cost?"Mana insuffisant":"Prêt à incanter";
   const effect=spell.effect==="heal"?"Soin":spell.effect==="shield"?"Protection":spell.effect==="drain"?"Drain":spell.effect==="chaos"?"Altération":"Dégâts";
-  return '<article class="combat-spell-card"><div class="combat-spell-meta"><span>'+escapeHtml(spell.school)+'</span><span>Rang '+escapeHtml(spell.rank)+'</span></div><h4>'+escapeHtml(spell.name)+'</h4><p>'+escapeHtml(spell.description)+'</p><div class="combat-spell-details"><span>'+cost+' mana</span><span>'+spell.cooldown+' tour(s) de recharge</span><span>'+effect+'</span></div><small class="combat-spell-status">'+status+'</small><button type="button" data-combat-spell="'+escapeHtml(spell.id)+'" '+(blocked?"disabled":"")+'>✧ Incanter</button></article>';
+  const hazards=[];
+  if(Number.isFinite(spell.risk)&&spell.risk>0)hazards.push("Contrecoup "+spell.risk+" %");
+  if(Number.isFinite(spell.selfCost)&&spell.selfCost>0)hazards.push("Tribut personnel : "+spell.selfCost+" PV");
+  if(Number(state.activePact?.afterCastManaCost)>0)hazards.push("Pacte : −"+state.activePact.afterCastManaCost+" mana après");
+  if(Number(state.activePact?.afterCastHpCost)>0)hazards.push("Pacte : −"+state.activePact.afterCastHpCost+" PV après");
+  const hazardMarkup=hazards.length?'<div class="combat-spell-hazards" aria-label="Risques et contreparties">'+hazards.map(item=>'<span>'+escapeHtml(item)+'</span>').join("")+'</div>':"";
+  return '<article class="combat-spell-card"><div class="combat-spell-meta"><span>'+escapeHtml(spell.school)+'</span><span>Rang '+escapeHtml(spell.rank)+'</span></div><h4>'+escapeHtml(spell.name)+'</h4><p>'+escapeHtml(spell.description)+'</p><div class="combat-spell-details"><span>'+cost+' mana</span><span>'+spell.cooldown+' tour(s) de recharge</span><span>'+effect+'</span></div>'+hazardMarkup+'<small class="combat-spell-status">'+status+'</small><button type="button" data-combat-spell="'+escapeHtml(spell.id)+'" '+(blocked?"disabled":"")+'>✧ Incanter</button></article>';
  }).join("");
  container.querySelectorAll("[data-combat-spell]").forEach(button=>button.onclick=()=>cast(button.dataset.combatSpell));
 }
