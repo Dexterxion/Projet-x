@@ -849,7 +849,7 @@ test("les rencontres normales et élites suivent la progression de l'expédition
   try {
     await installCombatSave(mid.page, {
       card: null, battleOverride: null,
-      run: { active: true, floor: 3, route: [] }
+      run: { active: true, floor: 4, route: [] }
     });
     await mid.page.locator('[data-view="combat"]').click();
     await mid.page.locator('[data-node="combat"]').click();
