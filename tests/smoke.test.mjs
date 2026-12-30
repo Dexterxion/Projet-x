@@ -107,5 +107,5 @@ test("le moteur VFX est procédural, plafonné et sensible à la réduction des 
   for (const effect of ["cast", "impact", "critical", "heal", "shield", "poison", "burn", "boss", "victory", "death"]) {
     assert.match(vfx, new RegExp(effect));
   }
-  assert.match(combat, /CodexVFX/);
+  assert.match(extension, /CodexVFX/);
 });
