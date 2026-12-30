@@ -1362,7 +1362,7 @@ test("la maîtrise arcanique augmente les dégâts des sorts sans créer d'expé
     await page.locator('[data-spell="eclipse"]').click();
     await page.locator("#castBtn").click();
     assert.match(await page.locator("#fullLog").innerText(), /35 dégâts magiques/);
-    assert.equal(await page.locator("#xpText").innerText(), "0 / 175");
+    assert.equal(await page.locator("#xpText").innerText(), "0 / 203");
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
