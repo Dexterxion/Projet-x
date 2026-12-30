@@ -56,8 +56,12 @@ Projet-x/
 │   └── icons/codex.svg
 ├── src/
 │   ├── game.js
-│   └── combat-extension.js
+│   ├── combat-extension.js
+│   ├── audio-engine.js
+│   ├── vfx-engine.js
+│   └── campaign.js
 ├── docs/
+│   ├── CAMPAIGN_LORE.md
 │   ├── ARCHITECTURE.md
 │   └── ASSET_PROVENANCE.md
 ├── tests/
