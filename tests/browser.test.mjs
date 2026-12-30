@@ -1678,6 +1678,8 @@ test("l'Axiomance exige les cinq résonances, les catégories d'expérience et l
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
     assert.equal(save.campaign.awakened, true);
     assert.ok(save.known.includes("axiomance-origin"));
+    // L'éveil affiche un message de confirmation : le fermer avant de naviguer.
+    await page.locator("#modalOk").click();
     await page.locator('[data-view="library"]').click();
     await page.locator('#spellList [data-spell="axiomance-origin"]').waitFor();
     assert.equal(await page.locator('#spellList [data-spell="axiomance-origin"]').evaluate(el => el.classList.contains("locked")), false);
