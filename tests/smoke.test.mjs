@@ -132,6 +132,6 @@ test("la campagne possède cinq signatures, une seconde école et une voie secr�
   assert.match(campaign, /Axiomance/);
   assert.match(campaign, /500/);
   assert.match(campaign, /exploration.*100/s);
-  assert.match(campaign, /choices\\.balance==="renounce"/);
-  assert.match(game, /campaign:\\{primary:null/);
+  assert.match(campaign, /choices\.balance==="renounce"/);
+  assert.match(game, /campaign:\{primary:null/);
 });
