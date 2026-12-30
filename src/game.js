@@ -154,12 +154,57 @@ function enemySprite(kind){let art={wolf:`<path d="M48 96 31 35 77 60 105 42 142
 function makeStarterDeck(){return ["strike","strike","strike","strike","strike2","defend","defend","defend","defend2","bash"].map((id,i)=>({...cardLibrary.find(c=>c.id===id),uid:id+"_"+i}))}
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function drawCards(n){let b=state.battle;if(!b)return;for(let i=0;i<n;i++){if(!b.draw.length&&b.discard.length){b.draw=shuffle(b.discard);b.discard=[];battleFeed("La défausse est mélangée dans la pioche.")}if(b.draw.length)b.hand.push(b.draw.pop())}}
-function enemyAttackDamage(b){let cycle=(b.turn-1)%3;let raw=b.enemy.atk+(cycle===1?4:0);if(b.enemy.kind==="guardian"&&cycle===2)raw+=7;return Math.max(1,raw-(b.weak||0))}
-function currentIntent(){let b=state.battle;if(!b)return "—";let cycle=(b.turn-1)%3;let damage=enemyAttackDamage(b);if(b.enemy.kind==="guardian"&&cycle===2)return "Canalise un sceau : "+damage+" dégâts";if(cycle===1)return "Attaque renforcée : "+damage+" dégâts";return "Attaque : "+damage+" dégâts"}
-function renderMap(){let r=state.run;if(!r){$("runMap").innerHTML='<span class="muted">Aucune expédition en cours.</span>';return}let html='';for(let i=0;i<r.floor;i++)html+=`<div class="map-node done">✓<br>Étage ${i+1}</div>`;if(r.floor<10){let choices=r.floor===9?[{type:"boss",label:"☠ Boss"}]:r.floor%4===3?[{type:"rest",label:"🔥 Repos"},{type:"treasure",label:"💎 Trésor"}]:[{type:"combat",label:"⚔ Combat"},{type:"elite",label:"♛ Élite"},{type:"event",label:"❖ Événement"}];html+=choices.map((n,i)=>`<div class="map-node current"><button data-node="${n.type}">${n.label}</button><small>Étage ${r.floor+1}</small></div>`).join('')}else html+='<b>Expédition terminée</b>';$("runMap").innerHTML=html;document.querySelectorAll('[data-node]').forEach(el=>el.onclick=()=>chooseNode(el.dataset.node))}
-function startBattle(){if(state.run&&state.run.active){popup("Expédition en cours","Poursuis ton chemin sur la carte avant d'en commencer une autre.");return}state.run={active:true,floor:0,route:[],};state.deck=state.deck&&state.deck.length?state.deck:makeStarterDeck();state.potions=Math.max(2,state.potions);state.relics=state.relics||[];state.battle=null;$("rewardPanel").classList.add("hidden");$("combatPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");battleFeed("Une nouvelle expédition commence. La Flèche du Codex s'ouvre devant toi.");renderCombat()}
+function enemyAttackDamage(b){
+ let cycle=(b.turn-1)%3;
+ let raw=b.enemy.atk+(cycle===1?4:0);
+ if(b.enemy.kind==="guardian"&&cycle===2)raw+=7;
+ if(b.enemy.kind==="dragon"&&cycle===2)raw+=9;
+ if(b.enemy.boss===true&&b.enemy.enraged===true)raw+=b.enemy.kind==="dragon"?6:4;
+ return Math.max(1,raw-(b.weak||0));
+}
+function currentIntent(){
+ let b=state.battle;if(!b)return "—";
+ let cycle=(b.turn-1)%3,damage=enemyAttackDamage(b),prefix=b.enemy.boss&&b.enemy.enraged?"Phase II — ":"";
+ if(b.enemy.boss&&b.enemy.kind==="guardian"&&cycle===2)return prefix+"Sceau drainant : "+damage+" dégâts et -8 mana";
+ if(b.enemy.boss&&b.enemy.kind==="dragon"&&cycle===2)return prefix+"Souffle draconique : "+damage+" dégâts (ignore 50 % du blocage)";
+ if(cycle===1)return prefix+"Attaque renforcée : "+damage+" dégâts";
+ return prefix+"Attaque : "+damage+" dégâts";
+}
+function renderMap(){
+ const r=state.run;
+ if(!r){$("runMap").innerHTML='<span class="muted">Aucune expédition en cours.</span>';return}
+ const stages=["Vestibule oublié","Couloir des murmures","Archives brisées","Sanctuaire noyé","Sceau du Gardien","Escalier des cendres","Galerie des ombres","Chambre des serments","Antichambre du Drake","Trône du Dernier Sceau"];
+ const labels={combat:"Combat",elite:"Élite",event:"Événement",rest:"Repos",treasure:"Trésor",boss:"Boss"};
+ const stageIndex=Math.min(9,Math.max(0,r.floor));
+ let html='<div class="expedition-progress"><div><strong>Étage '+Math.min(10,r.floor+1)+' / 10</strong><small>'+stages[stageIndex]+'</small></div><b>Boss vaincus : '+(r.bossesDefeated||0)+' / 2</b></div>';
+ for(let i=0;i<r.floor&&i<10;i++){
+  const routeType=r.route?.[i],detail=labels[routeType]||"Salle traversée";
+  html+='<div class="map-node done">✓<br>Étage '+(i+1)+'<small>'+detail+'</small></div>';
+ }
+ if(r.active&&r.floor<10){
+  let choices;
+  if(r.floor===9)choices=[{type:"boss",label:"☠ Drake du dernier sceau"}];
+  else if(r.floor===4)choices=[{type:"combat",label:"⚔ Combat"},{type:"elite",label:"♛ Élite"},{type:"boss",label:"☠ Gardien du sceau"}];
+  else if(r.floor%4===3)choices=[{type:"rest",label:"🔥 Sanctuaire"},{type:"treasure",label:"💎 Trésor"}];
+  else choices=[{type:"combat",label:"⚔ Combat"},{type:"elite",label:"♛ Élite"},{type:"event",label:"❖ Événement"}];
+  html+=choices.map(n=>'<div class="map-node current '+(n.type==="boss"?"boss":"")+'"><button data-node="'+n.type+'">'+n.label+'</button><small>Étage '+(r.floor+1)+'</small></div>').join("");
+ }else if(r.completed)html+='<b>🏆 Expédition conquise</b>';
+ else if(r.failed)html+='<b>☠ Expédition terminée</b>';
+ $("runMap").innerHTML=html;
+ document.querySelectorAll("[data-node]").forEach(el=>el.onclick=()=>chooseNode(el.dataset.node));
+}
+function startBattle(){
+ if(state.run&&state.run.active){popup("Expédition en cours","Poursuis ton chemin sur la carte avant d'en commencer une autre.");return}
+ state.run={active:true,floor:0,route:[],bossesDefeated:0,completed:false,failed:false};
+ state.deck=state.deck&&state.deck.length?state.deck:makeStarterDeck();state.potions=Math.max(2,state.potions);state.relics=state.relics||[];state.battle=null;
+ $("rewardPanel").classList.add("hidden");$("combatPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");
+ battleFeed("Une nouvelle expédition commence. Dix étages t'attendent, avec deux gardiens possibles.");renderCombat();
+}
 function enemyForEncounter(type,floor){
- if(type==="boss")return enemies.find(enemy=>enemy.kind==="guardian")||enemies[4];
+ if(type==="boss"){
+  const bossKind=floor>=9?"dragon":"guardian";
+  return enemies.find(enemy=>enemy.kind===bossKind)||enemies[4];
+ }
  const tier=floor<3?0:floor<6?1:2;
  const pools={
   combat:[["wolf","skull","spider"],["knight","spider","specter","witch"],["demon","specter","witch"]],
@@ -169,11 +214,81 @@ function enemyForEncounter(type,floor){
  const choices=kinds.map(kind=>enemies.find(enemy=>enemy.kind===kind)).filter(Boolean);
  return choices[Math.floor(Math.random()*choices.length)]||enemies[0];
 }
-function chooseNode(type){let r=state.run;if(!r||!r.active||r.pending)return;r.pending=type;r.rewardClaimed=false;r.relicRewardClaimed=false;r.route.push(type);if(type==="rest"){state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Sanctuaire : tu récupères 25 PV.");advanceFloor();return}if(type==="treasure"){let g=22+Math.floor(Math.random()*16);state.gold+=g;battleFeed("Coffre découvert : +"+g+" éclats.");offerRelic();return}if(type==="event"){let choice=Math.random();if(choice<.5){state.maxHp+=5;state.hp+=5;battleFeed("Événement : le Codex renforce ton corps. +5 PV max.")}else{state.gold+=18;battleFeed("Événement : un marchand spectral t'offre 18 éclats.")}advanceFloor();return}let baseEnemy=enemyForEncounter(type,r.floor);let e={...baseEnemy,maxHp:baseEnemy.hp};if(type==="elite"){e.hp=Math.round(e.hp*1.25);e.maxHp=e.hp;e.atk+=3;e.xp=Math.round(e.xp*1.5);e.gold=Math.round(e.gold*1.5);e.name="Élite — "+e.name}if(type==="boss"){e.hp=Math.round(e.hp*1.6);e.maxHp=e.hp;e.atk+=5;e.xp=Math.round(e.xp*2);e.gold=Math.round(e.gold*2);e.name="BOSS — "+e.name}let deck=(state.deck.length?state.deck:makeStarterDeck()).map((c,i)=>({...c,uid:c.uid||c.id+"_"+i}));let energy=state.relics.some(x=>x.effect==="energy")?4:3;if(state.relics.some(x=>x.effect==="heal"))state.hp=Math.min(state.maxHp,state.hp+2);state.battle={enemy:e,turn:1,over:false,won:false,block:0,energy,maxEnergy:3,draw:shuffle(deck.slice()),discard:[],hand:[],weak:0};drawCards(5);$("mapPanel").classList.add("hidden");$("combatPanel").classList.remove("hidden");$("rewardPanel").classList.add("hidden");battleFeed("La salle se referme. "+e.name+" apparaît.");renderCombat()}
+function chooseNode(type){
+ const r=state.run;if(!r||!r.active||r.pending)return;
+ const allowed=r.floor===9?["boss"]:r.floor===4?["combat","elite","boss"]:r.floor%4===3?["rest","treasure"]:["combat","elite","event"];
+ if(!allowed.includes(type))return;
+ r.pending=type;r.rewardClaimed=false;r.relicRewardClaimed=false;r.route.push(type);
+ if(type==="rest"){state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Sanctuaire : tu récupères 25 PV.");advanceFloor();return}
+ if(type==="treasure"){let g=22+Math.floor(Math.random()*16);state.gold+=g;battleFeed("Coffre découvert : +"+g+" éclats.");offerRelic();return}
+ if(type==="event"){
+  let choice=Math.random();
+  if(choice<.5){state.maxHp+=5;state.hp+=5;battleFeed("Événement : le Codex renforce ton corps. +5 PV max.")}
+  else{state.gold+=18;battleFeed("Événement : un marchand spectral t'offre 18 éclats.")}
+  advanceFloor();return;
+ }
+ let baseEnemy=enemyForEncounter(type,r.floor),e={...baseEnemy,maxHp:baseEnemy.hp};
+ if(type==="elite"){
+  e.hp=Math.round(e.hp*1.25);e.maxHp=e.hp;e.atk+=3;
+  e.xp=Math.round(e.xp*1.5);e.gold=Math.round(e.gold*1.5);e.name="Élite — "+e.name;
+ }
+ if(type==="boss"){
+  const finalBoss=r.floor>=9,scale=finalBoss?1.6:1.35,rewardScale=finalBoss?2:1.7;
+  e.hp=Math.round(e.hp*scale);e.maxHp=e.hp;e.atk+=finalBoss?5:3;
+  e.xp=Math.round(e.xp*rewardScale);e.gold=Math.round(e.gold*rewardScale);
+  e.boss=true;e.bossId=finalBoss?"final-drake":"seal-guardian";e.enraged=false;e.transformed=false;
+  e.name=finalBoss?"BOSS FINAL — Drake du dernier sceau":"BOSS — Gardien du sceau";
+ }
+ const deck=(state.deck.length?state.deck:makeStarterDeck()).map((c,i)=>({...c,uid:c.uid||c.id+"_"+i}));
+ const energy=state.relics.some(x=>x.effect==="energy")?4:3;
+ if(state.relics.some(x=>x.effect==="heal"))state.hp=Math.min(state.maxHp,state.hp+2);
+ state.battle={enemy:e,turn:1,over:false,won:false,block:0,energy,maxEnergy:3,draw:shuffle(deck.slice()),discard:[],hand:[],weak:0};
+ drawCards(5);$("mapPanel").classList.add("hidden");$("combatPanel").classList.remove("hidden");$("rewardPanel").classList.add("hidden");
+ battleFeed("La salle se referme. "+e.name+" apparaît.");
+ if(e.boss)battleFeed(e.bossId==="final-drake"?"Le dernier sceau s'ouvre : le Drake prépare son souffle perce-armure.":"Le Gardien annonce un sceau qui consume le mana à chaque troisième tour.");
+ renderCombat();
+}
 function playerAction(){return !!(state.battle&&!state.battle.over&&state.battle.energy>=0)}
-function playCard(uid){let b=state.battle;if(!playerAction())return;let ix=b.hand.findIndex(c=>c.uid===uid);if(ix<0)return;let c=b.hand[ix];if(c.cost>b.energy){battleFeed("Pas assez d'énergie pour cette carte.");return}b.energy-=c.cost;b.hand.splice(ix,1);b.discard.push(c);let bonus=c.type==="attack"&&(c.damage||0)>0&&state.relics.some(x=>x.effect==="damage")?2:0;let damage=(c.damage||0)+bonus;if(damage){b.enemy.hp-=damage;battleFeed(c.name+" : "+damage+" dégâts.");const foe=$("enemyFighter");foe.classList.remove("hit");void foe.offsetWidth;foe.classList.add("hit");battleFx(c.type==="attack"?"✦ IMPACT ✦":"✧ ARCANES ✧")}if(c.block){b.block+=c.block;battleFeed("Blocage +"+c.block+".")}if(c.heal){state.hp=Math.min(state.maxHp,state.hp+c.heal);battleFeed("Tu récupères "+c.heal+" PV.")}if(c.weak){b.weak=Math.max(b.weak||0,c.weak);battleFeed("L'ennemi est affaibli.")}if(c.self){state.hp=Math.max(1,state.hp-c.self);battleFeed("Le rituel te coûte "+c.self+" PV.")}if(c.energy){b.energy+=c.energy;battleFeed("Énergie +"+c.energy+".")}if(c.draw)drawCards(c.draw);if(b.enemy.hp<=0){winBattle();return}renderCombat()}
-function endTurn(){let b=state.battle;if(!b||b.over)return;b.discard.push(...b.hand);b.hand=[];let raw=enemyAttackDamage(b);let dmg=Math.max(0,raw-b.block);battleFeed(b.enemy.name+" — "+currentIntent()+". Dégâts reçus : "+dmg+".");state.hp=Math.max(0,state.hp-dmg);if(dmg>0){$("playerFighter").classList.remove("hit");void $("playerFighter").offsetWidth;$("playerFighter").classList.add("hit");battleFx("−"+dmg+" PV")}b.block=0;b.weak=Math.max(0,b.weak-1);if(state.hp<=0){b.over=true;b.won=false;state.hp=1;state.mana=Math.min(state.maxMana,state.mana+15);battleFeed("Tu es vaincu. Le Codex te ramène à 1 PV.");state.run.active=false;state.run.pending=null;renderCombat();renderStats();return}b.turn++;b.energy=b.maxEnergy;drawCards(5);renderCombat();renderStats()}
-function winBattle(){let b=state.battle;if(!b||b.over)return;b.enemy.hp=0;b.over=true;b.won=true;state.wins++;let gold=b.enemy.gold*(state.relics.some(x=>x.effect==="gold")?1.5:1);state.gold+=Math.round(gold);gainXp(b.enemy.xp);battleFeed("Victoire ! +"+b.enemy.xp+" XP, +"+Math.round(gold)+" éclats.");if(state.run.floor>=9){state.run.active=false;state.run.pending=null;showRunComplete();}else{showCardReward()}renderCombat();renderStats()}
+function playCard(uid){
+ let b=state.battle;if(!playerAction())return;let ix=b.hand.findIndex(c=>c.uid===uid);if(ix<0)return;
+ let c=b.hand[ix];if(c.cost>b.energy){battleFeed("Pas assez d'énergie pour cette carte.");return}
+ b.energy-=c.cost;b.hand.splice(ix,1);b.discard.push(c);
+ let bonus=c.type==="attack"&&(c.damage||0)>0&&state.relics.some(x=>x.effect==="damage")?2:0,damage=(c.damage||0)+bonus;
+ if(damage){b.enemy.hp-=damage;battleFeed(c.name+" : "+damage+" dégâts.");const foe=$("enemyFighter");foe.classList.remove("hit");void foe.offsetWidth;foe.classList.add("hit");battleFx(c.type==="attack"?"✦ IMPACT ✦":"✧ ARCANES ✧")}
+ if(c.block){b.block+=c.block;battleFeed("Blocage +"+c.block+".")}
+ if(c.heal){state.hp=Math.min(state.maxHp,state.hp+c.heal);battleFeed("Tu récupères "+c.heal+" PV.")}
+ if(c.weak){b.weak=Math.max(b.weak||0,c.weak);battleFeed("L'ennemi est affaibli.")}
+ if(c.self){state.hp=Math.max(1,state.hp-c.self);battleFeed("Le rituel te coûte "+c.self+" PV.")}
+ if(c.energy){b.energy+=c.energy;battleFeed("Énergie +"+c.energy+".")}
+ if(c.draw)drawCards(c.draw);
+ if(b.enemy.boss===true&&!b.enemy.enraged&&b.enemy.hp>0&&b.enemy.hp<=b.enemy.maxHp*.5){b.enemy.enraged=true;battleFeed("PHASE II : "+b.enemy.name+" libère sa véritable puissance !")}
+ if(b.enemy.hp<=0){winBattle();return}
+ renderCombat();
+}
+function endTurn(){
+ let b=state.battle;if(!b||b.over)return;
+ b.discard.push(...b.hand);b.hand=[];
+ const cycle=(b.turn-1)%3,raw=enemyAttackDamage(b),piercingBreath=b.enemy.boss===true&&b.enemy.kind==="dragon"&&cycle===2;
+ const effectiveBlock=piercingBreath?Math.floor(b.block/2):b.block,dmg=Math.max(0,raw-effectiveBlock);
+ battleFeed(b.enemy.name+" — "+currentIntent()+". Dégâts reçus : "+dmg+".");
+ state.hp=Math.max(0,state.hp-dmg);
+ if(b.enemy.boss===true&&b.enemy.kind==="guardian"&&cycle===2){const drained=Math.min(8,state.mana);state.mana=Math.max(0,state.mana-8);battleFeed("Le sceau consume "+drained+" mana.");}
+ if(dmg>0){$("playerFighter").classList.remove("hit");void $("playerFighter").offsetWidth;$("playerFighter").classList.add("hit");battleFx("−"+dmg+" PV")}
+ b.block=0;b.weak=Math.max(0,b.weak-1);
+ if(state.hp<=0){b.over=true;b.won=false;state.hp=1;state.mana=Math.min(state.maxMana,state.mana+15);battleFeed("Tu es vaincu. Le Codex te ramène à 1 PV.");state.run.active=false;state.run.failed=true;state.run.pending=null;showRunDefeat("Expédition interrompue");renderCombat();renderStats();return}
+ b.turn++;b.energy=b.maxEnergy;drawCards(5);renderCombat();renderStats();
+}
+function winBattle(){
+ let b=state.battle;if(!b||b.over)return;
+ b.enemy.hp=0;b.over=true;b.won=true;state.wins++;
+ let gold=b.enemy.gold*(state.relics.some(x=>x.effect==="gold")?1.5:1);
+ state.gold+=Math.round(gold);gainXp(b.enemy.xp);
+ battleFeed("Victoire ! +"+b.enemy.xp+" XP, +"+Math.round(gold)+" éclats.");
+ if(b.enemy.boss===true&&state.run)state.run.bossesDefeated=Math.min(2,(state.run.bossesDefeated||0)+1);
+ if(state.run.floor>=9){state.run.active=false;state.run.completed=true;state.run.failed=false;state.run.pending=null;showRunComplete()}
+ else showCardReward();
+ renderCombat();renderStats();
+}
 function showCardReward(){
  let choices=shuffle(cardLibrary.filter(c=>!['curse'].includes(c.id))).slice(0,3);
  let panel=$("rewardPanel"),resolved=false,rewardSelected=false;
@@ -218,10 +333,52 @@ function offerRelic(){
  };
  $("continueRun").onclick=continueOnce;
 }
-function advanceFloor(){if(!state.run)return;state.run.floor++;state.run.pending=null;state.run.rewardClaimed=false;state.run.relicRewardClaimed=false;state.battle=null;$("combatPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");$("rewardPanel").classList.add("hidden");if(state.run.floor>=10){showRunComplete();return}renderCombat()}
-function showRunComplete(){let p=$("rewardPanel");p.classList.remove('hidden');p.innerHTML='<h3>🏆 La Flèche est conquise !</h3><p>Tu as traversé les dix étages et vaincu le Gardien suprême. Le Codex reconnaît ta victoire.</p><button id="newRun">Nouvelle expédition</button>';$('newRun').onclick=()=>{state.run=null;state.deck=makeStarterDeck();state.relics=[];p.classList.add('hidden');startBattle()}}
-function renderCombat(){let b=state.battle,r=state.run;$("battleState").textContent=!r?"Aucune":r.active?"En expédition": "Terminée";$("battleTurn").textContent=r?(r.floor+1)+" / 10":"0 / 10";$("potions").textContent=state.potions;$("wins").textContent=state.wins;$("runTitle").textContent="La Flèche du Codex";$("startBattle").disabled=!!(r&&r.active);$("mapPanel").classList.toggle('hidden',!!(b&&!b.over)||!$("rewardPanel").classList.contains('hidden'));$("combatPanel").classList.toggle('hidden',!(b&&!b.over));if(r)renderMap();if(!b||b.over){$("combatDeck").innerHTML="";return}$("combatMageName").textContent=state.name;$("playerSprite").innerHTML=mageSprite();$("combatPlayerHp").style.width=Math.max(0,100*state.hp/state.maxHp)+"%";$("combatPlayerHpText").textContent=Math.floor(state.hp)+" / "+state.maxHp+" PV";$("playerBlock").textContent="Blocage : "+b.block;$("blockValue").textContent=b.block;$("energyText").textContent=b.energy+" / "+b.maxEnergy;$("energyLarge").textContent=b.energy+" / "+b.maxEnergy;$("drawCount").textContent=b.draw.length;$("discardCount").textContent=b.discard.length;$("enemyName").textContent=b.enemy.name;$("enemySprite").innerHTML=enemySprite(b.enemy.kind);$("combatEnemyHp").style.width=Math.max(0,100*b.enemy.hp/b.enemy.maxHp)+"%";$("combatEnemyHpText").textContent=Math.max(0,b.enemy.hp)+" / "+b.enemy.maxHp+" PV";$("enemyIntent").textContent=currentIntent();$("turnLabel").textContent="Tour "+b.turn+" — joue tes cartes";$("potion").disabled=state.potions<=0;$("combatDeck").innerHTML=b.hand.map(c=>`<button class="deck-card ${escapeHtml(c.type)}" data-card="${escapeHtml(c.uid||"")}" ${c.cost>b.energy?'disabled':''}><div><span class="cost">${c.cost}</span><div class="card-art">${escapeHtml(c.icon)}</div><span class="card-type">${c.type==='attack'?'Attaque':c.type==='skill'?'Compétence':'Pouvoir'}</span><strong>${escapeHtml(c.name)}</strong></div><small>${escapeHtml(c.desc)}</small></button>`).join('')||'<p class="muted">Main vide. Termine ton tour pour piocher.</p>';document.querySelectorAll('[data-card]').forEach(el=>el.onclick=()=>playCard(el.dataset.card))}
-$("startBattle").onclick=startBattle;$("endTurn").onclick=endTurn;$("potion").onclick=()=>{if(!state.battle||state.battle.over||state.potions<=0)return;state.potions--;state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Potion : +25 PV.");renderCombat();renderStats()};$("escape").onclick=()=>{if(!state.run)return;if(confirm("Abandonner cette expédition ?")){state.run.active=false;state.run.pending=null;state.battle=null;$("combatPanel").classList.add('hidden');$("mapPanel").classList.remove('hidden');renderCombat()}};
+function advanceFloor(){
+ if(!state.run)return;
+ state.run.floor++;state.run.pending=null;state.run.rewardClaimed=false;state.run.relicRewardClaimed=false;state.battle=null;
+ $("combatPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");$("rewardPanel").classList.add("hidden");
+ if(state.run.floor>=10){state.run.active=false;state.run.completed=true;showRunComplete();return}
+ renderCombat();
+}
+function restartExpedition(){
+ state.run=null;state.deck=makeStarterDeck();state.relics=[];state.battle=null;state.hp=state.maxHp;state.mana=state.maxMana;
+ $("rewardPanel").classList.add("hidden");startBattle();
+}
+function showRunComplete(){
+ let p=$("rewardPanel"),bosses=state.run?.bossesDefeated||0;p.classList.remove("hidden");
+ p.innerHTML='<h3>🏆 La Flèche est conquise !</h3><p>Tu as traversé les dix étages et vaincu le Drake du dernier sceau.</p><p>Gardiens vaincus : <b>'+bosses+' / 2</b>. '+(bosses===2?"Tu as aussi brisé le sceau du Gardien intermédiaire.":"Le Gardien intermédiaire a été laissé derrière toi.")+'</p><p>Le Codex reconnaît ta victoire et conserve le bilan de ton expédition.</p><button id="newRun">Nouvelle expédition</button>';
+ $("newRun").onclick=restartExpedition;
+}
+function showRunDefeat(title="Expédition terminée"){
+ let p=$("rewardPanel"),bosses=state.run?.bossesDefeated||0;p.classList.remove("hidden");
+ p.innerHTML='<h3>☠ '+escapeHtml(title)+'</h3><p>La Flèche t’a repoussé à l’étage '+Math.min(10,(state.run?.floor||0)+1)+'. Gardiens vaincus : <b>'+bosses+' / 2</b>.</p><p>Rassemble tes forces et prépare une nouvelle expédition.</p><button id="newRun">Recommencer la Flèche</button>';
+ $("newRun").onclick=restartExpedition;
+}
+function renderCombat(){
+ let b=state.battle,r=state.run;
+ $("battleState").textContent=!r?"Aucune":r.active?"En expédition":r.completed?"Conquise":r.failed?"Échouée":"Terminée";
+ $("battleTurn").textContent=r?(Math.min(10,r.floor+1))+" / 10":"0 / 10";
+ $("potions").textContent=state.potions;$("wins").textContent=state.wins;$("runTitle").textContent="La Flèche du Codex";
+ $("startBattle").disabled=!!(r&&r.active);
+ $("mapPanel").classList.toggle("hidden",!!(b&&!b.over)||!$("rewardPanel").classList.contains("hidden"));
+ $("combatPanel").classList.toggle("hidden",!(b&&!b.over));
+ if(r)renderMap();
+ if(!b||b.over){$("combatDeck").innerHTML="";return}
+ $("combatMageName").textContent=state.name;$("playerSprite").innerHTML=mageSprite();
+ $("combatPlayerHp").style.width=Math.max(0,100*state.hp/state.maxHp)+"%";
+ $("combatPlayerHpText").textContent=Math.floor(state.hp)+" / "+state.maxHp+" PV";
+ $("playerBlock").textContent="Blocage : "+b.block;$("blockValue").textContent=b.block;
+ $("energyText").textContent=b.energy+" / "+b.maxEnergy;$("energyLarge").textContent=b.energy+" / "+b.maxEnergy;
+ $("drawCount").textContent=b.draw.length;$("discardCount").textContent=b.discard.length;
+ $("enemyName").textContent=b.enemy.name;$("enemySprite").innerHTML=enemySprite(b.enemy.kind);
+ $("combatEnemyHp").style.width=Math.max(0,100*b.enemy.hp/b.enemy.maxHp)+"%";
+ $("combatEnemyHpText").textContent=Math.max(0,b.enemy.hp)+" / "+b.enemy.maxHp+" PV";
+ $("enemyIntent").textContent=currentIntent();$("turnLabel").textContent="Tour "+b.turn+" — joue tes cartes";
+ $("potion").disabled=state.potions<=0;
+ $("combatDeck").innerHTML=b.hand.map(c=>'<button class="deck-card '+escapeHtml(c.type)+'" data-card="'+escapeHtml(c.uid||"")+'" '+(c.cost>b.energy?'disabled':'')+'><div><span class="cost">'+c.cost+'</span><div class="card-art">'+escapeHtml(c.icon)+'</div><span class="card-type">'+(c.type==='attack'?'Attaque':c.type==='skill'?'Compétence':'Pouvoir')+'</span><strong>'+escapeHtml(c.name)+'</strong></div><small>'+escapeHtml(c.desc)+'</small></button>').join('')||'<p class="muted">Main vide. Termine ton tour pour piocher.</p>';
+ document.querySelectorAll('[data-card]').forEach(el=>el.onclick=()=>playCard(el.dataset.card));
+}
+$("startBattle").onclick=startBattle;$("endTurn").onclick=endTurn;$("potion").onclick=()=>{if(!state.battle||state.battle.over||state.potions<=0)return;state.potions--;state.hp=Math.min(state.maxHp,state.hp+25);battleFeed("Potion : +25 PV.");renderCombat();renderStats()};$("escape").onclick=()=>{if(!state.run?.active)return;if(confirm("Abandonner cette expédition ?")){state.run.active=false;state.run.failed=true;state.run.pending=null;state.battle=null;showRunDefeat("Expédition abandonnée");renderCombat()}};
 
 function renderAll(){renderStats();document.querySelectorAll("#filters button").forEach(b=>{const active=b.dataset.filter===state.filter;b.classList.toggle("active",active);b.classList.toggle("secondary",!active)});renderLibrary();renderUnlocks();renderForge();renderPacts();renderLogs();renderCombat();autoSave()}
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view))});
@@ -263,8 +420,8 @@ function sanitizeCard(card){
 function sanitizeEnemy(enemy){
  if(!isRecord(enemy)||typeof enemy.name!=="string"||typeof enemy.kind!=="string")return null;
  const hp=boundedNumber(enemy.hp,0,0,100000),maxHp=boundedNumber(enemy.maxHp,hp,1,100000);
- const allowedKinds=["wolf","skull","knight","demon","guardian","specter","spider","dragon","witch"];
- return {name:enemy.name.slice(0,100),kind:allowedKinds.includes(enemy.kind)?enemy.kind:"skull",hp:Math.min(hp,maxHp),maxHp,atk:boundedNumber(enemy.atk,1,0,10000),xp:boundedNumber(enemy.xp,0,0,100000),gold:boundedNumber(enemy.gold,0,0,100000),...(enemy.transformed===true?{transformed:true}:{})};
+ const allowedKinds=["wolf","skull","knight","demon","guardian","specter","spider","dragon","witch"],bossIds=["seal-guardian","final-drake"];
+ return {name:enemy.name.slice(0,100),kind:allowedKinds.includes(enemy.kind)?enemy.kind:"skull",hp:Math.min(hp,maxHp),maxHp,atk:boundedNumber(enemy.atk,1,0,10000),xp:boundedNumber(enemy.xp,0,0,100000),gold:boundedNumber(enemy.gold,0,0,100000),...(enemy.boss===true?{boss:true}:{}),...(bossIds.includes(enemy.bossId)?{bossId:enemy.bossId}:{}),...(enemy.enraged===true?{enraged:true}:{}),...(enemy.transformed===true?{transformed:true}:{})};
 }
 function sanitizeBattle(battle){
  if(!isRecord(battle)||!Array.isArray(battle.hand)||!Array.isArray(battle.draw)||!Array.isArray(battle.discard))return null;
@@ -289,8 +446,11 @@ function sanitizeSave(parsed,defaults=state){
  if(Array.isArray(parsed.deck))next.deck=parsed.deck.slice(0,100).map(sanitizeCard).filter(Boolean);
  if(Array.isArray(parsed.relics))next.relics=parsed.relics.filter(r=>isRecord(r)&&relicLibrary.some(x=>x.id===r.id)).map(r=>relicLibrary.find(x=>x.id===r.id));
  if(Array.isArray(parsed.battle))next.battle=null;else next.battle=sanitizeBattle(parsed.battle);
- if(isRecord(parsed.run)&&typeof parsed.run.active==="boolean")next.run={active:parsed.run.active,floor:boundedNumber(parsed.run.floor,0,0,10),route:Array.isArray(parsed.run.route)?parsed.run.route.filter(x=>["combat","elite","event","rest","treasure","boss"].includes(x)).slice(0,10):[],pending:["combat","elite","event","rest","treasure","boss"].includes(parsed.run.pending)?parsed.run.pending:null,rewardClaimed:parsed.run.rewardClaimed===true,relicRewardClaimed:parsed.run.relicRewardClaimed===true};
- else next.run=null;
+ if(isRecord(parsed.run)&&typeof parsed.run.active==="boolean"){
+  const route=Array.isArray(parsed.run.route)?parsed.run.route.filter(x=>["combat","elite","event","rest","treasure","boss"].includes(x)).slice(0,10):[];
+  next.run={active:parsed.run.active,floor:boundedNumber(parsed.run.floor,0,0,10),route,bossesDefeated:boundedNumber(parsed.run.bossesDefeated,route.filter(x=>x==="boss").length,0,2),completed:parsed.run.completed===true,failed:parsed.run.failed===true,pending:["combat","elite","event","rest","treasure","boss"].includes(parsed.run.pending)?parsed.run.pending:null,rewardClaimed:parsed.run.rewardClaimed===true,relicRewardClaimed:parsed.run.relicRewardClaimed===true};
+ }else next.run=null;
+ if(next.battle&&next.run?.pending==="boss"&&next.battle.enemy.boss!==true){next.battle.enemy.boss=true;next.battle.enemy.bossId=next.battle.enemy.kind==="dragon"?"final-drake":"seal-guardian";}
  if(["Tous","Ombre","Temps","Âme","Réalité","Création"].includes(parsed.filter))next.filter=parsed.filter;
  next.saveVersion=SAVE_VERSION;
  return next;
@@ -360,7 +520,9 @@ try {
  if(state.run&&!isRecord(state.run))state.run=null;
  if(state.battle&&!sanitizeBattle(state.battle))state.battle=null;
  renderAll();previewForge();
- if(state.run?.active&&state.run.pending==="treasure"&&!state.battle){if(state.run.relicRewardClaimed)advanceFloor();else offerRelic()}
+ if(state.run?.completed)showRunComplete();
+ else if(state.run?.failed)showRunDefeat();
+ else if(state.run?.active&&state.run.pending==="treasure"&&!state.battle){if(state.run.relicRewardClaimed)advanceFloor();else offerRelic()}
  else if(state.run?.active&&["combat","elite","boss"].includes(state.run.pending)&&state.battle?.over&&state.battle.won){if(state.run.rewardClaimed)advanceFloor();else showCardReward()}
 } catch(err) {
  console.error("Erreur au démarrage du Codex",err);
