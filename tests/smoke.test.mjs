@@ -20,7 +20,7 @@ test("le document charge les ressources locales du jeu", () => {
   assert.match(html, /src\/game\.js/);
   assert.match(html, /src\/combat-extension\.js/);
   assert.match(html, /src\/campaign\.js/);
-  assert.match(serviceWorker, /codex-shell-v6/);
+  assert.match(serviceWorker, /codex-shell-v7/);
   assert.match(serviceWorker, /src\/campaign\.js/);
   assert.match(serviceWorker, /src\/vfx-engine\.js/);
   assert.match(serviceWorker, /src\/audio-engine\.js/);
@@ -50,7 +50,7 @@ test("les styles et les deux scripts ne sont pas vides", () => {
 test("les corrections de déblocage et de sauvegarde sont présentes", () => {
   assert.match(game, /let condition=state\.level>=s\.level/);
   assert.match(game, /\$\("saveBtn"\)\.onclick=save/);
-  assert.match(game, /const SAVE_VERSION=4/);
+  assert.match(game, /const SAVE_VERSION=5/);
   assert.match(game, /sanitizeCampaignData\(legacyCampaign/);
   assert.match(game, /function sanitizeSave\(parsed/);
   assert.match(game, /function sanitizeBattle\(battle\)/);
@@ -112,6 +112,8 @@ test("le moteur VFX est procédural, plafonné et sensible à la réduction des 
   assert.match(vfx, /CodexVFX/);
   assert.match(vfx, /SCHOOL_STYLES/);
   assert.match(vfx, /Axiomance/);
+  assert.match(vfx, /Dissonance/);
+  assert.match(css, /school-dissonance/);
   assert.match(vfx, /function spell\(/);
   for (const effect of ["cast", "impact", "critical", "heal", "shield", "poison", "burn", "boss", "victory", "death"]) {
     assert.match(vfx, new RegExp(effect));
@@ -136,6 +138,13 @@ test("la campagne possède cinq signatures, une seconde école et une voie secr�
   assert.match(campaign, /500/);
   assert.match(campaign, /exploration.*100/s);
   assert.match(campaign, /choices\.balance==="renounce"/);
+  assert.match(campaign, /function dissonanceChecks/);
+  assert.match(campaign, /choices\.balance==="claim"/);
+  for (const id of ["dissonance-fracture", "dissonance-decree", "dissonance-crown"]) assert.ok(campaign.includes(id));
+  assert.match(campaign, /dissonanceAwakened/);
+  assert.match(game, /dissonanceAwakened/);
+  assert.match(game, /"Dissonance"\.includes/);
+  assert.match(html, /data-filter="Dissonance"/);
   assert.match(game, /campaign:\{primary:null/);
 });
 
