@@ -897,3 +897,56 @@ test("les actions de récupération du refuge ne sont pas utilisables en expédi
     await page.close();
   }
 });
+
+
+test("la relique Batterie runique ne renforce que le premier tour", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null, battleOverride: null, relics: [{ id: "battery" }],
+      run: { active: true, floor: 0, route: [] }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="combat"]').click();
+    assert.equal(await page.locator("#energyLarge").innerText(), "4 / 3");
+    await page.locator("#endTurn").click();
+    assert.equal(await page.locator("#energyLarge").innerText(), "3 / 3");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les élites et le boss paient une récompense proportionnelle à leur difficulté", async () => {
+  const elite = await openGame();
+  try {
+    const finisher = { id: "finisher", uid: "elite_finisher", name: "Sentence de test", type: "attack", cost: 0, desc: "Inflige 300 dégâts.", icon: "⚖️", damage: 300 };
+    await installCombatSave(elite.page, {
+      card: finisher, battleOverride: null, run: { active: true, floor: 6, route: [] }
+    });
+    await elite.page.locator('[data-view="combat"]').click();
+    await elite.page.locator('[data-node="elite"]').click();
+    await elite.page.locator('#combatDeck [data-card="elite_finisher"]').click();
+    assert.equal(await elite.page.locator("#gold").innerText(), "75");
+    assert.equal(await elite.page.locator("#xpText").innerText(), "65 / 200");
+    assert.deepEqual(elite.pageErrors, []);
+  } finally {
+    await elite.page.close();
+  }
+
+  const boss = await openGame();
+  try {
+    const finisher = { id: "finisher", uid: "boss_finisher", name: "Sentence de test", type: "attack", cost: 0, desc: "Inflige 300 dégâts.", icon: "⚖️", damage: 300 };
+    await installCombatSave(boss.page, {
+      card: finisher, battleOverride: null, run: { active: true, floor: 9, route: [] }
+    });
+    await boss.page.locator('[data-view="combat"]').click();
+    await boss.page.locator('[data-node="boss"]').click();
+    await boss.page.locator('#combatDeck [data-card="boss_finisher"]').click();
+    assert.equal(await boss.page.locator("#gold").innerText(), "80");
+    assert.equal(await boss.page.locator("#xpText").innerText(), "100 / 200");
+    assert.deepEqual(boss.pageErrors, []);
+  } finally {
+    await boss.page.close();
+  }
+});
