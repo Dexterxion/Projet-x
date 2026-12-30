@@ -437,3 +437,52 @@ main.panel{overflow:hidden}
  .codex-spell-core,.codex-spell-ring,.codex-spell-orbit,.codex-spell-glyph,.codex-spell-spark{animation:none}
  .codex-spell-overlay{opacity:0;transition:opacity .18s ease}
 }
+
+
+/* ===== CAMPAGNE : LES ROUTES DE LA PREMIÈRE AUBE ===== */
+.campaign-content{display:grid;gap:18px}
+.campaign-hero,.campaign-chapter,.campaign-awakening{position:relative;padding:22px;border:1px solid #8d6c4c;background:linear-gradient(145deg,#24172e,#100d19 78%);box-shadow:0 12px 34px #0008;overflow:hidden}
+.campaign-hero:before,.campaign-chapter:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#e7c27c,#ad73df,transparent)}
+.campaign-hero h2,.campaign-chapter h2,.campaign-awakening h2{color:#f1d39a;letter-spacing:.5px}
+.campaign-hero p,.campaign-chapter p,.campaign-awakening p{max-width:1000px;line-height:1.65;color:#d4c5d8}
+.campaign-kicker{display:block;color:#c49b67;text-transform:uppercase;font-size:11px;letter-spacing:2px;font-weight:bold;margin-bottom:8px}
+.campaign-school-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px}
+.campaign-school-card{display:flex;flex-direction:column;align-items:flex-start;min-height:265px;padding:16px;border:1px solid #755373;background:linear-gradient(145deg,#2b1d38,#100d19);box-shadow:0 9px 22px #0007;transition:transform .2s,border-color .2s,box-shadow .2s}
+.campaign-school-card:hover{transform:translateY(-4px);border-color:#e7c27c;box-shadow:0 12px 28px #0009,0 0 18px #a66cff33}
+.campaign-school-card.sealed{opacity:.42;filter:saturate(.55)}
+.campaign-school-card h3{color:#edcf93;margin:5px 0 8px}
+.campaign-school-card p{font-size:13px;line-height:1.45;color:#d6c7d9;margin:5px 0 10px}
+.campaign-school-card small{color:#9f91a8;font-size:11px;line-height:1.4;margin-top:auto;padding:4px 0 10px}
+.campaign-school-card button{width:100%;margin-top:10px}
+.campaign-glyph{width:42px;height:42px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;font-size:25px;color:#efcf92;text-shadow:0 0 15px currentColor;background:#160f20}
+.campaign-status{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:15px 18px;border-bottom:1px solid #795b50;background:linear-gradient(90deg,#25182f,#14101d)}
+.campaign-status h2{margin:2px 0}
+.campaign-status p{margin:3px 0;color:#bbaec6;font-size:13px}
+.campaign-gate{display:grid;gap:7px;max-width:480px;padding:13px;margin:15px 0;background:#0d0a15;border:1px solid #5d4565}
+.campaign-gate span{font-size:12px;color:#cfc0d2}
+.campaign-meter{height:7px;overflow:hidden;background:#09070d;border:1px solid #4e3b57;border-radius:20px}
+.campaign-meter i{display:block;height:100%;background:linear-gradient(90deg,#7f4a9d,#e4bd78);box-shadow:0 0 10px #bd8bff66;transition:width .35s}
+.campaign-choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.campaign-choice-grid .detail{margin:0;display:flex;flex-direction:column}
+.campaign-choice-grid .detail button{margin-top:auto}
+.campaign-consequence{border-left:3px solid #d5b073;background:#20172a;padding:12px 15px;margin:14px 0}
+.campaign-consequence p{margin-bottom:0}
+.campaign-progress{margin-top:14px}
+.campaign-progress-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.campaign-progress-grid .detail{margin:0}
+.campaign-progress-item{display:grid;gap:5px;margin:10px 0}
+.campaign-progress-item>div:first-child{display:flex;justify-content:space-between;gap:10px;color:#bdb0c7;font-size:12px}
+.campaign-progress-item b{color:#e6c589;font-variant-numeric:tabular-nums}
+.campaign-checklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px;margin:14px 0}
+.campaign-checklist>div{display:grid;gap:3px;padding:9px 11px;border:1px solid #58465f;background:#110d19;font-size:12px}
+.campaign-checklist .complete{border-color:#527d68;color:#b8e2c8}
+.campaign-checklist .incomplete{color:#c7b4c5}
+.campaign-checklist small{color:#9d91a3}
+.campaign-awaken{width:100%;padding:16px;margin-top:12px;font-size:15px;letter-spacing:.5px;background:linear-gradient(100deg,#51315c,#78512f,#51315c);border-color:#f3d18b;box-shadow:0 0 26px #d7a8ff33}
+.campaign-awakening{text-align:center;border-color:#e8ca8c;background:radial-gradient(ellipse at 50% 0,#5b3c6b 0,#21182e 48%,#100d19 100%);box-shadow:0 0 45px #a66cff22}
+.campaign-axiom-glyph{font-size:86px;line-height:1.2;color:#f4dfad;text-shadow:0 0 18px #fff,0 0 45px #bc8cff,0 0 80px #73d9ca;animation:axiomPulse 2.4s ease-in-out infinite}
+.campaign-unique-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;text-align:left}
+.campaign-unique-list .detail{margin:0}
+@keyframes axiomPulse{0%,100%{transform:scale(.97) rotate(-2deg);filter:brightness(.9)}50%{transform:scale(1.04) rotate(2deg);filter:brightness(1.35)}}
+@media(max-width:650px){.campaign-hero,.campaign-chapter,.campaign-awakening{padding:15px}.campaign-school-grid{grid-template-columns:1fr}.campaign-school-card{min-height:0}.campaign-status{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.campaign-school-card,.campaign-meter i,.campaign-axiom-glyph{transition:none;animation:none!important}.campaign-school-card:hover{transform:none}}
