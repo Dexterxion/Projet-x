@@ -143,7 +143,7 @@ test("la campagne possède cinq signatures, une seconde école et une voie secr�
   for (const id of ["dissonance-fracture", "dissonance-decree", "dissonance-crown"]) assert.ok(campaign.includes(id));
   assert.match(campaign, /dissonanceAwakened/);
   assert.match(game, /dissonanceAwakened/);
-  assert.match(game, /"Dissonance"\.includes/);
+  assert.match(game, /Dissonance"\]\.includes\(parsed\.filter\)/);
   assert.match(html, /data-filter="Dissonance"/);
   assert.match(game, /campaign:\{primary:null/);
 });
