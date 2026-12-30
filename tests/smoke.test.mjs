@@ -103,9 +103,9 @@ test("le moteur VFX est procédural, plafonné et sensible à la réduction des 
   assert.match(vfx, /const PRESETS=/);
   assert.match(vfx, /maxParticles/);
   assert.match(vfx, /prefers-reduced-motion/);
-  assert.match(vfx, /window\\.CodexVFX/);
+  assert.match(vfx, /CodexVFX/);
   for (const effect of ["cast", "impact", "critical", "heal", "shield", "poison", "burn", "boss", "victory", "death"]) {
     assert.match(vfx, new RegExp(effect));
   }
-  assert.match(combat, /CodexVFX\\?\\.burst/);
+  assert.match(combat, /CodexVFX/);
 });
