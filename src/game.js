@@ -21,8 +21,17 @@ function xpRequiredForLevel(level){
  const step=Math.max(0,level-1);
  return Math.round(100+step*100+3*Math.pow(step,1.5));
 }
+const FORGE_SCHOOLS=["Ombre","Temps","Âme","Réalité","Création"];
+function createInitialForge(){
+ return {dust:5,cores:0,unbound:2,essence:{Ombre:0,Temps:0,"Âme":0,Réalité:0,Création:0},mastery:{Ombre:0,Temps:0,"Âme":0,Réalité:0,Création:0},crafted:0,failures:0,nextId:1,history:["Orel a laissé cinq pages vierges et quelques fragments pour ton premier essai."]};
+}
+function sanitizeForgeData(raw,fallback=createInitialForge()){
+ const source=isRecord(raw)?raw:{},base=isRecord(fallback)?fallback:createInitialForge();
+ const cleanMap=key=>Object.fromEntries(FORGE_SCHOOLS.map(school=>[school,boundedNumber(source[key]?.[school],base[key]?.[school]||0,0,100000)]));
+ return {dust:boundedNumber(source.dust,base.dust??5,0,100000),cores:boundedNumber(source.cores,base.cores??0,0,100000),unbound:boundedNumber(source.unbound,base.unbound??2,0,100000),essence:cleanMap("essence"),mastery:cleanMap("mastery"),crafted:boundedNumber(source.crafted,base.crafted||0,0,100000),failures:boundedNumber(source.failures,base.failures||0,0,100000),nextId:boundedNumber(source.nextId,base.nextId||1,1,1000000),history:Array.isArray(source.history)?source.history.filter(entry=>typeof entry==="string").slice(0,12).map(entry=>entry.slice(0,180)):(Array.isArray(base.history)?base.history.slice(0,12):[])};
+}
 function createInitialState(){
- return {name:"Aspirant occultiste",level:1,xp:0,ascensionPoints:0,attributes:{vitality:0,mana:0,arcane:0},mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Choisis la première signature qui guidera ton voyage."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],campaign:{primary:null,secondary:null,stage:0,resonance:{Ombre:0,Temps:0,"Âme":0,"Réalité":0,"Création":0},progress:{combat:0,exploration:0,lore:0,craft:0,pact:0},choices:{memory:null,time:null,sharing:null,balance:null},echoes:[],awakened:false,dissonanceAwakened:false},saveVersion:5};
+ return {name:"Aspirant occultiste",level:1,xp:0,ascensionPoints:0,attributes:{vitality:0,mana:0,arcane:0},mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],forge:createInitialForge(),cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Choisis la première voix qui guidera ton voyage."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],campaign:{primary:null,secondary:null,stage:0,resonance:{Ombre:0,Temps:0,"Âme":0,"Réalité":0,"Création":0},progress:{combat:0,exploration:0,lore:0,craft:0,pact:0},choices:{memory:null,time:null,sharing:null,balance:null},echoes:[],awakened:false,dissonanceAwakened:false},saveVersion:6};
 }
 let state=createInitialState();
 let selected=null, soundOn=false,audioCtx=null;
