@@ -1137,6 +1137,11 @@ test("une défaite termine proprement l'expédition et propose un redémarrage",
     assert.equal(await page.locator("#battleState").innerText(), "Échouée");
     assert.match(await page.locator("#rewardPanel").innerText(), /Expédition interrompue/);
     assert.equal(await page.locator("#newRun").isVisible(), true);
+    await page.locator("#newRun").click();
+    assert.equal(await page.locator("#battleState").innerText(), "En expédition");
+    assert.equal(await page.locator("#hpText").innerText(), "100 / 100");
+    assert.equal(await page.locator("#manaText").innerText(), "100 / 100");
+    assert.match(await page.locator("#runMap").innerText(), /Étage 1 \/ 10/);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
