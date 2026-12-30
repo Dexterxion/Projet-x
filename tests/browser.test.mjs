@@ -1227,7 +1227,8 @@ test("les six nouveaux sorts ont des sceaux distincts et des conditions v√©rifi√
       level: 5,
       casts: 30,
       gold: 250,
-      pactsDone: 2
+      pactsDone: 2,
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
     }, "grimoire-unlocks");
     await page.locator('[data-view="progress"]').click();
     const ids = ["sigilfracture", "soultempest", "worldbloom", "truthaegis", "paradoxheart", "lastdawn"];
