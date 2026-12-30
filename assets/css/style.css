@@ -570,3 +570,22 @@ main.panel{overflow:hidden}
  .admin-session-line{align-items:flex-start}
  .admin-tools-grid{grid-template-columns:1fr}
 }
+
+
+/* ===== SORTS DIRECTS DANS L'ARÈNE ===== */
+.combat-spell-panel{margin:18px 0;padding:16px;border:1px solid #6d5578;border-radius:12px;background:linear-gradient(145deg,#21182b,#100d18);box-shadow:0 10px 26px #0006}
+.combat-spell-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.combat-spell-heading h3{margin:0 0 5px;color:#edcf93}
+.combat-spell-heading p{margin:0;max-width:760px;font-size:13px;line-height:1.5}
+.combat-spell-count{flex:none;color:#cfb4e1;font-size:11px;padding:6px 9px;border:1px solid #6c527c;border-radius:20px;background:#191020}
+.combat-spell-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:10px}
+.combat-spell-card{display:flex;min-width:0;flex-direction:column;gap:7px;padding:13px;border:1px solid #594666;border-radius:9px;background:linear-gradient(145deg,#2a1d36,#15101d);box-shadow:0 5px 14px #0005}
+.combat-spell-card h4{margin:0;color:#f0d7a2;font-size:15px;line-height:1.3}
+.combat-spell-card p{margin:0;color:#c9bdd0;font-size:12px;line-height:1.45;min-height:52px}
+.combat-spell-meta,.combat-spell-details{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#bda8cf;font-size:10px}
+.combat-spell-meta span:first-child{font-weight:700;color:#dfc58f}
+.combat-spell-details{justify-content:flex-start;color:#a99ab4;border-top:1px solid #493753;padding-top:7px}
+.combat-spell-status{color:#cfb9da;font-size:11px;min-height:15px}
+.combat-spell-card button{width:100%;margin-top:auto}
+.combat-spell-card button:disabled{opacity:.52;cursor:not-allowed;filter:saturate(.55)}
+@media(max-width:560px){.combat-spell-panel{padding:12px}.combat-spell-heading{display:block}.combat-spell-count{display:inline-block;margin-top:8px}.combat-spell-grid{grid-template-columns:1fr}.combat-spell-card p{min-height:0}}
