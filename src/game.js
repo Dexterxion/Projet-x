@@ -126,8 +126,24 @@ function showSpell(id){
 function tickCooldowns(){Object.keys(state.cooldowns).forEach(k=>{state.cooldowns[k]=Math.max(0,state.cooldowns[k]-1);if(!state.cooldowns[k])delete state.cooldowns[k]})}
 function sound(freq=330,duration=.18){
  if(!soundOn)return;
- try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.value=freq;g.gain.setValueAtTime(.08,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
+ try{
+  audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=freq<180?"triangle":"sine";
+  o.frequency.setValueAtTime(freq,audioCtx.currentTime);
+  g.gain.setValueAtTime(.055,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);
+  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);
+ }catch(e){}
 }
+function soundChord(notes=[440,554,659],duration=.24){
+ if(!soundOn)return;
+ notes.forEach((freq,index)=>setTimeout(()=>sound(freq,duration),index*55));
+}
+function soundVictory(){soundChord([392,494,587,784],.32)}
+function soundHit(){sound(125,.12)}
+function soundUi(){sound(680,.09)}
 function cast(id){
  let s=allSpells().find(x=>x.id===id);if(!s||!unlocked(s))return;
  if((state.cooldowns[id]||0)>0){popup("Sort en recharge","Attends encore "+state.cooldowns[id]+" tour(s).");return}
@@ -276,7 +292,9 @@ function renderMap(){
  $("runMap").innerHTML=html;
  document.querySelectorAll("[data-node]").forEach(el=>el.onclick=()=>chooseNode(el.dataset.node));
 }
-function startBattle(){\n soundChord([330,440,550],.2);
+function startBattle(){
+ soundChord([330,440,550],.2);
+ soundChord([330,440,550],.2);
  if(state.run){
   if(state.run.active){
    popup("Expédition en cours","Poursuis ton chemin sur la carte avant d'en commencer une autre.");
@@ -347,7 +365,9 @@ function chooseNode(type){
  renderCombat();
 }
 function playerAction(){return !!(state.battle&&!state.battle.over&&state.battle.energy>=0)}
-function playCard(uid){\n soundUi();
+function playCard(uid){
+ soundUi();
+ soundUi();
  let b=state.battle;if(!playerAction())return;let ix=b.hand.findIndex(c=>c.uid===uid);if(ix<0)return;
  let c=b.hand[ix];if(c.cost>b.energy){battleFeed("Pas assez d'énergie pour cette carte.");return}
  b.energy-=c.cost;b.hand.splice(ix,1);b.discard.push(c);
@@ -363,7 +383,9 @@ function playCard(uid){\n soundUi();
  if(b.enemy.hp<=0){winBattle();return}
  renderCombat();
 }
-function endTurn(){\n sound(260,.14);
+function endTurn(){
+ sound(260,.14);
+ sound(260,.14);
  let b=state.battle;if(!b||b.over)return;
  b.discard.push(...b.hand);b.hand=[];
  const cycle=(b.turn-1)%3,raw=enemyAttackDamage(b),piercingBreath=b.enemy.boss===true&&b.enemy.kind==="dragon"&&cycle===2;
