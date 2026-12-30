@@ -20,6 +20,7 @@ L'extension de combat s'appuie sur des fonctions définies dans `game.js`. L'ord
 - La Flèche possède maintenant un boss intermédiaire optionnel au cinquième étage et un boss final au dixième ; les mécaniques de phase II et les intentions spécifiques doivent rester synchronisées dans les tests.
 - Le balisage clavier, le lien d'évitement, les états de focus, les annonces de journal et la réduction des animations sont amorcés ; un audit lecteur d'écran et mobile reste à faire.
 - La logique de combat et les données de contenu sont encore trop couplées à l'interface.
+- Le grimoire compte désormais des sceaux à conditions combinées ; les pactes peuvent définir des bonus et des prélèvements post-incantation, restaurés par identifiant canonique.
 
 ## Feuille de route proposée
 
