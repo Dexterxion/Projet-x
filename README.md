@@ -6,7 +6,7 @@ Projet-x est le dépôt de développement du *Codex des Sorts Interdits*. Le jeu
 
 ## État du projet
 
-Cette branche importe et structure le prototype local existant. Les fonctionnalités décrites ci-dessous sont présentes dans le code, mais leur équilibrage, leur couverture de tests et leur validation sur plusieurs navigateurs restent à approfondir.
+Le dépôt contient un prototype solo en évolution. Les fonctionnalités décrites ci-dessous sont présentes dans le code ; l'équilibrage, la couverture complète des règles et les vérifications sur plusieurs navigateurs restent à approfondir.
 
 ## Fonctionnalités du prototype
 
@@ -17,7 +17,7 @@ Cette branche importe et structure le prototype local existant. Les fonctionnali
 - Progression du personnage : niveau, expérience, vitalité, mana et éclats.
 - Expédition roguelike avec rencontres, repos, trésors et événements.
 - Combat tactique par cartes : attaque, défense, énergie, effets et récompenses.
-- Reliques, potions et sauvegarde locale dans le navigateur.
+- Reliques, potions, export et import de sauvegarde JSON locale.
 - Interface responsive, animations CSS et illustrations SVG intégrées.
 
 ## Lancer le jeu
@@ -40,8 +40,8 @@ Tu peux aussi ouvrir `index.html` directement, mais le serveur local est préfé
 
 ```text
 Projet-x/
-├── index.html
-├── assets/css/style.css
+├── index.html\n├── manifest.webmanifest\n├── service-worker.js
+├── assets/\n│   ├── css/style.css\n│   └── icons/codex.svg
 ├── src/
 │   ├── game.js
 │   └── combat-extension.js
@@ -49,7 +49,7 @@ Projet-x/
 ├── tests/
 │   ├── smoke.test.mjs
 │   └── browser.test.mjs
-├── .github/workflows/quality.yml
+├── .github/workflows/\n│   ├── quality.yml\n│   └── pages.yml\n├── .github/dependabot.yml
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── package.json
@@ -65,7 +65,7 @@ npx playwright install chromium
 npm test
 ```
 
-La suite vérifie la syntaxe JavaScript, la structure HTML, le démarrage du jeu, le lancement d'un sort, la sauvegarde et la restauration de la progression, un tour de combat et la résistance du rendu à une sauvegarde contenant du HTML malveillant. La même suite est exécutée automatiquement dans GitHub Actions.
+La suite vérifie la syntaxe JavaScript, la structure HTML, le démarrage du jeu, le lancement d'un sort, la sauvegarde et la restauration, un tour de combat, l'import JSON valide ou invalide, la persistance des préférences et des filtres, le manifeste PWA et la résistance du rendu à une sauvegarde contenant du HTML malveillant. La même suite est exécutée automatiquement dans GitHub Actions.
 
 ## Application installable et mode hors ligne
 
@@ -83,7 +83,7 @@ Le site sera accessible à l'adresse `https://dexterxion.github.io/Projet-x/` ap
 
 ## Sauvegarde
 
-La progression est enregistrée dans le stockage local du navigateur. Elle reste propre à ce navigateur et à cet appareil. Utilise la fonction d'export du journal pour conserver une copie JSON de ta partie.
+La progression est enregistrée dans le stockage local du navigateur. Elle reste propre à ce navigateur et à cet appareil. Dans le Journal du mage, tu peux exporter une copie JSON ou importer une sauvegarde (1 Mo maximum) après confirmation. L'import remplace la partie courante ; exporte-la avant de la remplacer.
 
 ## Feuille de route
 
@@ -95,7 +95,7 @@ Consulte [docs/ASSET_PROVENANCE.md](docs/ASSET_PROVENANCE.md) pour l'inventaire 
 
 ## Contributions
 
-Les rapports de bugs et propositions d'amélioration sont les bienvenus. Consulte [CONTRIBUTING.md](CONTRIBUTING.md).
+Les rapports de bugs et propositions d'amélioration sont les bienvenus. Consulte [CONTRIBUTING.md](CONTRIBUTING.md) et [SECURITY.md](SECURITY.md).
 
 ## Licence
 
