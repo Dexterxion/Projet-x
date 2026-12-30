@@ -9,6 +9,7 @@ const extension = readFileSync(new URL("../src/combat-extension.js", import.meta
 const audio = readFileSync(new URL("../src/audio-engine.js", import.meta.url), "utf8");
 const vfx = readFileSync(new URL("../src/vfx-engine.js", import.meta.url), "utf8");
 const campaign = readFileSync(new URL("../src/campaign.js", import.meta.url), "utf8");
+const admin = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 const icon = readFileSync(new URL("../assets/icons/codex.svg", import.meta.url), "utf8");
@@ -20,7 +21,9 @@ test("le document charge les ressources locales du jeu", () => {
   assert.match(html, /src\/game\.js/);
   assert.match(html, /src\/combat-extension\.js/);
   assert.match(html, /src\/campaign\.js/);
-  assert.match(serviceWorker, /codex-shell-v7/);
+  assert.match(html, /src\/admin\.js/);
+  assert.match(serviceWorker, /codex-shell-v8/);
+  assert.match(serviceWorker, /src\/admin\.js/);
   assert.match(serviceWorker, /src\/campaign\.js/);
   assert.match(serviceWorker, /src\/vfx-engine\.js/);
   assert.match(serviceWorker, /src\/audio-engine\.js/);
@@ -162,4 +165,15 @@ test("les rencontres de campagne sont persistantes et les cinq épreuves conditi
   assert.match(campaign, /axiomance-heart/);
   assert.match(campaign, /\(data\.awakened\|\|data\.dissonanceAwakened\)&&epilogueId/);
   assert.match(game, /r\.floor===7&&\(state\.campaign\?\.awakened\|\|state\.campaign\?\.dissonanceAwakened\)/);
+});
+
+
+test("la console admin est réservée au compte GitHub propriétaire et ne stocke pas le jeton", () => {
+  assert.match(admin, /OWNER_LOGIN="Dexterxion"/);
+  assert.match(admin, /https:\/\/api\.github\.com\/user/);
+  assert.match(admin, /profile\?\.login!==OWNER_LOGIN/);
+  assert.match(admin, /credentials:"omit"/);
+  assert.doesNotMatch(admin, /localStorage|sessionStorage/);
+  assert.match(html, /id="adminPanel" hidden/);
+  assert.match(html, /id="adminNavBtn".*hidden/);
 });
