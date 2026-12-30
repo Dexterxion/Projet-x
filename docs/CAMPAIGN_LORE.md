@@ -139,3 +139,43 @@ Au **Palais des Serments**, Nyx révèle qu'elle a retiré le nom du Sans-Trace 
 Dans l'**Antichambre du Drake**, Aveline, première archiviste du Codex, précise que le Sans-Trace n'a pas été créé par la Fracture. Il est né avant elle ; sa particularité est d'avoir pu entendre les cinq signatures sans qu'aucune ne domine les autres. Le Drake garde le dernier sceau non pour punir le porteur, mais pour empêcher qu'une harmonie imposée recommence le désastre. Le joueur peut ouvrir le Codex à tous et en faire une mémoire commune, ou le porter comme témoin en promettant de ne jamais en interdire l'accès.
 
 Ces deux rencontres ne constituent pas une nouvelle condition pour l'Axiomance : elles prolongent son épilogue et inscrivent deux décisions supplémentaires dans la sauvegarde persistante. Elles préparent une suite où le conflit ne porte plus sur l'accès à la puissance, mais sur la manière de reconstruire une société après la Fracture.
+
+## La Dissonance — Signature de la Rupture
+
+L'Axiomance n'est pas le seul secret dissimulé dans la page blanche du Codex. Derrière son écriture lumineuse existe un tracé inversé : la **Dissonance**, appelée aussi **Signature de la Rupture**. Elle n'est pas une sixième école ordinaire et ne représente pas le chaos pour le chaos. Elle apparaît lorsqu'un porteur rassemble les cinq signatures, puis refuse qu'elles conservent leur liberté.
+
+Là où l'Axiomance fait coexister cinq voix sans les confondre, la Dissonance les contraint à répondre à une seule volonté. Elle ne détruit pas nécessairement le monde ; elle le rend stable par la soumission. Les conflits disparaissent parce que plus personne ne peut exprimer un désaccord. C'est une paix qui ressemble à l'ordre, mais dont le prix est la disparition du choix.
+
+### Son origine
+
+Lorsque les cinq Ordres ont compris que le Sans-Trace pouvait entendre toutes les signatures, ils ont envisagé deux issues. Aveline, première archiviste du Codex, a conçu la page de l'Unisson pour permettre aux signatures de se répondre librement. D'autres maîtres, terrifiés par la perspective d'un nouveau désaccord, ont tracé au verso une formule de maîtrise absolue. Cette formule est devenue la Dissonance.
+
+Nyx a effacé le nom du Sans-Trace parce qu'elle savait que les deux voies pourraient le réclamer. Le Drake du Dernier Sceau ne garde donc pas seulement le secret de l'Axiomance : il empêche aussi que la Dissonance transforme la volonté d'un seul porteur en loi universelle. Il n'est pas le créateur de l'une ou l'autre signature ; il est le gardien de la frontière entre leur liberté et leur asservissement.
+
+### Les cinq épreuves inversées
+
+La Dissonance exige les cinq épreuves de la Flèche, mais par leur issue de possession ou de destruction :
+
+- **Ombre — la cloche brisée :** réduire les voix oubliées au silence plutôt que les préserver.
+- **Temps — la seconde retenue :** garder l'instant pour soi et condamner le jardin à sa boucle.
+- **Âme — la douleur absorbée :** prendre le chagrin d'Ena au lieu de l'accompagner, au risque de vider son souvenir.
+- **Réalité — le miroir brisé :** imposer une seule vérité en supprimant l'autre.
+- **Création — la formule gardée :** réserver le procédé des artisans à son seul détenteur.
+
+Le porteur doit également atteindre le niveau 6, remporter dix combats, accumuler 500 XP de combat, 100 d'exploration, 90 de savoir narratif, 30 de création et 30 de pactes. Ses cinq résonances doivent atteindre 60. Enfin, il doit avoir choisi d'effacer les souvenirs douloureux à Veyra, de réécrire l'instant perdu dans les Jardins, de garder le savoir pour lui à Ilmar et de prendre le Trône du Dernier Sceau.
+
+Ces conditions font de la Dissonance une voie secrète distincte. Elle est incompatible avec l'Axiomance : une partie ne peut éveiller qu'une seule des deux signatures.
+
+### Les trois incantations interdites
+
+- **Rupture des cinq sceaux** — une déflagration qui sépare les signatures et prélève un tribut sur le porteur.
+- **Décret du silence** — une voix unique couvre les autres et absorbe l'énergie de la cible.
+- **Couronne de l'Unique** — une protection lourde qui restaure la vitalité en imposant l'autorité du porteur.
+
+### L'épilogue de la Rupture
+
+Au **Palais des Serments**, Nyx refuse de rendre au Sans-Trace le nom effacé de son enfance. Le Codex lui propose un titre nouveau : Souverain des Sceaux. Il peut l'inscrire au-dessus de son ancien nom ou refuser que son identité devienne elle-même un ordre.
+
+Dans l'**Antichambre du Drake**, Aveline révèle que la Dissonance était le second scénario des Ordres : un monde sans dispute parce qu'une seule voix aurait le dernier mot. Le porteur peut sceller les cinq signatures sous son nom ou laisser une fissure dans le sceau, reconnaissant que même son règne pourrait un jour être contesté.
+
+La Dissonance n'est donc pas présentée comme une récompense morale. Elle est une autre réponse au traumatisme de la Fracture : remplacer le risque du désaccord par la certitude de l'obéissance. Son épilogue laisse entrevoir la question qui guidera la suite de Néréa : une paix imposée peut-elle vraiment être appelée une paix ?
