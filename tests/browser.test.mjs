@@ -1973,23 +1973,22 @@ test("les sorts narratifs et les signatures secrètes sont utilisables directeme
         weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
       }
     });
-    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
-    save.level = 10;
-    save.mana = 100;
-    save.maxMana = 100;
-    save.hp = 100;
-    save.maxHp = 100;
-    save.known = ["eclipse", "prison", "frost", "voidstep", "chronobreak", "sigilfracture"];
-    save.campaign = {
-      primary: "Ombre", secondary: "Temps", stage: 6,
-      resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
-      progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
-      choices: { memory: "protect", time: "continue", sharing: "share", balance: "renounce" },
-      echoes: ["Âme", "Réalité", "Création"], awakened: true, dissonanceAwakened: false,
-      eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
-    };
-    await page.evaluate(data => localStorage.setItem("forbiddenCodexSave", JSON.stringify(data)), save);
-    await page.reload({ waitUntil: "load" });
+    await reloadWithSeededSave(page, {
+      level: 10,
+      mana: 100,
+      maxMana: 100,
+      hp: 100,
+      maxHp: 100,
+      known: ["eclipse", "prison", "frost", "voidstep", "chronobreak", "sigilfracture"],
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "protect", time: "continue", sharing: "share", balance: "renounce" },
+        echoes: ["Âme", "Réalité", "Création"], awakened: true, dissonanceAwakened: false,
+        eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
+      }
+    }, "battle-story-spells");
     await page.locator('[data-view="combat"]').click();
 
     for (const id of ["eclipse", "prison", "frost", "voidstep", "chronobreak", "sigilfracture", "axiomance-origin", "axiomance-heart", "axiomance-sanctuary"]) {
@@ -2039,13 +2038,12 @@ test("les sorts personnalisés appliquent leurs soins, protections, drains et ef
       { id: "custom_drain", name: "Drain de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 12, cooldown: 1, risk: 0, manaGain: 20, description: "Frappe et rend 20 mana.", incantation: "Draco!", condition: "Test.", effect: "drain" },
       { id: "custom_chaos", name: "Chaos de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 15, cooldown: 1, risk: 0, selfCost: 5, goldGain: 8, description: "Frappe au prix de 5 PV.", incantation: "Chaos!", condition: "Test.", effect: "chaos" }
     ];
-    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
-    save.mana = 100;
-    save.maxMana = 100;
-    save.custom = custom;
-    save.known = ["eclipse", "prison", ...custom.map(spell => spell.id)];
-    await page.evaluate(data => localStorage.setItem("forbiddenCodexSave", JSON.stringify(data)), save);
-    await page.reload({ waitUntil: "load" });
+    await reloadWithSeededSave(page, {
+      mana: 100,
+      maxMana: 100,
+      custom,
+      known: ["eclipse", "prison", ...custom.map(spell => spell.id)]
+    }, "battle-custom-spells");
     await page.locator('[data-view="combat"]').click();
 
     await page.locator('[data-combat-spell="custom_heal"]').click();
@@ -2084,20 +2082,19 @@ test("les sorts de Dissonance deviennent des actions de combat après leur évei
         weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
       }
     });
-    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
-    save.level = 10;
-    save.mana = 100;
-    save.known = ["eclipse", "prison"];
-    save.campaign = {
-      primary: "Ombre", secondary: "Temps", stage: 6,
-      resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
-      progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
-      choices: { memory: "erase", time: "rewrite", sharing: "hoard", balance: "claim" },
-      echoes: ["Âme", "Réalité", "Création"], awakened: false, dissonanceAwakened: true,
-      eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
-    };
-    await page.evaluate(data => localStorage.setItem("forbiddenCodexSave", JSON.stringify(data)), save);
-    await page.reload({ waitUntil: "load" });
+    await reloadWithSeededSave(page, {
+      level: 10,
+      mana: 100,
+      known: ["eclipse", "prison"],
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "erase", time: "rewrite", sharing: "hoard", balance: "claim" },
+        echoes: ["Âme", "Réalité", "Création"], awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
+      }
+    }, "battle-dissonance-spells");
     await page.locator('[data-view="combat"]').click();
 
     for (const id of ["dissonance-fracture", "dissonance-decree", "dissonance-crown"]) {
