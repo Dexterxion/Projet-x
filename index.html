@@ -121,20 +121,52 @@
   </section>
 
   <section class="view" id="forge">
-   <h2>⚗ Forge de sorts personnalisés</h2>
-   <p class="muted">Compose un sort inédit. Sa puissance augmente son coût, son temps de recharge et son instabilité.</p>
-   <div class="row">
-    <div><label>Nom du sort</label><input id="customName" maxlength="28" placeholder="Ex. Couronne du crépuscule"></div>
-    <div><label>École magique</label><select id="customSchool"><option>Ombre</option><option>Temps</option><option>Âme</option><option>Réalité</option><option>Création</option></select></div>
+   <div class="forge-header">
+    <span class="forge-kicker">Atelier de la Première Forme · Ilmar</span>
+    <h2>⚒ Les Forges d’Ilmar</h2>
+    <p>La forge n’est pas un formulaire : c’est un art appris auprès des traces laissées par Maître Orel. Tu dois récolter une matière, l’accorder à une signature, choisir une méthode de stabilisation et risquer de perdre tes composants si la matrice se brise.</p>
    </div>
-   <label>Effet principal</label><select id="customEffect"><option value="damage">Dégâts magiques</option><option value="heal">Soin vital</option><option value="drain">Drain de mana</option><option value="shield">Protection vitale</option><option value="chaos">Altération chaotique</option></select>
-   <div class="row">
-    <div><label>Puissance : <b id="powerValue">2 / 2</b></label><input id="customPower" type="range" min="1" max="10" value="2"></div>
-    <div><label>Risque accepté</label><select id="customRisk"><option value="safe">Stable</option><option value="medium">Instable</option><option value="high">Très risqué</option></select></div>
+   <div class="detail forge-lore">
+    <h3>La mémoire des cinq enclumes</h3>
+    <p>Après la Fracture, les artisans d’Ilmar découvrirent que les débris du monde conservaient encore les cinq signatures. La poussière runique donne une forme à la formule ; les essences déterminent ce qu’elle peut accomplir ; les noyaux de fracture maintiennent ensemble les lois contradictoires. Les fragments libres peuvent remplacer une essence manquante, mais ils rendent la matrice moins précise.</p>
+    <p>Orel transmit au Sans-Trace un atelier incomplet. Chaque sort forgé ajoute une ligne à son registre. Chaque échec laisse une brûlure dans le métal et dans la mémoire du Codex.</p>
    </div>
-   <p class="muted" id="forgePreview">Coût estimé : 20 mana · Recharge : 2 tours · Risque : faible</p>
-   <button id="createSpell">Inscrire le sort dans le Codex</button>
-   <div class="detail"><h3>Mes créations</h3><div id="customList" class="spell-grid"></div></div>
+   <div class="detail forge-stock">
+    <div class="forge-section-heading"><div><h3>Réserves de l’atelier</h3><p class="muted">Les matériaux proviennent des ennemis vaincus : les élites et les gardiens préservent les noyaux les plus rares.</p></div></div>
+    <div id="forgeMaterials" class="forge-resource-grid"></div>
+    <h4>Essences de signature</h4><div id="forgeEssences" class="forge-essence-grid"></div>
+   </div>
+   <div class="detail forge-mastery-panel">
+    <h3>Maîtrise des cinq signatures</h3>
+    <p class="muted">Chaque création réussie approfondit une école. À deux points, tu découvres le Fil d’Écho ; à quatre, l’Éclat de Fracture. La formule d’Ilmar se révèle si tu as choisi de partager son savoir dans la campagne.</p>
+    <div id="forgeMastery" class="forge-mastery-grid"></div>
+   </div>
+   <div class="detail forge-workbench">
+    <div class="forge-section-heading"><div><span class="forge-step">Étape I · Conception</span><h3>Dessiner la matrice</h3><p class="muted">Le niveau fixe la puissance maximale. L’école choisie donne une propriété particulière à la formule.</p></div></div>
+    <div class="row">
+     <div><label for="customName">Nom de l’incantation</label><input id="customName" maxlength="28" placeholder="Ex. Couronne du crépuscule"></div>
+     <div><label for="customSchool">Signature de la matrice</label><select id="customSchool"><option>Ombre</option><option>Temps</option><option>Âme</option><option>Réalité</option><option>Création</option></select></div>
+    </div>
+    <label for="customEffect">Effet principal</label><select id="customEffect"><option value="damage">Projection offensive</option><option value="heal">Restauration vitale</option><option value="drain">Drain de mana</option><option value="shield">Égide et protection</option><option value="chaos">Altération chaotique</option></select>
+    <div class="row">
+     <div><label for="customPower">Intensité : <b id="powerValue">2 / 2</b></label><input id="customPower" type="range" min="1" max="10" value="2"></div>
+     <div><label for="customRisk">Méthode d’assemblage</label><select id="customRisk"><option value="safe">Soudure stable · faible rendement</option><option value="medium">Tension contrôlée · rendement accru</option><option value="high">Surcharge · rendement extrême</option></select></div>
+    </div>
+    <span class="forge-step">Étape II · Catalyse</span>
+    <label for="customCatalyst">Catalyseur</label>
+    <select id="customCatalyst">
+     <option value="none">Aucun · matrice brute</option>
+     <option value="echo" disabled>Fil d’Écho · maîtrise 2 requise</option>
+     <option value="fracture" disabled>Éclat de Fracture · maîtrise 4 requise</option>
+     <option value="ilmar" disabled>Noyau harmonique d’Ilmar · secret de campagne</option>
+    </select>
+    <span class="forge-step">Étape III · Stabilisation</span>
+    <div id="forgePreview" class="forge-preview" aria-live="polite">Analyse de la recette en cours…</div>
+    <button id="createSpell">Engager les composants et forger</button>
+    <p class="muted forge-warning">Attention : une matrice ratée consomme ses matériaux et inflige un contrecoup au forgeron. La méthode surchargée est plus rentable, mais plus dangereuse.</p>
+   </div>
+   <div class="detail forge-created-panel"><h3>Grimoire des créations</h3><p class="muted">Les sorts forgés peuvent être employés en combat comme les autres incantations. Tu peux les démanteler au refuge pour récupérer une partie de leurs composants.</p><div id="customList" class="spell-grid"></div></div>
+   <div class="detail forge-history-panel"><h3>Registre d’Orel</h3><p class="muted">Le Codex garde la trace des récoltes, réussites, ruptures et démantèlements.</p><div id="forgeHistory" class="forge-history"></div></div>
   </section>
 
   <section class="view" id="pacts">
