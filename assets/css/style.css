@@ -589,3 +589,6 @@ main.panel{overflow:hidden}
 .combat-spell-card button{width:100%;margin-top:auto}
 .combat-spell-card button:disabled{opacity:.52;cursor:not-allowed;filter:saturate(.55)}
 @media(max-width:560px){.combat-spell-panel{padding:12px}.combat-spell-heading{display:block}.combat-spell-count{display:inline-block;margin-top:8px}.combat-spell-grid{grid-template-columns:1fr}.combat-spell-card p{min-height:0}}
+
+.combat-spell-hazards{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.combat-spell-hazards span{display:inline-flex;align-items:center;padding:4px 7px;border:1px solid #956047;border-radius:6px;background:#39241f;color:#ffd4a2;font-size:10px;font-weight:700;line-height:1.25}
