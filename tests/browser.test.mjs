@@ -14,6 +14,7 @@ const routes = new Map([
   ["/src/game.js", "src/game.js"],
   ["/src/combat-extension.js", "src/combat-extension.js"],
   ["/src/campaign.js", "src/campaign.js"],
+  ["/src/admin.js", "src/admin.js"],
   ["/manifest.webmanifest", "manifest.webmanifest"],
   ["/assets/icons/codex.svg", "assets/icons/codex.svg"],
   ["/service-worker.js", "service-worker.js"],
@@ -1893,6 +1894,52 @@ test("l'épilogue de la Dissonance suit une voie narrative distincte", async () 
     await page.locator('[data-campaign-event-choice="bind"]').click();
     save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
     assert.ok(save.campaign.storyFlags.includes("dissonance-codex-bound"));
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la console admin refuse les autres comptes et réserve ses commandes au propriétaire GitHub", async () => {
+  const { page, pageErrors } = await openGame();
+  let githubLogin = "un-autre-compte";
+  const testToken = "github_pat_ADMIN_TEST_TOKEN_NEVER_REAL";
+  try {
+    await page.route("https://api.github.com/user", route => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ login: githubLogin })
+    }));
+    await page.locator("#adminAccessBtn").click();
+    assert.equal(await page.locator("#adminPanel").isVisible(), false);
+    await page.locator("#adminToken").fill(testToken);
+    await page.locator("#adminLoginBtn").click();
+    await page.locator("#adminLoginStatus.error").waitFor();
+    assert.match(await page.locator("#adminLoginStatus").innerText(), /Accès refusé/);
+    assert.equal(await page.locator("#adminToken").inputValue(), "");
+    assert.equal(await page.locator("#adminNavBtn").isVisible(), false);
+
+    githubLogin = "Dexterxion";
+    await page.locator("#adminToken").fill(testToken);
+    await page.locator("#adminLoginBtn").click();
+    await page.locator("#adminPanel:not([hidden])").waitFor();
+    assert.equal(await page.locator("#adminNavBtn").isVisible(), true);
+    assert.equal(await page.locator("#adminToken").inputValue(), "");
+
+    const saveBefore = await page.evaluate(() => localStorage.getItem("forbiddenCodexSave"));
+    assert.equal(saveBefore.includes(testToken), false);
+    await page.locator("#adminGoldAmount").fill("125");
+    await page.locator("#adminGrantGold").click();
+    assert.equal(await page.locator("#gold").innerText(), "125");
+    await page.locator("#adminAwakenDissonance").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.campaign.dissonanceAwakened, true);
+    assert.equal(saved.campaign.awakened, false);
+    assert.ok(saved.known.includes("dissonance-fracture"));
+
+    await page.locator("#adminLogoutBtn").click();
+    assert.equal(await page.locator("#adminPanel").isVisible(), false);
+    assert.equal(await page.locator("#adminNavBtn").isVisible(), false);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
