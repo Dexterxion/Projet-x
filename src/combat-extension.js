@@ -2,29 +2,35 @@
 (()=>{
  const extraSpells=[
   ['nova','Nova des cendres','Création','A',2,32,28,3,10,'Une explosion de braises arcanes consume la cible.','Ignis Nova !','damage'],
-  ['mirror','Miroir des regrets','Réalité','S',2,30,0,3,12,'Renvoie une partie de la prochaine attaque.','Speculum Doloris !','shield'],
+  ['mirror','Miroir des regrets','Réalité','S',2,30,0,3,12,'Un reflet arcanique restaure une part de ta vitalité.','Speculum Doloris !','shield'],
   ['frost','Tombeau de givre','Temps','A',2,26,22,3,9,'Fige le rythme de la cible.','Glacies Aeternum !','damage'],
   ['soulchain','Chaînes de l’âme','Âme','S',3,42,40,4,18,'Des liens spectraux drainent la force ennemie.','Anima Catena !','drain'],
-  ['voidstep','Pas du néant','Ombre','A',2,24,0,2,7,'Le mage se dérobe dans une faille obscure.','Umbra Saltus !','shield'],
+  ['voidstep','Pas du néant','Ombre','A',2,24,0,2,7,'Une faille obscure détourne le coup et rend un peu de vitalité.','Umbra Saltus !','shield'],
   ['bloodmoon','Lune de sang','Âme','SS',3,52,54,5,24,'Une lune rouge réclame son tribut.','Sanguis Luna !','damage'],
   ['chronobreak','Rupture chronale','Temps','SS',4,68,58,6,30,'Brise une seconde et frappe entre deux instants.','Tempus Fracta !','damage'],
-  ['worldseed','Graine des mondes','Création','S',3,45,0,4,14,'Fait éclore une protection issue du premier monde.','Origo Vitae !','heal'],
+  ['worldseed','Graine des mondes','Création','S',3,45,0,4,14,'Fait éclore une énergie vitale et restaure 30 PV.','Origo Vitae !','heal'],
   ['paradox','Paradoxe vivant','Réalité','SSS',4,76,72,7,38,'Le réel se contredit autour de la cible.','Paradoxum !','chaos'],
   ['blackstar','Étoile noire','Ombre','EX',5,90,96,8,48,'Une étoile sans lumière absorbe tout sur son passage.','Astra Nihil !','damage'],
-  ['soulmend','Couture des esprits','Âme','A',2,28,0,3,8,'Rassemble les fragments de vitalité.','Anima Sana !','heal'],
-  ['realitywall','Mur de l’impossible','Réalité','S',3,48,0,4,15,'Une paroi de réalité protège le porteur.','Mundus Defendo !','shield']
+  ['soulmend','Couture des esprits','Âme','A',2,28,0,3,8,'Rassemble les fragments de vitalité et restaure 18 PV.','Anima Sana !','heal'],
+  ['realitywall','Mur de l’impossible','Réalité','S',3,48,0,4,15,'Une paroi de réalité restaure 20 PV au porteur.','Mundus Defendo !','shield']
  ].map(([id,name,school,rank,level,cost,damage,cooldown,risk,description,incantation,effect])=>({id,name,school,rank,level,cost,damage,cooldown,risk,description,incantation,effect,condition:`Atteindre le niveau ${level} et progresser dans la Flèche du Codex.`}));
+ extraSpells.find(spell=>spell.id==="soulchain").manaGain=16;
+ extraSpells.find(spell=>spell.id==="worldseed").healAmount=30;
+ extraSpells.find(spell=>spell.id==="soulmend").healAmount=18;
+ extraSpells.find(spell=>spell.id==="mirror").shieldAmount=12;
+ extraSpells.find(spell=>spell.id==="voidstep").shieldAmount=8;
+ extraSpells.find(spell=>spell.id==="realitywall").shieldAmount=20;
  baseSpells.push(...extraSpells);
  const extraCards=[
   {id:'meteor',name:'Météore runique',type:'attack',cost:2,desc:'Inflige 15 dégâts.',icon:'☄️',damage:15},
-  {id:'flame',name:'Marque incendiaire',type:'attack',cost:1,desc:'Inflige 5 dégâts et brûle la cible.',icon:'🔥',damage:5,burn:4},
-  {id:'venom',name:'Aiguille spectrale',type:'attack',cost:1,desc:'Inflige 4 dégâts et applique 3 poison.',icon:'🦂',damage:4,poison:3},
-  {id:'fortress',name:'Forteresse d’éther',type:'skill',cost:2,desc:'Gagne 14 blocage.',icon:'🏰',block:14},
-  {id:'focus',name:'Concentration absolue',type:'skill',cost:0,desc:'Pioche 1 carte et gagne 1 énergie.',icon:'🔮',draw:1,energy:1},
-  {id:'siphon',name:'Siphon du vide',type:'attack',cost:1,desc:'Inflige 7 dégâts et soigne 4 PV.',icon:'🕳️',damage:7,heal:4},
+  {id:'flame',name:'Marque incendiaire',type:'attack',cost:1,desc:'Inflige 5 dégâts et applique 3 brûlure.',icon:'🔥',damage:5,burn:3},
+  {id:'venom',name:'Aiguille spectrale',type:'attack',cost:1,desc:'Inflige 4 dégâts et applique 2 poison.',icon:'🦂',damage:4,poison:2},
+  {id:'fortress',name:'Forteresse d’éther',type:'skill',cost:2,desc:'Gagne 16 blocage.',icon:'🏰',block:16},
+  {id:'focus',name:'Concentration absolue',type:'skill',cost:1,desc:'Pioche 1 carte.',icon:'🔮',draw:1},
+  {id:'siphon',name:'Siphon du vide',type:'attack',cost:1,desc:'Inflige 6 dégâts et soigne 3 PV.',icon:'🕳️',damage:6,heal:3},
   {id:'storm',name:'Orage des arcanes',type:'attack',cost:2,desc:'Inflige 3 fois 5 dégâts.',icon:'🌩️',damage:15},
-  {id:'ward',name:'Sceau miroir',type:'skill',cost:1,desc:'Gagne 9 blocage et affaiblit l’ennemi.',icon:'🪞',block:9,weak:1},
-  {id:'sacrifice',name:'Offrande vitale',type:'power',cost:0,desc:'Perd 4 PV, gagne 2 énergie et pioche 1 carte.',icon:'🩸',self:4,energy:2,draw:1},
+  {id:'ward',name:'Sceau miroir',type:'skill',cost:1,desc:'Gagne 7 blocage et affaiblit l’ennemi.',icon:'🪞',block:7,weak:1},
+  {id:'sacrifice',name:'Offrande vitale',type:'power',cost:0,desc:'Perd 6 PV, gagne 1 énergie et pioche 1 carte.',icon:'🩸',self:6,energy:1,draw:1},
   {id:'execution',name:'Sentence du Codex',type:'attack',cost:3,desc:'Inflige 25 dégâts.',icon:'⚖️',damage:25},
   {id:'phoenix',name:'Plume du phénix',type:'skill',cost:1,desc:'Récupère 8 PV.',icon:'🪶',heal:8},
   {id:'gravity',name:'Puits gravitationnel',type:'attack',cost:2,desc:'Inflige 10 dégâts et applique 2 Faiblesse.',icon:'🌀',damage:10,weak:2}
@@ -47,10 +53,10 @@
  showCardReward=function(){oldShowCardReward();const panel=$('rewardPanel');if(!panel)return;panel.querySelectorAll('[data-reward]').forEach(btn=>{const c=cardLibrary.find(x=>x.id===btn.dataset.reward);if(c)btn.insertAdjacentHTML('afterbegin',`<div style="font-size:27px;margin-bottom:5px">${c.icon}</div>`)});};
  // Plus de rencontres et des ennemis élites plus distincts.
  enemies.push(
-  {name:'Araignée des cryptes',kind:'spider',hp:72,atk:11,xp:40,gold:15},
-  {name:'Spectre fracturé',kind:'specter',hp:92,atk:14,xp:56,gold:20},
-  {name:'Sorcière des cendres',kind:'witch',hp:105,atk:15,xp:65,gold:24},
-  {name:'Drake du dernier sceau',kind:'dragon',hp:180,atk:22,xp:120,gold:55}
+  {name:'Araignée des cryptes',kind:'spider',hp:68,atk:10,xp:38,gold:14},
+  {name:'Spectre fracturé',kind:'specter',hp:90,atk:13,xp:54,gold:19},
+  {name:'Sorcière des cendres',kind:'witch',hp:100,atk:14,xp:62,gold:22},
+  {name:'Drake du dernier sceau',kind:'dragon',hp:165,atk:20,xp:110,gold:50}
  );
 
  // Contrôleur de poses : chaque SVG vectoriel passe par plusieurs états d'animation.

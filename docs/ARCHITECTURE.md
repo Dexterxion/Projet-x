@@ -16,7 +16,7 @@ L'extension de combat s'appuie sur des fonctions définies dans `game.js`. L'ord
 - Les tests automatisés couvrent désormais aussi le bonus de relique offensif, l'affichage des intentions ennemies, la validation du type d'ennemi à la restauration et la résolution unique et la restauration des récompenses après rechargement ; tous les sorts et effets de cartes ne sont toutefois pas encore couverts.
 - Le système de sauvegarde doit encore recevoir des jeux de fixtures historiques plus complets et des scénarios de migration entre versions.
 - Les effets de sorts et les effets de cartes doivent être vérifiés individuellement.
-- L'équilibrage des coûts, dégâts, risques et récompenses n'a pas encore fait l'objet d'une campagne de tests.
+- Une première passe d’équilibrage documentée dans `docs/BALANCE.md` fixe des valeurs de référence et des tests de régression ; les données doivent encore être validées par des parties réelles.
 - Le balisage clavier, le lien d'évitement, les états de focus, les annonces de journal et la réduction des animations sont amorcés ; un audit lecteur d'écran et mobile reste à faire.
 - La logique de combat et les données de contenu sont encore trop couplées à l'interface.
 
