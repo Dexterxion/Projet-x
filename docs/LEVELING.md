@@ -5,17 +5,17 @@ L'expérience est attribuée principalement lors des victoires en combat. Une in
 
 ## Courbe de progression
 Le niveau est plafonné à 100. L'XP nécessaire pour le niveau suivant est :
-`arrondi(100 + 70 × (niveau − 1) + 5 × (niveau − 1)^1,5)`
+`arrondi(100 + 100 × (niveau − 1) + 3 × (niveau − 1)^1,5)`
 
 | Niveau actuel | XP pour le suivant |
 |---:|---:|
 | 1 | 100 |
-| 2 | 175 |
-| 3 | 254 |
-| 4 | 336 |
-| 5 | 420 |
-| 10 | 865 |
-| 20 | 1 843 |
+| 2 | 203 |
+| 3 | 308 |
+| 4 | 416 |
+| 5 | 524 |
+| 10 | 1 081 |
+| 20 | 2 248 |
 
 Ces seuils sont des valeurs de conception ; la courbe sera ajustée selon les retours de parties réelles.
 
