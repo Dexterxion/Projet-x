@@ -1271,6 +1271,10 @@ test("le Pacte du Miroir rembourse une part du mana et restaure ses charges", as
 test("le Pacte de la Dette renforce les dégâts mais prélève du mana après le sort", async () => {
   const { page, pageErrors } = await openGame();
   try {
+    await reloadWithSeededSave(page, {
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 },
+      known: ["eclipse", "prison"]
+    }, "pacte-dette");
     await page.locator('[data-view="pacts"]').click();
     await page.locator('[data-pact="ledger"]').click();
     await page.locator("#modalOk").click();
