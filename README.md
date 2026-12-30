@@ -67,6 +67,20 @@ npm test
 
 La suite vérifie la syntaxe JavaScript, la structure HTML, le démarrage du jeu, le lancement d'un sort, la sauvegarde et la restauration de la progression, un tour de combat et la résistance du rendu à une sauvegarde contenant du HTML malveillant. La même suite est exécutée automatiquement dans GitHub Actions.
 
+## Application installable et mode hors ligne
+
+Le Codex fournit un manifeste PWA et un service worker. Une fois ouvert sur une origine HTTPS et chargé une première fois, le shell de l'application peut être conservé pour un usage hors ligne. Le stockage de progression reste local au navigateur ; le mode hors ligne n'ajoute aucune synchronisation cloud.
+
+### Déploiement GitHub Pages
+
+Le workflow `.github/workflows/pages.yml` prépare uniquement les fichiers nécessaires au jeu et les publie après activation de Pages. Pour l'activer une première fois :
+
+1. Ouvre **Settings → Pages** dans le dépôt.
+2. Dans **Build and deployment → Source**, sélectionne **GitHub Actions**.
+3. Sur le prochain push dans `main`, le workflow publiera le jeu. Tu peux aussi le lancer depuis l'onglet **Actions** avec **Deploy browser game to GitHub Pages**.
+
+Le site sera accessible à l'adresse `https://dexterxion.github.io/Projet-x/` après le premier déploiement réussi. Le dépôt ne doit pas contenir de données privées : un site GitHub Pages est public.
+
 ## Sauvegarde
 
 La progression est enregistrée dans le stockage local du navigateur. Elle reste propre à ce navigateur et à cet appareil. Utilise la fonction d'export du journal pour conserver une copie JSON de ta partie.
