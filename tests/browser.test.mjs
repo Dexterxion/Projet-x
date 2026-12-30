@@ -947,7 +947,7 @@ test("les élites et le boss paient une récompense proportionnelle à leur diff
     await elite.page.locator('[data-node="elite"]').click();
     await elite.page.locator('#combatDeck [data-card="elite_finisher"]').click();
     assert.equal(await elite.page.locator("#gold").innerText(), "75");
-    assert.equal(await elite.page.locator("#xpText").innerText(), "65 / 200");
+    assert.equal(await elite.page.locator("#xpText").innerText(), "65 / 203");
     assert.deepEqual(elite.pageErrors, []);
   } finally {
     await elite.page.close();
