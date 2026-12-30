@@ -99,7 +99,7 @@
  });
  function schoolCard(school,attribute,disabled=false){
   const meta=META[school];
-  return '<article class="campaign-school-card '+(disabled?"sealed":"")+'"><div class="campaign-glyph">'+meta.glyph+'</div><span class="campaign-kicker">'+school+'</span><h3>'+meta.title+'</h3><p>'+meta.desc+'</p><small>'+meta.tone+'</small><button type="button" '+(disabled?"disabled ":"")+'data-'+attribute+'="'+school+'">'+(disabled?"Résonance déjà éveillée":(attribute==="primary"?"Choisir cette signature":"Éveiller cette résonance"))+'</button></article>';
+  return '<article class="campaign-school-card '+(disabled?"sealed":"")+'" data-campaign-school="'+school+'"><div class="campaign-glyph">'+meta.glyph+'</div><span class="campaign-kicker">'+school+'</span><h3>'+meta.title+'</h3><p>'+meta.desc+'</p><small>'+meta.tone+'</small><button type="button" '+(disabled?"disabled ":"")+'data-'+attribute+'="'+school+'">'+(disabled?"Résonance déjà éveillée":(attribute==="primary"?"Choisir cette signature":"Éveiller cette résonance"))+'</button></article>';
  }
  function gate(level,wins){
   return {level,wins,ready:state.level>=level&&state.wins>=wins};
@@ -110,7 +110,7 @@
  const chapters=[
   {
    key:"memory",title:"Chapitre II — La Cité aux mille noms",place:"Veyra, cité des voix perdues",level:3,wins:4,
-   intro:"Au-delà du Pont des Cendres, tu découvres Veyra. Ses habitants ont oublié leurs propres noms : un ancien rituel a enfermé leurs souvenirs dans les murs. Une fillette te demande de sauver la voix de sa mère. Le Codex propose une solution plus rapide : effacer jusqu’à la douleur.",
+   intro:"Au-delà du Pont des Cendres, tu découvres Veyra. Ses habitants ont oublié leurs propres noms : un ancien rituel a enfermé leurs souvenirs dans les murs. Ena, une fillette qui ne se rappelle plus le visage de sa mère, t'arrête devant les archives. « Je sais qu'elle m'aimait. Je ne sais plus comment elle riait. Si tu peux retrouver sa voix, ne me rends pas seulement son chagrin. » Le Codex propose une solution plus rapide : effacer jusqu’à la douleur.",
    options:[
     {id:"protect",title:"Préserver les voix",desc:"Tu rends aux habitants leurs souvenirs, même ceux qui font mal. Une âme qui souffre reste une âme qui mérite d’être entendue.",reward:"Âme",positive:true},
     {id:"erase",title:"Effacer la souffrance",desc:"Tu supprimes les souvenirs douloureux. La ville retrouve le calme, mais perd une part de ce qui la rendait humaine.",reward:"Réalité",positive:false}
@@ -118,7 +118,7 @@
   },
   {
    key:"time",title:"Chapitre III — Le Jardin des secondes",place:"Les Jardins d’Horloge",level:4,wins:6,
-   intro:"La route s’arrête devant un jardin où chaque feuille répète le même automne. Le gardien des lieux te supplie de ramener une personne disparue. Le Codex révèle qu’il faudrait arracher une seconde à quelqu’un d’autre pour y parvenir.",
+   intro:"La route s’arrête devant un jardin où chaque feuille répète le même automne. Ilyan, le dernier Horloger, garde une horloge arrêtée entre ses mains. « Ma sœur est partie dans la Fracture. Je l'ai attendue si longtemps que j'ai fini par ne plus vivre. Donne-moi une seule seconde avec elle. » Le Codex révèle qu'il faudrait arracher une seconde à quelqu’un d’autre pour y parvenir.",
    options:[
     {id:"continue",title:"Laisser le temps poursuivre sa route",desc:"Tu refuses de voler un instant à un innocent. Tu acceptes le deuil et libères le jardin de sa boucle.",reward:"Temps",positive:true},
     {id:"rewrite",title:"Réécrire l’instant perdu",desc:"Tu forces le passé à revenir. Le jardin reverdit, mais une autre vie se retrouve privée de son lendemain.",reward:"Ombre",positive:false}
@@ -126,7 +126,7 @@
   },
   {
    key:"sharing",title:"Chapitre IV — L’Atelier du premier monde",place:"Les Forges d’Ilmar",level:5,wins:8,
-   intro:"Dans les Forges d’Ilmar, les artisans ont découvert une matière capable de prendre la forme des pensées. Le Codex t’offre le secret de sa fabrication. Le conserver ferait de toi le seul maître de cette puissance ; le partager permettrait à la cité de se reconstruire sans dépendre d’un seul mage.",
+   intro:"Dans les Forges d’Ilmar, les artisans ont découvert une matière capable de prendre la forme des pensées. Maître Orel, dont les mains sont couvertes de runes brûlées, te montre un pont encore inachevé. « Nous pouvons bâtir une ville entière si la formule nous appartient à tous. Ou nous pouvons bâtir ton palais, si tu préfères être le seul à savoir. » Le Codex t’offre le secret de sa fabrication. Le conserver ferait de toi le seul maître de cette puissance ; le partager permettrait à la cité de se reconstruire sans dépendre d’un seul mage.",
    options:[
     {id:"share",title:"Partager le savoir",desc:"Tu transmets le procédé aux artisans et leur laisses le droit de le transformer. La création cesse d’être un privilège.",reward:"Création",positive:true},
     {id:"hoard",title:"Garder le secret",desc:"Tu réserves la formule au Codex. Ton pouvoir grandit, mais les artisans restent dépendants de toi.",reward:"Réalité",positive:false}
