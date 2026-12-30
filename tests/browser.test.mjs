@@ -2286,6 +2286,41 @@ test("les contrecoups de Décret du silence et Couronne de l’Unique sont réel
   }
 });
 
+
+test("le Pacte du Voile réduit à la fois le risque et la gravité du contrecoup", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du Voile", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100, mana: 500, maxMana: 500,
+      activePact: { id: "veil", uses: 3 },
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: []
+      }
+    }, "battle-dissonance-veil-pact");
+    await page.locator('[data-view="combat"]').click();
+    const fracture = page.locator('[data-combat-spell="dissonance-fracture"]');
+    assert.match(await fracture.locator("xpath=..").innerText(), /Contrecoup 26 % · −21 PV \/ −10 mana sur échec/);
+    await page.evaluate(() => { Math.random = () => 0; });
+    await fracture.click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "59 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "416 / 500");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
 test("la Dissonance conserve sa puissance quand le jet de risque est favorable", async () => {
   const { page, pageErrors } = await openGame();
   try {
