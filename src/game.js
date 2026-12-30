@@ -277,7 +277,9 @@ function renderMap(){
   let choices;
   if(r.floor===9)choices=[{type:"boss",label:"☠ Drake du dernier sceau"}];
   else if(r.floor===4)choices=[{type:"combat",label:"⚔ Combat"},{type:"elite",label:"♛ Élite"},{type:"boss",label:"☠ Gardien du sceau"}];
-  else if(r.floor%4===3)choices=[{type:"rest",label:"🔥 Sanctuaire"},{type:"treasure",label:"💎 Trésor"}];
+  else if(r.floor%4===3)choices=r.floor===7&&state.campaign?.awakened
+   ?[{type:"rest",label:"🔥 Sanctuaire"},{type:"treasure",label:"💎 Trésor"},{type:"event",label:"✥ Révélation"}]
+   :[{type:"rest",label:"🔥 Sanctuaire"},{type:"treasure",label:"💎 Trésor"}];
   else choices=[{type:"combat",label:"⚔ Combat"},{type:"elite",label:"♛ Élite"},{type:"event",label:"❖ Événement"}];
   html+=choices.map(n=>'<div class="map-node current '+(n.type==="boss"?"boss":"")+'"><button data-node="'+n.type+'">'+n.label+'</button><small>Étage '+(r.floor+1)+'</small></div>').join("");
  }else if(r.completed)html+='<b>🏆 Expédition conquise</b>';
