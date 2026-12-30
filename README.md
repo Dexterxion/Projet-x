@@ -1,5 +1,7 @@
 # Codex des Sorts Interdits
 
+[![Quality checks](https://github.com/Dexterxion/Projet-x/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/Dexterxion/Projet-x/actions/workflows/quality.yml)
+
 **Un RPG roguelike de navigateur autour d'un grimoire vivant, de magie interdite et de combats tactiques.**
 
 Projet-x est le dépôt de développement du *Codex des Sorts Interdits*. Le jeu est un prototype solo en HTML, CSS et JavaScript natifs, sans framework ni dépendance externe à installer.
