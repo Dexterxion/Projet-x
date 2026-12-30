@@ -51,7 +51,7 @@ test("les corrections de déblocage et de sauvegarde sont présentes", () => {
   assert.match(game, /let condition=state\.level>=s\.level/);
   assert.match(game, /\$\("saveBtn"\)\.onclick=save/);
   assert.match(game, /const SAVE_VERSION=4/);
-  assert.match(game, /sanitizeCampaignData\(parsed\.campaign/);
+  assert.match(game, /sanitizeCampaignData\(legacyCampaign/);
   assert.match(game, /function sanitizeSave\(parsed/);
   assert.match(game, /function sanitizeBattle\(battle\)/);
   assert.match(game, /escapeHtml\(c\.name\)/);
