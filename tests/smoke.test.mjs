@@ -6,6 +6,9 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../assets/css/style.css", import.meta.url), "utf8");
 const game = readFileSync(new URL("../src/game.js", import.meta.url), "utf8");
 const extension = readFileSync(new URL("../src/combat-extension.js", import.meta.url), "utf8");
+const manifest = readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8");
+const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
+const icon = readFileSync(new URL("../assets/icons/codex.svg", import.meta.url), "utf8");
 
 test("le document charge les ressources locales du jeu", () => {
   assert.match(html, /assets\/css\/style\.css/);
@@ -49,4 +52,30 @@ test("la restauration des sauvegardes valide les données avant de les réutilis
 
 test("l'export libère son URL temporaire après le téléchargement", () => {
   assert.match(game, /setTimeout\(\(\)=>URL\.revokeObjectURL\(url\),1000\)/);
+});
+
+test("la sauvegarde peut être importée de manière bornée", () => {
+  assert.match(html, /id="importBtn"/);
+  assert.match(html, /id="importFile"/);
+  assert.match(game, /const MAX_SAVE_FILE_BYTES=1024\*1024/);
+  assert.match(game, /sanitizeSave\(parsed,createInitialState\(\)\)/);
+  assert.match(game, /validSpellIds/);
+});
+
+test("le shell PWA est local et met en cache les ressources nécessaires", () => {
+  const parsedManifest = JSON.parse(manifest);
+  assert.equal(parsedManifest.start_url, "./");
+  assert.equal(parsedManifest.scope, "./");
+  assert.match(html, /rel="manifest" href="manifest\.webmanifest"/);
+  assert.match(serviceWorker, /assets\/css\/style\.css/);
+  assert.match(serviceWorker, /src\/combat-extension\.js/);
+  assert.match(icon, /<svg/);
+  assert.match(game, /registerServiceWorker\(\)/);
+});
+
+test("les commandes clavier et la réduction des animations sont prévues", () => {
+  assert.match(html, /class="skip-link"/);
+  assert.match(html, /aria-modal="true"/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
 });
