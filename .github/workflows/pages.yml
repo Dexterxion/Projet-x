@@ -21,6 +21,7 @@ jobs:
     if: github.event.repository.has_pages == true && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -40,7 +41,7 @@ jobs:
           cp index.html manifest.webmanifest service-worker.js _site/
           cp assets/css/style.css _site/assets/css/
           cp assets/icons/codex.svg _site/assets/icons/
-          cp src/game.js src/combat-extension.js _site/src/
+          cp src/*.js _site/src/
           touch _site/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
