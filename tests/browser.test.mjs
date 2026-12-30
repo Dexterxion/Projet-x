@@ -1431,6 +1431,7 @@ test("la mise en page s'adapte au mobile et au grand écran sans débordement ho
   const { page, pageErrors } = await openGame();
   try {
     await page.setViewportSize({ width: 375, height: 812 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     const mobile = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
@@ -1447,6 +1448,7 @@ test("la mise en page s'adapte au mobile et au grand écran sans débordement ho
     assert.ok(mobile.mainTop >= mobile.asideBottom - 1);
 
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     const desktop = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
@@ -1498,7 +1500,9 @@ test("le moteur sonore produit un retour après activation volontaire", async ()
   });
   try {
     await page.goto(baseUrl, { waitUntil: "load" });
-    await page.locator("#spellList [data-spell]").first().waitFor();
+    await page.locator('#campaignContent [data-primary="Ombre"]').click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator("#library.active #spellList [data-spell]").first().waitFor();
     await page.locator("#soundBtn").click();
     assert.equal(await page.locator("#soundBtn").getAttribute("aria-pressed"), "true");
     const startsAfterEnable = await page.evaluate(() => window.__codexAudioStarts);
@@ -1621,7 +1625,7 @@ test("les cinq signatures donnent chacune une incantation de départ et verrouil
         return { primary: save.campaign.primary, known: save.known.includes(id), unlocked: !!card && !card.classList.contains("locked") };
       }, starter);
       assert.deepEqual(result, { primary: school, known: true, unlocked: true }, school);
-      if (index < choices.length - 1) await page.evaluate(() => localStorage.removeItem("forbiddenCodexSave"));
+      if (index < choices.length - 1) await page.addInitScript(() => localStorage.removeItem("forbiddenCodexSave"));
     }
     assert.deepEqual(pageErrors, []);
   } finally {
@@ -1637,6 +1641,7 @@ test("la seconde signature se débloque au niveau 2 après trois victoires", asy
       wins: 3,
       campaign: { primary: "Ombre", secondary: null, stage: 1 }
     }, "campaign-secondary");
+    await page.locator('[data-view="campaign"]').click();
     assert.equal(await page.locator('[data-secondary]').count(), 4);
     await page.locator('[data-secondary="Temps"]').click();
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
@@ -1667,6 +1672,7 @@ test("l'Axiomance exige les cinq résonances, les catégories d'expérience et l
         awakened: false
       }
     }, "campaign-axiomance");
+    await page.locator('[data-view="campaign"]').click();
     await page.locator('[data-choice-key="balance"][data-choice="renounce"]').click();
     await page.locator('[data-awaken="true"]').click();
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
