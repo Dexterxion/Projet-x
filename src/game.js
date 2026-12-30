@@ -504,7 +504,7 @@ function winBattle(){
  if(b.enemy.boss===true&&state.run)state.run.bossesDefeated=Math.min(2,(state.run.bossesDefeated||0)+1);
  if(state.run?.floor>=9){state.run.active=false;state.run.completed=true;state.run.failed=false;state.run.pending=null;showRunComplete()}
  else showCardReward();
- renderCombat();renderStats();renderForge();
+ renderCombat();renderStats();renderForge();autoSave();
 }
 function showCardReward(){
  playAudioCue("reward");
