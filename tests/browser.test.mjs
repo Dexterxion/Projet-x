@@ -948,6 +948,7 @@ test("les élites et le boss paient une récompense proportionnelle à leur diff
     assert.equal(await boss.page.locator("#gold").innerText(), "100");
     assert.equal(await boss.page.locator("#xpText").innerText(), "120 / 200");
     assert.equal(await boss.page.locator("#rewardPanel h3").innerText(), "🏆 La Flèche est conquise !");
+    assert.equal(await boss.page.locator("#runMap .map-node.done").count(), 10);
 
     assert.deepEqual(boss.pageErrors, []);
   } finally {
@@ -1035,6 +1036,29 @@ test("le Gardien annonce puis applique son sceau drainant", async () => {
     await page.locator("#endTurn").click();
     assert.equal(await page.locator("#combatPlayerHpText").innerText(), "80 / 100 PV");
     assert.equal(await page.locator("#manaText").innerText(), "92 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("un Drake élite ordinaire n'utilise pas les capacités exclusives du boss final", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      run: { active: true, floor: 6, route: ["combat", "combat", "combat", "rest", "combat", "elite"], pending: "elite" },
+      battleOverride: {
+        enemy: { name: "Drake élite", kind: "dragon", hp: 206, maxHp: 206, atk: 23, xp: 0, gold: 0 },
+        turn: 3, over: false, won: false, block: 10, energy: 3, maxEnergy: 3, weak: 0,
+        hand: [], draw: [], discard: []
+      }
+    });
+    await page.locator('[data-view="combat"]').click();
+    assert.equal(await page.locator("#enemyIntent").innerText(), "Attaque : 23 dégâts");
+    await page.locator("#endTurn").click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "87 / 100 PV");
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
