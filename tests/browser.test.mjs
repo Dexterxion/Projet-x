@@ -815,6 +815,7 @@ test("la forge limite la puissance disponible au niveau du mage", async () => {
   try {
     await novice.page.locator('[data-view="forge"]').click();
     assert.equal(await novice.page.locator("#customPower").getAttribute("max"), "2");
+    assert.equal(await novice.page.locator("#powerValue").innerText(), "2 / 2");
     assert.deepEqual(novice.pageErrors, []);
   } finally {
     await novice.page.close();
@@ -827,6 +828,7 @@ test("la forge limite la puissance disponible au niveau du mage", async () => {
     });
     await advanced.page.locator('[data-view="forge"]').click();
     assert.equal(await advanced.page.locator("#customPower").getAttribute("max"), "8");
+    assert.equal(await advanced.page.locator("#powerValue").innerText(), "2 / 8");
     assert.deepEqual(advanced.pageErrors, []);
   } finally {
     await advanced.page.close();
@@ -948,5 +950,32 @@ test("les élites et le boss paient une récompense proportionnelle à leur diff
     assert.deepEqual(boss.pageErrors, []);
   } finally {
     await boss.page.close();
+  }
+});
+
+
+test("une ancienne création de soin conserve son effet après restauration", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.addInitScript(() => {
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify({
+        name: "Mage ancien", level: 2, xp: 0, mana: 100, maxMana: 100, hp: 50, maxHp: 100,
+        gold: 0, known: ["eclipse", "prison", "custom_oldheal"],
+        custom: [{
+          id: "custom_oldheal", name: "Ancienne couture", school: "Âme", rank: "Personnalisé",
+          level: 1, cost: 10, damage: 0, cooldown: 1, risk: 0, effect: "heal",
+          description: "Ancienne création de soin.", incantation: "Anima Sana !", condition: "Création personnelle."
+        }],
+        cooldowns: {}, logs: [], deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 2
+      }));
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-spell="custom_oldheal"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#hpText").innerText(), "85 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
   }
 });
