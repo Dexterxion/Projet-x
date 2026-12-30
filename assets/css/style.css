@@ -353,3 +353,20 @@ main.panel{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
 }
+
+/* Phase 6 — fluidité desktop : limiter les effets coûteux et favoriser le compositing */
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+ .arena:after{animation:none;opacity:.12}
+ .sprite3d{animation-duration:6s;filter:none}
+ .sprite2d{animation-duration:4s;filter:none}
+ .character-svg,.enemy-svg{animation-duration:4s;filter:none}
+ .deck-card:hover:not(:disabled){transform:translateY(-5px) translateZ(0);box-shadow:0 10px 20px #0008}
+ .spell-grid .card:hover{box-shadow:0 8px 18px #0007;border-color:#d7ad68}
+ .panel{backface-visibility:hidden}
+}
+.card,.deck-card{contain:layout style}
+.fighter .character-svg,.fighter .enemy-svg,.battle-fx,.transformation-banner{will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){
+ .arena:after,.sprite2d,.sprite3d,.character-svg,.enemy-svg{animation:none!important}
+ .card,.deck-card,.panel{transition:none!important}
+}
