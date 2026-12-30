@@ -2108,3 +2108,130 @@ test("les sorts de Dissonance deviennent des actions de combat après leur évei
     await page.close();
   }
 });
+
+
+test("un sort à risque applique réellement son contrecoup et son tribut personnel en combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du contrecoup", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      level: 10,
+      hp: 100,
+      mana: 100,
+      known: ["eclipse", "prison"],
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "erase", time: "rewrite", sharing: "hoard", balance: "claim" },
+        echoes: ["Âme", "Réalité", "Création"], awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
+      }
+    }, "battle-dissonance-risk-trigger");
+    await page.locator('[data-view="combat"]').click();
+
+    const fracture = page.locator('[data-combat-spell="dissonance-fracture"]');
+    await fracture.waitFor();
+    const cardText = await fracture.locator("xpath=..").innerText();
+    assert.match(cardText, /Contrecoup 32 %/);
+    assert.match(cardText, /Tribut personnel : 16 PV/);
+
+    await page.evaluate(() => { Math.random = () => 0; });
+    await fracture.click();
+
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "28 / 120 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "68 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "23 / 100");
+    assert.equal(await page.locator("#gold").innerText(), "34");
+    assert.match(await page.locator("#fullLog").innerText(), /CONTRECOUP/);
+    assert.match(await page.locator("#modalText").innerText(), /16 points de vie et 5 mana/);
+
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.hp, 68);
+    assert.equal(saved.mana, 23);
+    assert.equal(saved.battle.enemy.hp, 28);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le Pacte de la Dette prélève réellement son mana après un sort de combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du pacte de dette", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      mana: 100,
+      activePact: { id: "ledger", uses: 3 },
+      known: ["eclipse", "prison"],
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
+    }, "battle-ledger-penalty");
+    await page.locator('[data-view="combat"]').click();
+
+    const prison = page.locator('[data-combat-spell="prison"]');
+    assert.match(await prison.locator("xpath=..").innerText(), /Pacte : −8 mana après/);
+    await prison.click();
+
+    assert.equal(await page.locator("#manaText").innerText(), "72 / 100");
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "97 / 120 PV");
+    assert.match(await page.locator("#fullLog").innerText(), /prélève 8 mana/);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.activePact.uses, 2);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le Pacte de la Chair prélève réellement des PV après un sort de soin en combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      hp: 50,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du pacte vital", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 50,
+      mana: 100,
+      activePact: { id: "sanguine", uses: 3 },
+      known: ["eclipse", "prison", "soulmend"],
+      campaign: { primary: "Ombre", secondary: "Âme", stage: 2 }
+    }, "battle-sanguine-penalty");
+    await page.locator('[data-view="combat"]').click();
+
+    const soulmend = page.locator('[data-combat-spell="soulmend"]');
+    assert.match(await soulmend.locator("xpath=..").innerText(), /Pacte : −3 PV après/);
+    await soulmend.click();
+
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "74 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "72 / 100");
+    assert.match(await page.locator("#fullLog").innerText(), /prélève 3 PV/);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.activePact.uses, 2);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
