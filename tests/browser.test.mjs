@@ -1380,7 +1380,7 @@ test("une ancienne sauvegarde reçoit rétroactivement ses points d'ascension", 
     }, "migration-ancien-leveling");
     await page.locator('[data-view="progress"]').click();
     assert.equal(await page.locator("#ascensionPoints").innerText(), "3");
-    assert.match(await page.locator("#levelProgressText").innerText(), /80 \/ 336 XP/);
+    assert.match(await page.locator("#levelProgressText").innerText(), /80 \/ 416 XP/);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
     assert.equal(saved.saveVersion, 3);
     assert.equal(saved.ascensionPoints, 3);
