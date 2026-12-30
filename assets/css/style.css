@@ -486,3 +486,9 @@ main.panel{overflow:hidden}
 @keyframes axiomPulse{0%,100%{transform:scale(.97) rotate(-2deg);filter:brightness(.9)}50%{transform:scale(1.04) rotate(2deg);filter:brightness(1.35)}}
 @media(max-width:650px){.campaign-hero,.campaign-chapter,.campaign-awakening{padding:15px}.campaign-school-grid{grid-template-columns:1fr}.campaign-school-card{min-height:0}.campaign-status{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.campaign-school-card,.campaign-meter i,.campaign-axiom-glyph{transition:none;animation:none!important}.campaign-school-card:hover{transform:none}}
+
+.school-axiomance{color:#f1e6c5;background:conic-gradient(from 0deg at 50% 50%,#7d4cb766,#54c4b966,#e6c17c66,#7d4cb766)}
+.school-axiomance .codex-spell-core{width:72px;height:72px;border:2px solid #fff1bf;background:radial-gradient(circle,#fff 0 5%,#f7e2a9 18%,#b78be5 44%,#4faeaa 68%,transparent 78%);box-shadow:0 0 35px #fff,inset 0 0 20px #f4d49b}
+.school-axiomance .codex-spell-ring{width:166px;height:166px;border:2px double #f3dfa7;box-shadow:0 0 26px #b88be8,inset 0 0 24px #6bd3c6}
+.school-axiomance .codex-spell-orbit{width:190px;height:190px;border:1px dashed #a9eedb;transform:translate(-50%,-50%) rotate(45deg)}
+.school-axiomance .codex-spell-glyph{text-shadow:0 0 14px #fff,0 0 32px #e6c17c,0 0 46px #8bded2}
