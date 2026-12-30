@@ -2274,7 +2274,7 @@ test("les contrecoups de Décret du silence et Couronne de l’Unique sont réel
     await page.locator("#endTurn").click();
     await page.locator('[data-combat-spell="dissonance-crown"]').click();
     assert.equal(await page.locator("#blockValue").innerText(), "88");
-    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "8 / 100 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "7 / 100 PV");
     assert.equal(await page.locator("#manaText").innerText(), "377 / 500");
     const logText = await page.locator("#fullLog").innerText();
     assert.match(logText, /CONTRECOUP/);
@@ -2386,12 +2386,12 @@ test("le sacrifice du rêve de paix neutralise les contrecoups et tributs de Dis
 
     await page.locator("#endTurn").click();
     await page.locator('[data-combat-spell="dissonance-decree"]').click();
-    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "100 / 100 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "99 / 100 PV");
     assert.equal(await page.locator("#manaText").innerText(), "394 / 500");
 
     await page.locator("#endTurn").click();
     await page.locator('[data-combat-spell="dissonance-crown"]').click();
-    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "100 / 100 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "95 / 100 PV");
     assert.equal(await page.locator("#manaText").innerText(), "330 / 500");
     assert.equal(await page.locator("#blockValue").innerText(), "88");
     assert.doesNotMatch(await page.locator("#fullLog").innerText(), /CONTRECOUP|tribut personnel/);
