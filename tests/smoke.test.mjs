@@ -13,8 +13,10 @@ const icon = readFileSync(new URL("../assets/icons/codex.svg", import.meta.url),
 
 test("le document charge les ressources locales du jeu", () => {
   assert.match(html, /assets\/css\/style\.css/);
+  assert.match(html, /src\/audio-engine\.js/);
   assert.match(html, /src\/game\.js/);
   assert.match(html, /src\/combat-extension\.js/);
+  assert.match(serviceWorker, /src\/audio-engine\.js/);
   assert.doesNotMatch(html, /(?:src|href)=["']https?:\/\//i);
 });
 
