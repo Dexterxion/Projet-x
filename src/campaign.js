@@ -80,7 +80,12 @@
   if(run&&run.floor!==before){addProgress("exploration",15);renderCampaign();autoSave()}
  };
  const originalRenderAll=renderAll;
- renderAll=function(){originalRenderAll();renderCampaign()};
+ renderAll=function(){
+  data=state.campaign||(state.campaign=NEW_CAMPAIGN());
+  activateAxiomanceSpells();
+  originalRenderAll();
+  renderCampaign();
+ };
  function showView(view){
   document.querySelectorAll(".nav button").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
   document.querySelectorAll(".view").forEach(panel=>panel.classList.toggle("active",panel.id===view));
