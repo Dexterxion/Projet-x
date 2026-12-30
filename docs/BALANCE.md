@@ -41,3 +41,10 @@ Le Gardien du sceau reste le boss de l'étage 10. Les sanctuaires de la carte co
 ## Limites et validation
 
 La suite automatisée confirme les valeurs et effets clés dans Chromium. Elle ne simule pas encore des centaines de parcours complets avec des stratégies différentes, et elle ne remplace pas les essais de joueurs. Les taux de victoire, la durée moyenne des combats et les choix de récompenses devront être ajustés à partir de données de parties réelles.
+
+
+## Récompenses et relique d'énergie
+
+Les rencontres élites conservent leur bonus de vitalité et d'attaque, mais accordent désormais 1,5 fois l'XP et les éclats de leur modèle de base. Le Gardien du sceau du dernier étage conserve son renforcement de boss et accorde deux fois l'XP et les éclats de base. La Bourse maudite peut toujours amplifier les gains d'éclats.
+
+La Batterie runique donne bien une quatrième énergie au début du combat ; les tours suivants reviennent à trois énergies. Elle ne multiplie donc plus par inadvertance la capacité de jeu à tous les tours.
