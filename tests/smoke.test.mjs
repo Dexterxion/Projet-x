@@ -37,7 +37,7 @@ test("les styles et les deux scripts ne sont pas vides", () => {
 test("les corrections de déblocage et de sauvegarde sont présentes", () => {
   assert.match(game, /let condition=state\.level>=s\.level/);
   assert.match(game, /\$\("saveBtn"\)\.onclick=save/);
-  assert.match(game, /const SAVE_VERSION=2/);
+  assert.match(game, /const SAVE_VERSION=3/);
   assert.match(game, /function sanitizeSave\(parsed/);
   assert.match(game, /function sanitizeBattle\(battle\)/);
   assert.match(game, /escapeHtml\(c\.name\)/);
