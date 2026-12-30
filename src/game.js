@@ -157,8 +157,8 @@ function drawCards(n){let b=state.battle;if(!b)return;for(let i=0;i<n;i++){if(!b
 function enemyAttackDamage(b){
  let cycle=(b.turn-1)%3;
  let raw=b.enemy.atk+(cycle===1?4:0);
- if(b.enemy.kind==="guardian"&&cycle===2)raw+=7;
- if(b.enemy.kind==="dragon"&&cycle===2)raw+=9;
+ if(b.enemy.boss===true&&b.enemy.kind==="guardian"&&cycle===2)raw+=7;
+ if(b.enemy.boss===true&&b.enemy.kind==="dragon"&&cycle===2)raw+=9;
  if(b.enemy.boss===true&&b.enemy.enraged===true)raw+=b.enemy.kind==="dragon"?6:4;
  return Math.max(1,raw-(b.weak||0));
 }
@@ -177,7 +177,8 @@ function renderMap(){
  const labels={combat:"Combat",elite:"Élite",event:"Événement",rest:"Repos",treasure:"Trésor",boss:"Boss"};
  const stageIndex=Math.min(9,Math.max(0,r.floor));
  let html='<div class="expedition-progress"><div><strong>Étage '+Math.min(10,r.floor+1)+' / 10</strong><small>'+stages[stageIndex]+'</small></div><b>Boss vaincus : '+(r.bossesDefeated||0)+' / 2</b></div>';
- for(let i=0;i<r.floor&&i<10;i++){
+ const traversedFloors=r.completed?10:r.floor;
+ for(let i=0;i<traversedFloors&&i<10;i++){
   const routeType=r.route?.[i],detail=labels[routeType]||"Salle traversée";
   html+='<div class="map-node done">✓<br>Étage '+(i+1)+'<small>'+detail+'</small></div>';
  }
