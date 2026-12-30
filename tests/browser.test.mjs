@@ -807,14 +807,14 @@ test("les soins des sorts dépendent de leur coût et de leur rang", async () =>
     await page.addInitScript(() => {
       localStorage.setItem("forbiddenCodexSave", JSON.stringify({
         name: "Mage de test", level: 3, xp: 0, mana: 200, maxMana: 200, hp: 10, maxHp: 100,
-        gold: 0, known: ["eclipse", "prison", "soul-thread", "worldseed", "rebirth"], custom: [],
+        gold: 0, known: ["eclipse", "prison", "soulmend", "worldseed", "rebirth"], custom: [],
         campaign: { primary: "Âme", secondary: "Création", stage: 2, resonance: { Ombre: 0, Temps: 0, "Âme": 60, Réalité: 0, Création: 60 }, progress: {}, choices: {}, echoes: [], awakened: false },
         cooldowns: {}, logs: [], deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 3
       }));
     });
     await page.reload({ waitUntil: "load" });
     await page.locator('[data-view="library"]').click();
-    await page.locator('[data-spell="soul-thread"]').click();
+    await page.locator('[data-spell="soulmend"]').click();
     await page.locator("#castBtn").click();
     assert.equal(await page.locator("#hpText").innerText(), "28 / 100");
     await page.locator('[data-spell="worldseed"]').click();
@@ -1294,14 +1294,14 @@ test("le Pacte de la Chair renforce les soins et prélève sa contrepartie", asy
   try {
     await reloadWithSeededSave(page, {
       hp: 50,
-      known: ["eclipse", "prison", "soul-thread"],
+      known: ["eclipse", "prison", "soulmend"],
       campaign: { primary: "Ombre", secondary: "Âme" }
     }, "pacte-chair");
     await page.locator('[data-view="pacts"]').click();
     await page.locator('[data-pact="sanguine"]').click();
     await page.locator("#modalOk").click();
     await page.locator('[data-view="library"]').click();
-    await page.locator('[data-spell="soul-thread"]').click();
+    await page.locator('[data-spell="soulmend"]').click();
     await page.locator("#castBtn").click();
     assert.equal(await page.locator("#hpText").innerText(), "64 / 100");
     assert.match(await page.locator("#fullLog").innerText(), /restaure 27 points de vie/);
@@ -1597,9 +1597,9 @@ test("les cinq signatures donnent chacune une incantation de départ et verrouil
   const choices = [
     ["Ombre", "eclipse"],
     ["Temps", "prison"],
-    ["Âme", "soul-thread"],
-    ["Réalité", "reality-axiom"],
-    ["Création", "creation-spark"]
+    ["Âme", "soulmend"],
+    ["Réalité", "mirror"],
+    ["Création", "nova"]
   ];
   try {
     for (let index = 0; index < choices.length; index++) {
