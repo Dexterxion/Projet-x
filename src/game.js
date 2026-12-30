@@ -22,7 +22,7 @@ function xpRequiredForLevel(level){
  return Math.round(100+step*100+3*Math.pow(step,1.5));
 }
 function createInitialState(){
- return {name:"Aspirant occultiste",level:1,xp:0,ascensionPoints:0,attributes:{vitality:0,mana:0,arcane:0},mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Choisis la première signature qui guidera ton voyage."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],campaign:{primary:null,secondary:null,stage:0,resonance:{Ombre:0,Temps:0,"Âme":0,"Réalité":0,"Création":0},progress:{combat:0,exploration:0,lore:0,craft:0,pact:0},choices:{memory:null,time:null,sharing:null,balance:null},echoes:[],awakened:false},saveVersion:4};
+ return {name:"Aspirant occultiste",level:1,xp:0,ascensionPoints:0,attributes:{vitality:0,mana:0,arcane:0},mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Choisis la première signature qui guidera ton voyage."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],campaign:{primary:null,secondary:null,stage:0,resonance:{Ombre:0,Temps:0,"Âme":0,"Réalité":0,"Création":0},progress:{combat:0,exploration:0,lore:0,craft:0,pact:0},choices:{memory:null,time:null,sharing:null,balance:null},echoes:[],awakened:false,dissonanceAwakened:false},saveVersion:5};
 }
 let state=createInitialState();
 let selected=null, soundOn=false,audioCtx=null;
@@ -277,7 +277,7 @@ function renderMap(){
   let choices;
   if(r.floor===9)choices=[{type:"boss",label:"☠ Drake du dernier sceau"}];
   else if(r.floor===4)choices=[{type:"combat",label:"⚔ Combat"},{type:"elite",label:"♛ Élite"},{type:"boss",label:"☠ Gardien du sceau"}];
-  else if(r.floor%4===3)choices=r.floor===7&&state.campaign?.awakened
+  else if(r.floor%4===3)choices=r.floor===7&&(state.campaign?.awakened||state.campaign?.dissonanceAwakened)
    ?[{type:"rest",label:"🔥 Sanctuaire"},{type:"treasure",label:"💎 Trésor"},{type:"event",label:"✥ Révélation"}]
    :[{type:"rest",label:"🔥 Sanctuaire"},{type:"treasure",label:"💎 Trésor"}];
   else choices=[{type:"combat",label:"⚔ Combat"},{type:"elite",label:"♛ Élite"},{type:"event",label:"❖ Événement"}];
@@ -549,7 +549,7 @@ $("musicBtn").onclick=()=>{
  try{localStorage.setItem("codexMusicEnabled",String(musicOn))}catch(error){}
  updateSoundButton();if(soundOn&&musicOn)playAudioCue("ui");
 };
-const SAVE_VERSION=4;
+const SAVE_VERSION=5;
 function isRecord(value){return !!value&&typeof value==="object"&&!Array.isArray(value)}
 function boundedNumber(value,fallback,min,max){return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback}
 function sanitizeCampaignData(raw,fallback){
@@ -580,6 +580,7 @@ function sanitizeCampaignData(raw,fallback){
   },
   echoes:Array.isArray(source.echoes)?source.echoes.filter(school=>schools.includes(school)).slice(0,3):[],
   awakened:source.awakened===true&&!!primary&&!!secondary,
+  dissonanceAwakened:source.dissonanceAwakened===true&&source.awakened!==true&&!!primary&&!!secondary,
   eventHistory:Array.isArray(source.eventHistory)?[...new Set(source.eventHistory.filter(id=>typeof id==="string"&&/^[a-z0-9-]{1,60}$/.test(id)))].slice(-60):[],
   eventChoices:isRecord(source.eventChoices)?Object.fromEntries(Object.entries(source.eventChoices).filter(([id,choice])=>/^[a-z0-9-]{1,60}$/.test(id)&&typeof choice==="string"&&/^[a-z0-9-]{1,40}$/.test(choice)).slice(0,60)): {},
   storyFlags:Array.isArray(source.storyFlags)?[...new Set(source.storyFlags.filter(flag=>typeof flag==="string"&&/^[a-z0-9-]{1,60}$/.test(flag)))].slice(0,60):[],
@@ -648,7 +649,7 @@ function sanitizeSave(parsed,defaults=state){
   next.run={active:parsed.run.active,floor:boundedNumber(parsed.run.floor,0,0,10),route,bossesDefeated:boundedNumber(parsed.run.bossesDefeated,0,0,2),completed:parsed.run.completed===true,failed:parsed.run.failed===true,pending:["combat","elite","event","rest","treasure","boss"].includes(parsed.run.pending)?parsed.run.pending:null,rewardClaimed:parsed.run.rewardClaimed===true,relicRewardClaimed:parsed.run.relicRewardClaimed===true};
  }else next.run=null;
  if(next.battle&&next.run?.pending==="boss"&&next.battle.enemy.boss!==true){next.battle.enemy.boss=true;next.battle.enemy.bossId=next.battle.enemy.kind==="dragon"?"final-drake":"seal-guardian";}
- if(["Tous","Ombre","Temps","Âme","Réalité","Création","Axiomance"].includes(parsed.filter))next.filter=parsed.filter;
+ if(["Tous","Ombre","Temps","Âme","Réalité","Création","Axiomance","Dissonance"].includes(parsed.filter))next.filter=parsed.filter;
  next.saveVersion=SAVE_VERSION;
  return next;
 }
