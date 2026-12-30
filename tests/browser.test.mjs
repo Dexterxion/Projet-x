@@ -1745,3 +1745,51 @@ test("l'Axiomance reste verrouillée tant que les cinq épreuves de signature ne
     await page.close();
   }
 });
+
+test("l'épilogue de l'Axiomance révèle l'identité du Sans-Trace au fil de deux rencontres", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 10,
+      wins: 20,
+      run: { active: true, floor: 7, route: Array(7).fill("combat"), bossesDefeated: 1, completed: false, failed: false, pending: null, rewardClaimed: false, relicRewardClaimed: false },
+      battle: null,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 6,
+        awakened: true,
+        eventHistory: [],
+        eventChoices: {},
+        storyFlags: []
+      }
+    }, "campaign-axiomance-epilogue");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="event"]').waitFor();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="axiomance-name"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Nyx/);
+    assert.match(await page.locator("#rewardPanel").innerText(), /Le nom sous les cinq sceaux/);
+    await page.locator('[data-campaign-event-choice="remember"]').click();
+    let save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("axiomance-name-heard"));
+    assert.equal(save.campaign.eventChoices["axiomance-name"], "remember");
+    await page.locator("#continueCampaignEvent").click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.run.floor, 8);
+
+    await page.locator('[data-node="event"]').waitFor();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="axiomance-heart"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Aveline/);
+    assert.match(await page.locator("#rewardPanel").innerText(), /Le cœur sous la Fracture/);
+    await page.locator('[data-campaign-event-choice="open"]').click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("axiomance-codex-shared"));
+    assert.equal(save.campaign.eventChoices["axiomance-heart"], "open");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
