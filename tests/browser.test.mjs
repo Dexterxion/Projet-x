@@ -1528,3 +1528,28 @@ test("les effets de combat VFX se déclenchent, restent plafonnés et respectent
     await page.close();
   }
 });
+
+
+test("les cinq écoles déclenchent chacune une signature visuelle lors de l'incantation", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const schools = [
+      ["Ombre", "school-shadow"],
+      ["Temps", "school-time"],
+      ["Âme", "school-soul"],
+      ["Réalité", "school-reality"],
+      ["Création", "school-creation"]
+    ];
+    for (const [school, className] of schools) {
+      const active = await page.evaluate(([name, expectedClass]) => {
+        const shown = window.CodexVFX.spell(name, "#spellDetail");
+        const overlay = document.querySelector("#spellDetail .codex-spell-overlay");
+        return { shown, className: overlay?.classList.contains(expectedClass) ?? false };
+      }, [school, className]);
+      assert.deepEqual(active, { shown: true, className: true }, school);
+    }
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
