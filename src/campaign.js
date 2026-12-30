@@ -17,7 +17,7 @@
   echoes:[],awakened:false
  });
  if(!state.campaign)state.campaign=NEW_CAMPAIGN();
- const data=state.campaign;
+ let data=state.campaign;
  data.resonance=data.resonance||NEW_CAMPAIGN().resonance;
  data.progress=data.progress||NEW_CAMPAIGN().progress;
  data.choices=data.choices||NEW_CAMPAIGN().choices;
@@ -79,16 +79,6 @@
   originalAdvanceFloor();
   if(run&&run.floor!==before){addProgress("exploration",15);renderCampaign();autoSave()}
  };
- $("createSpell").addEventListener("click",()=>{
-  const before=state.custom.length;
-  setTimeout(()=>{
-   if(state.custom.length>before){
-    addProgress("craft",15);
-    addResonance("Création",10);
-    renderCampaign();autoSave();
-   }
-  },0);
- });
  const originalRenderAll=renderAll;
  renderAll=function(){originalRenderAll();renderCampaign()};
  function showView(view){
@@ -227,9 +217,11 @@
   return '<div class="campaign-awakening"><span class="campaign-kicker">Épilogue secret · La page qui n’existait pas</span><div class="campaign-axiom-glyph">✥</div><h2>AXIOMANCE — La Signature de l’Unisson</h2><p>Les cinq sceaux s’élèvent autour de toi. L’Ombre ne dévore plus la lumière ; elle lui donne un contour. Le Temps ne retient plus les instants ; il leur permet de se répondre. L’Âme ne commande ni à la vie ni à la mort ; elle les relie. La Réalité cesse d’être une prison de lois, et la Création cesse d’être une possession.</p><p>Le Codex ouvre enfin sa page blanche. Ce n’est pas une sixième école, ni le mélange mécanique de cinq pouvoirs. L’Axiomance est une signature unique née lorsque les cinq autres acceptent de coexister sans se soumettre. Elle ne peut être transmise par un maître, copiée par une forge ou obtenue par la seule puissance. Elle est la preuve d’un chemin.</p><p>Les routes de Néréa ne sont pas réparées d’un seul geste. Mais pour la première fois, elles cessent de se répéter. Tu n’es plus seulement le Sans-Trace : tu es le premier porteur de l’Unisson.</p><h3>Nouvelle signature éveillée</h3><p>Trois incantations uniques rejoignent le Codex. Elles possèdent leur propre signature visuelle et restent utilisables aux côtés de tes deux écoles choisies.</p><div class="campaign-unique-list">'+axiomanceSpells.map(spell=>'<article class="detail"><span class="badge gold">Axiomance · '+spell.rank+'</span><h3>'+spell.name+'</h3><p>'+spell.description+'</p><small>'+spell.cost+' mana · '+spell.cooldown+' tours de recharge</small></article>').join("")+'</div></div>';
  }
  function renderCampaign(){
+  data=state.campaign||(state.campaign=NEW_CAMPAIGN());
+  activateAxiomanceSpells();
   const host=$("campaignContent");
   if(!host)return;
-  if(!data.primary){host.innerHTML=renderOpening();bindCampaignButtons();$("campaignProgress").innerHTML="";return}
+  if(!data.primary){host.innerHTML=renderOpening();bindCampaignButtons();$("campaignProgress").innerHTML="";syncSchoolControls();document.querySelectorAll(".nav button").forEach(button=>button.classList.toggle("active",button.dataset.view==="campaign"));document.querySelectorAll(".view").forEach(view=>view.classList.toggle("active",view.id==="campaign"));return}
   let heading='<div class="campaign-status"><div><span class="campaign-kicker">Campagne persistante · Néréa</span><h2>'+escapeHtml(state.name)+'</h2><p>Signature première : <b>'+data.primary+'</b> · Seconde : <b>'+(data.secondary||"à éveiller")+'</b> · Chapitre '+Math.min(5,Math.max(1,data.stage))+' / 5</p></div><span class="badge '+(data.awakened?"gold":"")+'">'+(data.awakened?"AXIOMANCE ÉVEILLÉE":"LE CODEX SE SOUVIENT")+'</span></div>';
   let story="";
   if(data.stage===1)story=renderSecondary();
