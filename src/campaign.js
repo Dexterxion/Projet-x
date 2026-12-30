@@ -89,6 +89,7 @@
   activateAxiomanceSpells();
   originalRenderAll();
   renderCampaign();
+  restoreCampaignEvent();
  };
  function showView(view){
   document.querySelectorAll(".nav button").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
@@ -218,6 +219,76 @@
    ]
   }
  ];
+ function pickCampaignEvent(floor){
+  const trialByFloor={0:"trial-ombre",1:"trial-temps",2:"trial-ame",5:"trial-realite",6:"trial-creation"};
+  const trialId=trialByFloor[floor];
+  if(trialId&&!data.eventHistory.includes(trialId)){
+   const trial=campaignEvents.find(event=>event.id===trialId);
+   if(trial)return trial;
+  }
+  const side=campaignEvents.filter(event=>event.kind==="side"&&floor>=event.minFloor&&floor<=event.maxFloor&&!data.eventHistory.includes(event.id));
+  if(side.length)return side[Math.floor(Math.random()*side.length)];
+  return null;
+ }
+ function renderCampaignEvent(event){
+  const panel=$("rewardPanel");
+  if(!panel||!event)return;
+  $("mapPanel").classList.add("hidden");
+  $("combatPanel").classList.add("hidden");
+  panel.classList.remove("hidden");
+  const selectedId=data.eventChoices[event.id];
+  const selected=event.choices.find(choice=>choice.id===selectedId);
+  if(selected){
+   panel.innerHTML='<div class="campaign-event-panel" data-story-event="'+escapeHtml(event.id)+'"><span class="campaign-kicker">'+escapeHtml(event.place)+'</span><div class="campaign-event-glyph">'+escapeHtml(event.glyph||"✦")+'</div><h2>'+escapeHtml(event.title)+'</h2><p class="campaign-event-character">'+escapeHtml(event.character)+'</p><div class="campaign-consequence"><b>'+escapeHtml(selected.title)+'</b><p>'+escapeHtml(selected.description)+'</p></div><p class="muted">Le Codex a inscrit cette rencontre dans ses pages. La route peut reprendre.</p><button type="button" id="continueCampaignEvent">Poursuivre l’expédition</button></div>';
+   $("continueCampaignEvent").onclick=()=>{
+    if(!state.run?.active||state.run.pending!=="event")return;
+    data.activeEvent=null;panel.classList.add("hidden");autoSave();advanceFloor();
+   };
+   return;
+  }
+  panel.innerHTML='<div class="campaign-event-panel" data-story-event="'+escapeHtml(event.id)+'"><span class="campaign-kicker">'+escapeHtml(event.place)+'</span><div class="campaign-event-glyph">'+escapeHtml(event.glyph||"✦")+'</div><h2>'+escapeHtml(event.title)+'</h2><p class="campaign-event-character">'+escapeHtml(event.character)+'</p><p class="campaign-event-passage">'+escapeHtml(event.passage)+'</p><h3>Que décides-tu ?</h3><div class="campaign-event-choices">'+event.choices.map(choice=>'<article class="detail"><h3>'+escapeHtml(choice.title)+'</h3><p>'+escapeHtml(choice.description)+'</p><button type="button" data-campaign-event-choice="'+escapeHtml(choice.id)+'">Choisir</button></article>').join("")+'</div><small class="muted">Cette décision est conservée dans la chronique et peut influencer les prochaines rencontres.</small></div>';
+  panel.querySelectorAll("[data-campaign-event-choice]").forEach(button=>button.onclick=()=>chooseCampaignEvent(event.id,button.dataset.campaignEventChoice));
+ }
+ function chooseCampaignEvent(eventId,choiceId){
+  if(!state.run?.active||state.run.pending!=="event"||data.activeEvent!==eventId)return;
+  const event=campaignEvents.find(item=>item.id===eventId);
+  const choice=event?.choices.find(item=>item.id===choiceId);
+  if(!event||!choice||data.eventChoices[eventId])return;
+  const effects=choice.effects||{};
+  if(Number.isFinite(effects.maxHp)){state.maxHp=Math.max(1,Math.min(100000,state.maxHp+effects.maxHp));state.hp=Math.min(state.maxHp,state.hp)}
+  if(Number.isFinite(effects.hp))state.hp=Math.max(1,Math.min(state.maxHp,state.hp+effects.hp));
+  if(Number.isFinite(effects.mana))state.mana=Math.max(0,Math.min(state.maxMana,state.mana+effects.mana));
+  if(Number.isFinite(effects.gold))state.gold=Math.max(0,Math.min(100000000,state.gold+effects.gold));
+  if(effects.resonance)Object.entries(effects.resonance).forEach(([school,amount])=>addResonance(school,amount));
+  if(effects.progress)Object.entries(effects.progress).forEach(([kind,amount])=>addProgress(kind,amount));
+  if(typeof effects.flag==="string"&&!data.storyFlags.includes(effects.flag))data.storyFlags.push(effects.flag);
+  data.eventChoices[eventId]=choiceId;
+  if(!data.eventHistory.includes(eventId))data.eventHistory.push(eventId);
+  data.eventHistory=data.eventHistory.slice(-60);
+  log("Rencontre — "+event.character+" : "+choice.title+". Le Codex conserve cette décision.");
+  renderCampaignEvent(event);renderCampaign();autoSave();playAudioCue("ui");
+ }
+ function restoreCampaignEvent(){
+  if(state.run?.active&&state.run.pending==="event"&&data.activeEvent){
+   const event=campaignEvents.find(item=>item.id===data.activeEvent);
+   if(event)renderCampaignEvent(event);
+   else{data.activeEvent=null;state.run.pending=null;autoSave()}
+  }
+ }
+ const originalChooseNode=chooseNode;
+ chooseNode=function(type){
+  if(type!=="event"){originalChooseNode(type);return}
+  const run=state.run;
+  if(!run||!run.active||run.pending){originalChooseNode(type);return}
+  const allowed=run.floor===9?["boss"]:run.floor===4?["combat","elite","boss"]:run.floor%4===3?["rest","treasure"]:["combat","elite","event"];
+  if(!allowed.includes("event"))return;
+  const event=pickCampaignEvent(run.floor);
+  if(!event){originalChooseNode(type);return}
+  soundUi();
+  run.pending="event";run.rewardClaimed=false;run.relicRewardClaimed=false;run.route.push("event");
+  data.activeEvent=event.id;
+  renderCampaignEvent(event);autoSave();
+ };
  function renderMeters(){
   const progress=[
    ["Expérience de combat",data.progress.combat||0,500,"combat"],
@@ -279,6 +350,8 @@
    ["Renoncer au trône",data.choices.balance==="renounce","Choix : "+(data.choices.balance||"non effectué")]
   ];
   SCHOOLS.forEach(school=>checks.push(["Résonance "+school,(data.resonance[school]||0)>=60,(data.resonance[school]||0)+" / 60"]));
+  const trials=[["trial-ombre","Épreuve de l’Ombre"],["trial-temps","Épreuve du Temps"],["trial-ame","Épreuve de l’Âme"],["trial-realite","Épreuve de la Réalité"],["trial-creation","Épreuve de la Création"]];
+  trials.forEach(([flag,label])=>checks.push([label,data.storyFlags.includes(flag),data.storyFlags.includes(flag)?"Épreuve accomplie":"Rencontre à découvrir"]));
   return checks;
  }
  function canAwaken(){return data.primary&&data.secondary&&fusionChecks().every(check=>check[1])}
