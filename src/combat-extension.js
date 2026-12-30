@@ -37,8 +37,7 @@
  ];
  cardLibrary.push(...extraCards);
  const art={wolf:'🐺',skull:'💀',knight:'🛡️',demon:'👹',guardian:'🗿',specter:'👻',spider:'🕷️',dragon:'🐉',witch:'🧙'};
- const oldEnemySprite=enemySprite;
- enemySprite=function(kind){return `<div class="sprite2d" data-creature="${kind}">${oldEnemySprite(kind)}</div>`};
+ enemySprite=function(kind){return `<div class="sprite2d" data-creature="${kind}"><span class="body">${art[kind]||"💀"}</span></div>`};
  function fx(symbol){const arena=$('arena');if(!arena)return;const el=document.createElement('div');el.className='battle-fx';el.textContent=symbol;arena.appendChild(el);setTimeout(()=>el.remove(),850)}
  function animateEnemy(cls){const el=$('enemySprite')?.querySelector('.sprite2d');if(!el)return;el.classList.remove('enemy-hit','enemy-attack','enemy-death');void el.offsetWidth;el.classList.add(cls)}
  const oldPlayCard=playCard;
@@ -63,7 +62,7 @@
  function pose(id, cls, duration=900){const el=$(id);if(!el)return;el.classList.remove(...cls.split(' ').map(x=>x+'-unused'));void el.offsetWidth;cls.split(' ').forEach(c=>el.classList.add(c));setTimeout(()=>cls.split(' ').forEach(c=>el.classList.remove(c)),duration)}
  function battleBanner(label){const arena=$('arena');if(!arena)return;const n=document.createElement('div');n.className='transformation-banner';n.textContent=label;arena.appendChild(n);setTimeout(()=>n.remove(),2200)}
  const basePlayCardAnimation=playCard;
- playCard=function(uid){const b=state.battle;if(!b||b.over)return;const c=b.hand.find(x=>x.uid===uid);if(!c||c.cost>b.energy)return;const mage=$('playerFighter');if(mage){mage.classList.remove('casting','attacking');void mage.offsetWidth;mage.classList.add((c.damage||c.burn||c.poison)?'attacking':'casting');setTimeout(()=>mage.classList.remove('casting','attacking'),1000)}const oldHp=b.enemy.hp;basePlayCardAnimation(uid);const foe=$('enemyFighter');if(foe&&b.enemy.hp<oldHp){foe.classList.remove('enemy-hit');void foe.offsetWidth;foe.classList.add('enemy-hit');setTimeout(()=>foe.classList.remove('enemy-hit'),550)}if(foe&&b.enemy.hp<=b.enemy.maxHp*.5&&!b.enemy.transformed&&(b.enemy.kind==='demon'||b.enemy.kind==='guardian'||b.enemy.kind==='dragon')){b.enemy.transformed=true;foe.classList.add('boss-awakened');battleBanner('✦ ÉVEIL DU BOSS ✦');fx('☠️');battleFeed(b.enemy.name+' révèle sa seconde forme !')}};
+ playCard=function(uid){const b=state.battle;if(!b||b.over)return;const c=b.hand.find(x=>x.uid===uid);if(!c||c.cost>b.energy)return;const mage=$('playerFighter');if(mage){mage.classList.remove('casting','attacking');void mage.offsetWidth;mage.classList.add((c.damage||c.burn||c.poison)?'attacking':'casting');setTimeout(()=>mage.classList.remove('casting','attacking'),1000)}const oldHp=b.enemy.hp;basePlayCardAnimation(uid);const foe=$('enemyFighter');if(foe&&b.enemy.hp<oldHp){foe.classList.remove('enemy-hit');void foe.offsetWidth;foe.classList.add('enemy-hit');setTimeout(()=>foe.classList.remove('enemy-hit'),550)}if(foe&&b.enemy.boss===true&&b.enemy.hp<=b.enemy.maxHp*.5&&!b.enemy.transformed){b.enemy.transformed=true;foe.classList.add('boss-awakened');battleBanner('✦ ÉVEIL DU BOSS ✦');fx('☠️');battleFeed(b.enemy.name+' révèle sa seconde forme !')}};
  const baseEndTurnAnimation=endTurn;
  endTurn=function(){const b=state.battle;if(!b||b.over)return;const foe=$('enemyFighter');if(foe){foe.classList.remove('enemy-attacking');void foe.offsetWidth;foe.classList.add('enemy-attacking');setTimeout(()=>foe.classList.remove('enemy-attacking'),700)}baseEndTurnAnimation();};
  const baseWinBattleAnimation=winBattle;
