@@ -12,7 +12,13 @@
   ['paradox','Paradoxe vivant','Réalité','SSS',4,76,72,7,38,'Le réel se contredit autour de la cible.','Paradoxum !','chaos'],
   ['blackstar','Étoile noire','Ombre','EX',5,90,96,8,48,'Une étoile sans lumière absorbe tout sur son passage.','Astra Nihil !','damage'],
   ['soulmend','Couture des esprits','Âme','A',2,28,0,3,8,'Rassemble les fragments de vitalité et restaure 18 PV.','Anima Sana !','heal'],
-  ['realitywall','Mur de l’impossible','Réalité','S',3,48,0,4,15,'Une paroi de réalité restaure 20 PV au porteur.','Mundus Defendo !','shield']
+  ['realitywall','Mur de l’impossible','Réalité','S',3,48,0,4,15,'Une paroi de réalité restaure 20 PV au porteur.','Mundus Defendo !','shield'],
+  ['sigilfracture','Brisure des sceaux','Temps','A',2,28,24,3,11,'Une déchirure temporelle brise les protections symboliques de la cible.','Sigillum Frange !','damage'],
+  ['soultempest','Tempête des âmes','Âme','S',3,45,34,4,18,'Un tourbillon spectral frappe la cible et restitue une part de mana.','Anima Tempestas !','drain'],
+  ['worldbloom','Floraison du premier monde','Création','S',3,40,0,4,16,'Une graine primordiale restaure une large part de la vitalité.','Prima Origo !','heal'],
+  ['truthaegis','Égide des vérités brisées','Réalité','S',4,52,0,5,20,'Une armure de réalités superposées protège le mage.','Veritas Aegis !','shield'],
+  ['paradoxheart','Cœur paradoxal','Temps','SS',4,64,54,6,28,'Le sort déforme le réel, frappe la cible et exige un tribut vital.','Cor Paradoxum !','chaos'],
+  ['lastdawn','Dernière aube noire','Ombre','EX',5,90,84,8,42,'Une dernière lueur obscure consume la cible au prix d’une forte instabilité.','Ultima Nox !','damage']
  ].map(([id,name,school,rank,level,cost,damage,cooldown,risk,description,incantation,effect])=>({id,name,school,rank,level,cost,damage,cooldown,risk,description,incantation,effect,condition:`Atteindre le niveau ${level} et progresser dans la Flèche du Codex.`}));
  extraSpells.find(spell=>spell.id==="soulchain").manaGain=16;
  extraSpells.find(spell=>spell.id==="worldseed").healAmount=30;
@@ -20,6 +26,28 @@
  extraSpells.find(spell=>spell.id==="mirror").shieldAmount=12;
  extraSpells.find(spell=>spell.id==="voidstep").shieldAmount=8;
  extraSpells.find(spell=>spell.id==="realitywall").shieldAmount=20;
+ extraSpells.find(spell=>spell.id==="soultempest").manaGain=20;
+ extraSpells.find(spell=>spell.id==="worldbloom").healAmount=32;
+ extraSpells.find(spell=>spell.id==="truthaegis").shieldAmount=26;
+ extraSpells.find(spell=>spell.id==="paradoxheart").selfCost=10;
+ extraSpells.find(spell=>spell.id==="paradoxheart").goldGain=14;
+ const unlockRules={
+  sigilfracture:{casts:4},
+  soultempest:{casts:8,gold:25},
+  worldbloom:{casts:7,gold:30},
+  truthaegis:{casts:10,pacts:1},
+  paradoxheart:{casts:15,pacts:1},
+  lastdawn:{casts:22,gold:100,pacts:2}
+ };
+ const unlockDescriptions={
+  sigilfracture:"Niveau 2 et 4 incantations lancées.",
+  soultempest:"Niveau 3, 8 incantations lancées et 25 éclats.",
+  worldbloom:"Niveau 3, 7 incantations lancées et 30 éclats.",
+  truthaegis:"Niveau 4, 10 incantations lancées et 1 pacte conclu.",
+  paradoxheart:"Niveau 4, 15 incantations lancées et 1 pacte conclu.",
+  lastdawn:"Niveau 5, 22 incantations lancées, 100 éclats et 2 pactes conclus."
+ };
+ extraSpells.forEach(spell=>{if(unlockRules[spell.id]){spell.unlock=unlockRules[spell.id];spell.condition=unlockDescriptions[spell.id]}});
  baseSpells.push(...extraSpells);
  const extraCards=[
   {id:'meteor',name:'Météore runique',type:'attack',cost:2,desc:'Inflige 15 dégâts.',icon:'☄️',damage:15},

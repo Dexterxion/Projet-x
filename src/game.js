@@ -10,7 +10,10 @@ const baseSpells=[
 const pacts=[
  {id:"ember",name:"Pacte de la Braise",price:"10 points de vie",desc:"Renforce les dégâts de 25 % pendant 3 incantations.",bonus:"damage",amount:1.25,uses:3,hp:10},
  {id:"echo",name:"Pacte de l'Écho",price:"20 points de mana",desc:"Réduit de 30 % le coût en mana pendant 4 incantations.",bonus:"cost",amount:.7,uses:4,mana:20},
- {id:"veil",name:"Pacte du Voile",price:"15 points de vie",desc:"Réduit les risques de contrecoup de 40 % pendant 3 incantations.",bonus:"risk",amount:.6,uses:3,hp:15}
+ {id:"veil",name:"Pacte du Voile",price:"15 points de vie à la conclusion",desc:"Réduit les risques de contrecoup de 40 % pendant 3 incantations.",bonus:"risk",amount:.6,uses:3,hp:15},
+ {id:"mirror-contract",name:"Pacte du Miroir",price:"12 points de vie à la conclusion",desc:"Rend 25 % du mana dépensé après chaque sort pendant 4 incantations.",bonus:"refund",amount:.25,uses:4,hp:12},
+ {id:"ledger",name:"Pacte de la Dette",price:"8 mana prélevés après chaque incantation",desc:"Augmente les dégâts de 30 % pendant 3 incantations. En contrepartie, le Codex prélève 8 mana après chaque sort.",bonus:"damage",amount:1.3,uses:3,afterCastManaCost:8},
+ {id:"sanguine",name:"Pacte de la Chair",price:"10 PV à la conclusion, puis 3 PV par incantation",desc:"Renforce de 50 % les soins et protections pendant 3 incantations. Chaque sort lancé coûte ensuite 3 PV.",bonus:"heal",amount:1.5,uses:3,hp:10,afterCastHpCost:3}
 ];
 function createInitialState(){
  return {name:"Aspirant occultiste",level:1,xp:0,mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Deux sorts élémentaires sont accessibles."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],saveVersion:2};
@@ -87,21 +90,26 @@ function cast(id){
  state.mana-=cost;state.casts++;state.turn++;state.cooldowns[id]=s.cooldown;
  let pact=state.activePact;
  if(pact?.bonus==="damage"&&["damage","drain","chaos"].includes(s.effect)&&(s.damage||0)>0)s={...s,damage:Math.round(s.damage*pact.amount)};
+ if(pact?.bonus==="heal"&&s.effect==="heal")s={...s,healAmount:Math.round((Number.isFinite(s.healAmount)?s.healAmount:35)*pact.amount)};
+ if(pact?.bonus==="heal"&&s.effect==="shield")s={...s,shieldAmount:Math.round((Number.isFinite(s.shieldAmount)?s.shieldAmount:15)*pact.amount)};
  if(s.effect==="damage"){let reward=Math.max(2,Math.floor(s.damage/12));log(s.name+" frappe la cible pour "+s.damage+" dégâts magiques et rapporte "+reward+" éclats.");state.gold+=reward}
  if(s.effect==="heal"){let heal=Number.isFinite(s.healAmount)?s.healAmount:35;state.hp=Math.min(state.maxHp,state.hp+heal);log(s.name+" restaure "+heal+" points de vie.");}
  if(s.effect==="drain"){let manaGain=Number.isFinite(s.manaGain)?s.manaGain:18;state.mana=Math.min(state.maxMana,state.mana+manaGain);log(s.name+" absorbe "+manaGain+" mana et frappe pour "+s.damage+" dégâts.");}
  if(s.effect==="shield"){let shield=Number.isFinite(s.shieldAmount)?s.shieldAmount:15;state.hp=Math.min(state.maxHp,state.hp+shield);log(s.name+" restaure "+shield+" points de vitalité grâce à sa protection.");}
  if(s.effect==="chaos"){let selfCost=Number.isFinite(s.selfCost)?s.selfCost:8;let goldGain=Number.isFinite(s.goldGain)?s.goldGain:15;state.hp=Math.max(1,state.hp-selfCost);state.gold+=goldGain;log(s.name+" frappe la cible pour "+(s.damage||0)+" dégâts, accorde +"+goldGain+" éclats et coûte "+selfCost+" vitalité.");}
+ if(pact?.bonus==="refund"){const refund=Math.floor(cost*pact.amount);state.mana=Math.min(state.maxMana,state.mana+refund);if(refund)log("Le Pacte du Miroir restitue "+refund+" mana.");}
  let roll=Math.random()*100;
  if(roll<risk){let loss=Math.max(4,Math.round(s.risk/2));state.hp=Math.max(1,state.hp-loss);state.mana=Math.max(0,state.mana-5);log("CONTRECOUP ! Le sort blesse le mage : -"+loss+" vitalité et -5 mana.");sound(95,.5);popup("Contrecoup arcanique !","L'instabilité s'est retournée contre toi. Tu perds "+loss+" points de vie et 5 mana.");}
  else{log("Incantation réussie : "+s.incantation);sound(440,.25)}
+ if(pact?.afterCastManaCost){const paid=Math.min(state.mana,pact.afterCastManaCost);state.mana=Math.max(0,state.mana-pact.afterCastManaCost);log("La dette du pacte prélève "+paid+" mana après l'incantation.");}
+ if(pact?.afterCastHpCost){state.hp=Math.max(1,state.hp-pact.afterCastHpCost);log("Le pacte prélève "+pact.afterCastHpCost+" PV après l'incantation.");}
  if(pact){pact.uses--;if(pact.uses<=0){log("Le pacte "+pact.name+" est arrivé à son terme.");state.activePact=null}}
  gainXp(20+Math.floor((s.damage||0)/5));tickCooldowns();state.cooldowns[id]=s.cooldown;renderAll();
  $("spellDetail").classList.add("spell-flash");setTimeout(()=>$("spellDetail").classList.remove("spell-flash"),800);
 }
 function gainXp(n){state.xp+=n;while(state.xp>=state.level*100){state.xp-=state.level*100;state.level++;state.maxMana+=15;state.maxHp+=10;state.mana=state.maxMana;state.hp=state.maxHp;log("NIVEAU SUPÉRIEUR ! Tu atteins le niveau "+state.level+". Ressources restaurées.");popup("Éveil du mage","Tu atteins le niveau "+state.level+". Tes réserves augmentent.");}}
 function renderUnlocks(){
- $("unlockList").innerHTML=baseSpells.map(s=>{let ok=state.known.includes(s.id);let condition=state.level>=s.level&&(s.id==="devour"?state.casts>=3:s.id==="rebirth"?state.casts>=8&&state.gold>=50:s.id==="rewrite"?state.pactsDone>=1:s.id==="nihil"?state.casts>=15&&state.pactsDone>=2&&state.gold>=100:true);
+ $("unlockList").innerHTML=baseSpells.map(s=>{let ok=state.known.includes(s.id);const req=s.unlock||{};let condition=state.level>=s.level&&(s.id==="devour"?state.casts>=3:s.id==="rebirth"?state.casts>=8&&state.gold>=50:s.id==="rewrite"?state.pactsDone>=1:s.id==="nihil"?state.casts>=15&&state.pactsDone>=2&&state.gold>=100:true)&&(req.casts===undefined||state.casts>=req.casts)&&(req.gold===undefined||state.gold>=req.gold)&&(req.pacts===undefined||state.pactsDone>=req.pacts)&&(req.wins===undefined||state.wins>=req.wins);
  return `<div class="detail"><h3>${ok?"✧":"🔒"} ${ok?s.name:"Sceau — "+s.rank}</h3><p>${escapeHtml(s.condition)}</p><p class="muted">Progression : ${ok?"Débloqué":condition?"Conditions remplies":"En attente"}</p><button class="unlockBtn" data-id="${s.id}" ${ok||!condition?"disabled":""}>${ok?"Déjà inscrit":"Briser le sceau"}</button></div>`}).join("");
  document.querySelectorAll(".unlockBtn").forEach(b=>b.onclick=()=>{let s=baseSpells.find(x=>x.id===b.dataset.id);if(!s||state.known.includes(s.id))return;state.known.push(s.id);log("Le sceau de "+s.name+" est brisé. Le sort rejoint tes archives.");sound(620,.4);renderAll()});
 }
@@ -110,17 +118,20 @@ function renderForge(){
  previewForge();
 }
 function renderPacts(){
- $("pactList").innerHTML=pacts.map(p=>`<div class="card"><span class="badge red">Pacte occulte</span><h3>${p.name}</h3><p>${p.desc}</p><p class="muted">Prix : ${p.price}</p><button data-pact="${p.id}" ${state.activePact?"disabled":""}>Conclure le pacte</button></div>`).join("");
+ $("pactList").innerHTML=pacts.map(p=>`<div class="card"><span class="badge red">Pacte occulte</span><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.desc)}</p><p class="muted">Prix : ${escapeHtml(p.price)}</p><button data-pact="${escapeHtml(p.id)}" ${state.activePact?"disabled":""}>Conclure le pacte</button></div>`).join("");
  document.querySelectorAll("[data-pact]").forEach(b=>b.onclick=()=>makePact(b.dataset.pact));
  $("activePact").classList.toggle("hidden",!state.activePact);
- if(state.activePact)$("activePact").innerHTML=`<h3>✧ Pacte actif : ${state.activePact.name}</h3><p>${state.activePact.desc}</p><b>Incantations restantes : ${state.activePact.uses}</b>`;
+ if(state.activePact)$("activePact").innerHTML=`<h3>✧ Pacte actif : ${escapeHtml(state.activePact.name)}</h3><p>${escapeHtml(state.activePact.desc)}</p><b>Incantations restantes : ${state.activePact.uses}</b><p class="muted">Prix prévu : ${escapeHtml(state.activePact.price)}</p>`;
 }
 function makePact(id){
  let p=pacts.find(x=>x.id===id);if(!p||state.activePact)return;
  if(p.hp&&state.hp<=p.hp){popup("Vitalité insuffisante","Le pacte réclame "+p.hp+" points de vie.");return}
  if(p.mana&&state.mana<p.mana){popup("Mana insuffisant","Le pacte réclame "+p.mana+" mana.");return}
  if(p.hp)state.hp-=p.hp;if(p.mana)state.mana-=p.mana;
- state.activePact={...p};state.pactsDone++;state.turn++;log("Pacte conclu : "+p.name+". Prix payé : "+p.price+".");popup("Pacte scellé",p.desc+" Le prix fictif a été payé.");sound(150,.5);renderAll();
+ state.activePact={...p};state.pactsDone++;state.turn++;log("Pacte conclu : "+p.name+". Prix annoncé : "+p.price+".");
+ const paidNow=p.hp||p.mana;
+ popup("Pacte scellé",p.desc+(paidNow?" Le prix initial a été payé.":" Le premier prélèvement aura lieu après la prochaine incantation."));
+ sound(150,.5);renderAll();
 }
 const enemies=[
  {name:"Loup des brumes",kind:"wolf",hp:48,atk:8,xp:25,gold:10},

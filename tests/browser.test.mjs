@@ -79,6 +79,22 @@ async function openGame() {
   return { page, pageErrors };
 }
 
+// Les tests qui changent l'état doivent écrire leur fixture au démarrage du
+// document suivant : beforeunload sauvegarde sinon l'ancien état en mémoire.
+async function reloadWithSeededSave(page, changes, seedName) {
+  const currentSave = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+  const seededSave = { ...currentSave, ...changes };
+  await page.addInitScript(data => {
+    const seedKey = "__codexPhase4_" + data.seedName;
+    if (sessionStorage.getItem(seedKey) !== "1") {
+      localStorage.setItem("forbiddenCodexSave", JSON.stringify(data.save));
+      sessionStorage.setItem(seedKey, "1");
+    }
+  }, { save: seededSave, seedName });
+  await page.reload({ waitUntil: "load" });
+  await page.locator("#spellList [data-spell]").first().waitFor();
+}
+
 test("le jeu démarre et affiche sa bibliothèque de sorts", async () => {
   const { page, pageErrors } = await openGame();
   try {
@@ -1168,6 +1184,98 @@ test("une défaite termine proprement l'expédition et propose un redémarrage",
     assert.equal(await page.locator("#hpText").innerText(), "100 / 100");
     assert.equal(await page.locator("#manaText").innerText(), "100 / 100");
     assert.match(await page.locator("#runMap").innerText(), /Étage 1 \/ 10/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("les six nouveaux sorts ont des sceaux distincts et des conditions vérifiées", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 5,
+      casts: 30,
+      gold: 250,
+      pactsDone: 2
+    }, "grimoire-unlocks");
+    await page.locator('[data-view="progress"]').click();
+    const ids = ["sigilfracture", "soultempest", "worldbloom", "truthaegis", "paradoxheart", "lastdawn"];
+    for (const id of ids) {
+      assert.equal(await page.locator('[data-id="' + id + '"]').isEnabled(), true, id + " devrait être déverrouillable");
+    }
+    await page.locator('[data-id="sigilfracture"]').click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-spell="sigilfracture"]').click();
+    assert.match(await page.locator("#spellDetail").innerText(), /Brisure des sceaux/);
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#manaText").innerText(), "72 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le Pacte du Miroir rembourse une part du mana et restaure ses charges", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator('[data-view="pacts"]').click();
+    await page.locator('[data-pact="mirror-contract"]').click();
+    assert.equal(await page.locator("#hpText").innerText(), "88 / 100");
+    await page.locator("#modalOk").click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-spell="eclipse"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#manaText").innerText(), "81 / 100");
+    assert.match(await page.locator("#activePact").innerText(), /3/);
+    await page.reload({ waitUntil: "load" });
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.activePact.id, "mirror-contract");
+    assert.equal(saved.activePact.uses, 3);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le Pacte de la Dette renforce les dégâts mais prélève du mana après le sort", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator('[data-view="pacts"]').click();
+    await page.locator('[data-pact="ledger"]').click();
+    await page.locator("#modalOk").click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-spell="prison"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#manaText").innerText(), "72 / 100");
+    assert.match(await page.locator("#fullLog").innerText(), /23 dégâts/);
+    assert.match(await page.locator("#fullLog").innerText(), /prélève 8 mana/);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.activePact.id, "ledger");
+    assert.equal(saved.activePact.uses, 2);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le Pacte de la Chair renforce les soins et prélève sa contrepartie", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      hp: 50,
+      known: ["eclipse", "prison", "soulmend"]
+    }, "pacte-chair");
+    await page.locator('[data-view="pacts"]').click();
+    await page.locator('[data-pact="sanguine"]').click();
+    await page.locator("#modalOk").click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-spell="soulmend"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#hpText").innerText(), "64 / 100");
+    assert.match(await page.locator("#fullLog").innerText(), /restaure 27 points de vie/);
+    assert.match(await page.locator("#fullLog").innerText(), /prélève 3 PV/);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
