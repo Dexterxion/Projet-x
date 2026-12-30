@@ -258,6 +258,9 @@ test("une sauvegarde JSON valide peut remplacer la partie après confirmation", 
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
     assert.deepEqual(stored.known, ["eclipse", "prison"]);
     assert.equal(stored.name, "Mage importé");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "modalOk");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#modal").getAttribute("class"), "modal");
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
