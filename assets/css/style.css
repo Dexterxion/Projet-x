@@ -498,3 +498,19 @@ main.panel{overflow:hidden}
 .campaign-school-card[data-campaign-school="Âme"] .campaign-glyph{color:#7de2bf;box-shadow:0 0 18px #54bd9e44}
 .campaign-school-card[data-campaign-school="Réalité"] .campaign-glyph{color:#d6a8ff;box-shadow:0 0 18px #b389e844}
 .campaign-school-card[data-campaign-school="Création"] .campaign-glyph{color:#f6d58c;box-shadow:0 0 18px #cf9a4b44}
+
+
+/* ===== RENCONTRES NARRATIVES DE LA FLÈCHE ===== */
+#rewardPanel:has(.campaign-event-panel){border:1px solid #a27c60;background:linear-gradient(145deg,#22172b,#100d18);box-shadow:0 16px 48px #000b}
+.campaign-event-panel{max-width:920px;margin:0 auto;padding:12px 6px}
+.campaign-event-panel h2{text-align:center;color:#f0d19a;margin:6px 0 4px}
+.campaign-event-glyph{font-size:38px;text-align:center;line-height:1.3;color:#e4c58b;text-shadow:0 0 18px currentColor;margin:6px 0}
+.campaign-event-character{text-align:center;color:#b59ac8;font-size:12px;letter-spacing:.7px;text-transform:uppercase;margin:4px 0 15px}
+.campaign-event-passage{line-height:1.72;color:#e0d4e3;background:#171020;border-left:3px solid #a779bd;padding:17px 18px;margin:14px 0 18px}
+.campaign-event-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0 16px}
+.campaign-event-choices .detail{margin:0;display:flex;flex-direction:column;min-height:170px;background:linear-gradient(145deg,#2a1c34,#15101d);border:1px solid #665076}
+.campaign-event-choices .detail h3{color:#e9c98d}
+.campaign-event-choices .detail p{font-size:13px;line-height:1.5;color:#cdbfd2}
+.campaign-event-choices .detail button{margin-top:auto;width:100%}
+@media(max-width:620px){.campaign-event-panel{padding:4px 0}.campaign-event-passage{padding:13px}.campaign-event-choices{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.campaign-event-glyph{text-shadow:none}}
