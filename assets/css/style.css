@@ -223,3 +223,16 @@ input,select{border-radius:3px;background:#0c0913;border-color:#5f4a68}
 .transformation-banner{position:absolute;z-index:9;left:50%;top:18%;transform:translateX(-50%);padding:10px 22px;border:1px solid #ff6a8c;background:#260b22eF;color:#ffe1a0;letter-spacing:2px;font-weight:bold;box-shadow:0 0 35px #ff2c78;animation:transformBanner 2.1s forwards;pointer-events:none;white-space:nowrap}
 @keyframes transformBanner{0%{opacity:0;scale:.5}15%,75%{opacity:1;scale:1}100%{opacity:0;scale:1.2}}
 @media(prefers-reduced-motion:reduce){.fighter .character-svg{animation:none!important}}
+
+
+/* Accessibilité et commandes d'import de sauvegarde */
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.skip-link{position:fixed;z-index:1000;left:12px;top:12px;padding:10px 14px;background:#fff;color:#17101e;border-radius:6px;transform:translateY(-160%);transition:transform .15s ease}
+.skip-link:focus{transform:translateY(0)}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#saveHelp{font-size:13px;line-height:1.5}
+button:focus-visible,.nav button:focus-visible,input:focus-visible,select:focus-visible{outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+ html:focus-within{scroll-behavior:auto}
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
