@@ -648,22 +648,102 @@ $("upgradeArcane").onclick=()=>{soundUi();allocateAttribute("arcane")};
 $("mageName").onchange=()=>{state.name=$("mageName").value.trim()||"Mage sans nom";log("Le porteur du Codex se nomme désormais "+state.name+".")};
 $("restBtn").onclick=()=>{if(state.run?.active){popup("Repos indisponible","Pendant une expédition, utilise les sanctuaires de la carte pour récupérer ta vitalité.");return}state.turn++;state.hp=Math.min(state.maxHp,state.hp+35);state.mana=Math.min(state.maxMana,state.mana+45);tickCooldowns();log("Repos au Codex : +35 vitalité, +45 mana. Les recharges avancent d'un tour.");renderAll()};
 $("meditateBtn").onclick=()=>{if(state.run?.active){popup("Méditation indisponible","La méditation est réservée au refuge, hors expédition.");return}state.turn++;state.mana=Math.min(state.maxMana,state.mana+30);tickCooldowns();log("Méditation au Codex : +30 mana. Aucune expérience n'est accordée hors combat.");renderAll()};
-$("customPower").oninput=()=>{$("powerValue").textContent=$("customPower").value;previewForge()};
-$("customRisk").onchange=previewForge;$("customEffect").onchange=previewForge;
+$("customPower").oninput=previewForge;
+$("customRisk").onchange=previewForge;$("customEffect").onchange=previewForge;$("customSchool").onchange=previewForge;$("customCatalyst").onchange=previewForge;
 function forgePowerLimit(){return Math.min(10,Math.max(2,state.level*2))}
 function forgeRisk(power,mode){return mode==="safe"?Math.max(5,power*3):mode==="medium"?Math.min(70,10+power*4):Math.min(90,20+power*6)}
-function previewForge(){let slider=$("customPower");let limit=forgePowerLimit();slider.max=String(limit);if(+slider.value>limit)slider.value=String(limit);let p=+$("customPower").value,r=$("customRisk").value;let cost=p*10,cd=Math.ceil(p/2),risk=forgeRisk(p,r);$("powerValue").textContent=p+" / "+limit;$("forgePreview").textContent=`Puissance maximale : ${limit} · Coût : ${cost} mana · Recharge : ${cd} tour(s) · Risque : ${risk}%`;}
-$("createSpell").onclick=()=>{
- let name=$("customName").value.trim();if(name.length<3){popup("Nom trop court","Choisis un nom d'au moins 3 caractères.");return}
- let power=+$("customPower").value,r=$("customRisk").value,effect=$("customEffect").value,cost=power*10;
- let limit=forgePowerLimit();if(power>limit){popup("Puissance scellée","Ton niveau actuel permet une puissance maximale de "+limit+". Monte de niveau pour ouvrir davantage la forge.");return}
- let risk=forgeRisk(power,r);
- let damage=effect==="damage"?power*8:effect==="chaos"?power*6:effect==="drain"?power*5:0;
- if(state.mana<10){popup("Mana insuffisant","Il faut au moins 10 mana pour stabiliser la création.");return}
- state.mana-=10;
- let s={id:"custom_"+Date.now(),name,school:$("customSchool").value,rank:"Personnalisé",level:1,cost,damage,cooldown:Math.ceil(power/2),risk,healAmount:effect==="heal"?power*6:0,manaGain:effect==="drain"?6+power*2:0,shieldAmount:effect==="shield"?power*4:0,goldGain:effect==="chaos"?5+power*2:0,selfCost:effect==="chaos"?Math.max(4,Math.round(power*1.2)):0,description:"Sort façonné par "+state.name+". Effet choisi : "+$("customEffect").selectedOptions[0].text+".",incantation:"Arcanum "+name+" !",condition:"Création personnelle.",effect};
- state.custom.push(s);state.known.push(s.id);$("customName").value="";log("Création inscrite : "+name+". Stabilisation : -10 mana.");renderAll();popup("Sort créé",name+" a été inscrit dans le Codex. Son coût d'incantation sera de "+cost+" mana.");
-};
+function forgeCatalystAvailable(school,catalyst){
+ const mastery=state.forge?.mastery?.[school]||0;
+ if(catalyst==="echo")return mastery>=2;
+ if(catalyst==="fracture")return mastery>=4;
+ if(catalyst==="ilmar")return state.campaign?.eventChoices?.["trial-creation"]==="share"&&state.campaign?.storyFlags?.includes("trial-creation");
+ return catalyst==="none";
+}
+function forgeRecipe(school,effect,power,mode,catalyst){
+ const modeData={safe:{name:"Stable",failure:5,multiplier:1},medium:{name:"Instable",failure:18,multiplier:1.12},high:{name:"Surchargée",failure:32,multiplier:1.28}}[mode]||{name:"Stable",failure:5,multiplier:1};
+ const traits={
+  Ombre:{label:"Tranchant obscur",damage:1.1,healing:1,shield:1,mana:1,cooldown:0,risk:2,description:"L'Ombre aiguise les dégâts et rend le sort plus incisif."},
+  Temps:{label:"Seconde capturée",damage:1,healing:1,shield:1,mana:1,cooldown:-1,risk:-4,description:"Le Temps raccourcit la recharge en comprimant l'instant de l'incantation."},
+  "Âme":{label:"Résonance vitale",damage:1,healing:1.15,shield:1.08,mana:1.12,cooldown:0,risk:-2,description:"L'Âme renforce les effets de soin, de protection et de drain."},
+  Réalité:{label:"Loi fracturée",damage:1.16,healing:1.08,shield:1.12,mana:1,cooldown:0,risk:6,description:"La Réalité accroît l'intensité, mais rend la formule plus instable."},
+  Création:{label:"Forme persistante",damage:1,healing:1.08,shield:1.18,mana:1,cooldown:1,risk:-2,description:"La Création donne de la tenue aux soins et aux protections."}
+ }[school]||{label:"Forme brute",damage:1,healing:1,shield:1,mana:1,cooldown:0,risk:0,description:"Une formule sans affinité connue."};
+ let multiplier=modeData.multiplier,risk=forgeRisk(power,mode)+traits.risk,cooldown=Math.max(1,Math.ceil(power/2)+traits.cooldown),failure=modeData.failure;
+ if(catalyst==="echo"){risk-=10;cooldown++;failure-=8}
+ if(catalyst==="fracture"){multiplier*=1.2;risk+=12;cooldown++;failure+=14}
+ if(catalyst==="ilmar"){multiplier*=1.1;risk-=7;failure-=10}
+ risk=Math.max(0,Math.min(95,risk));
+ const mastery=state.forge?.mastery?.[school]||0;
+ failure=Math.max(2,Math.min(55,failure-Math.min(12,mastery*2)));
+ const damageBase=effect==="damage"?power*8:effect==="chaos"?power*6:effect==="drain"?power*5:0;
+ const damageFactor=["damage","chaos","drain"].includes(effect)?traits.damage:1;
+ if(effect==="heal")multiplier*=traits.healing;
+ if(effect==="shield")multiplier*=traits.shield;
+ if(effect==="drain")multiplier*=traits.mana;
+ return {modeName:modeData.name,trait:traits.label,traitDescription:traits.description,multiplier,damage:Math.round(damageBase*multiplier*damageFactor),healAmount:effect==="heal"?Math.round(power*6*multiplier):0,manaGain:effect==="drain"?Math.round((6+power*2)*multiplier):0,shieldAmount:effect==="shield"?Math.round(power*4*multiplier):0,goldGain:effect==="chaos"?Math.round(5+power*2):0,selfCost:effect==="chaos"?Math.max(4,Math.round(power*1.2)):(catalyst==="fracture"?Math.max(3,Math.round(power*.65)):0),cooldown,risk,failure,mastery,quality:modeData.name+(catalyst==="fracture"?" · Fracture":catalyst==="ilmar"?" · Ilmar":catalyst==="echo"?" · Écho":"")};
+}
+function forgeCosts(power,catalyst){
+ return {dust:1+Math.ceil(power/2)+(catalyst==="fracture"?1:0),essence:1+(power>=7?1:0)+(catalyst==="ilmar"?1:0),cores:(power>=6?1:0)+(["echo","fracture","ilmar"].includes(catalyst)?1:0),gold:power*4};
+}
+function forgeCanPay(school,costs){
+ const forge=state.forge,schoolEssence=forge.essence[school]||0,freeNeeded=Math.max(0,costs.essence-schoolEssence);
+ return forge.dust>=costs.dust&&forge.cores>=costs.cores&&forge.unbound>=freeNeeded&&state.gold>=costs.gold;
+}
+function forgeMaterialsText(school,costs){
+ const schoolEssence=state.forge.essence[school]||0,schoolUsed=Math.min(schoolEssence,costs.essence),freeUsed=Math.max(0,costs.essence-schoolUsed);
+ return costs.dust+" poussière · "+schoolUsed+" essence "+school+" · "+freeUsed+" fragment(s) libre(s) · "+costs.cores+" noyau(x) · "+costs.gold+" éclats";
+}
+function previewForge(){
+ const slider=$("customPower"),limit=forgePowerLimit();
+ slider.max=String(limit);if(+slider.value>limit)slider.value=String(limit);
+ const power=Math.max(1,+slider.value),school=$("customSchool").value,effect=$("customEffect").value,mode=$("customRisk").value;
+ let catalyst=$("customCatalyst").value;
+ if(!forgeCatalystAvailable(school,catalyst)){catalyst="none";$("customCatalyst").value="none"}
+ $("customCatalyst").querySelectorAll("option").forEach(option=>{option.disabled=option.value!=="none"&&!forgeCatalystAvailable(school,option.value)});
+ const recipe=forgeRecipe(school,effect,power,mode,catalyst),costs=forgeCosts(power,catalyst),canPay=forgeCanPay(school,costs);
+ $("powerValue").textContent=power+" / "+limit;
+ $("forgePreview").innerHTML='<b>'+escapeHtml(recipe.trait)+' — '+escapeHtml(recipe.quality)+'</b><p>'+escapeHtml(recipe.traitDescription)+'</p><p>Effet estimé : '+(recipe.damage||recipe.healAmount||recipe.shieldAmount||recipe.manaGain||0)+' · Coût d’incantation : '+(power*10)+' mana · Recharge : '+recipe.cooldown+' tour(s).</p><p>Risque au lancement : '+recipe.risk+' % · Chance de réussite de forge : '+(100-recipe.failure)+' %.</p><p>Matériaux : '+escapeHtml(forgeMaterialsText(school,costs))+'</p><p class="'+(canPay?"forge-affordable":"forge-unaffordable")+'">'+(canPay?"Matériaux suffisants pour commencer.":"Matériaux ou éclats insuffisants.")+'</p>';
+ $("createSpell").disabled=!canPay||!!state.run?.active||!!(state.battle&&!state.battle.over);
+}
+function forgeHistory(entry){
+ const forge=state.forge||(state.forge=createInitialForge());
+ forge.history.unshift(String(entry).slice(0,180));forge.history=forge.history.slice(0,12);
+}
+function forgeSpell(){
+ const name=$("customName").value.trim(),school=$("customSchool").value,effect=$("customEffect").value,mode=$("customRisk").value,catalyst=$("customCatalyst").value,power=+$("customPower").value;
+ if(name.length<3){popup("Nom trop court","Choisis un nom d'au moins 3 caractères.");return}
+ if(state.run?.active||state.battle&&!state.battle.over){popup("Forge inaccessible","Les Forges d'Ilmar sont hors d'atteinte pendant une expédition. Reviens au refuge.");return}
+ if(!FORGE_SCHOOLS.includes(school)||!["damage","heal","drain","shield","chaos"].includes(effect)){popup("Recette invalide","La signature ou l'effet choisi n'appartient pas au registre des Forges.");return}
+ if(power>forgePowerLimit()){popup("Puissance scellée","Ton niveau actuel permet une puissance maximale de "+forgePowerLimit()+".");return}
+ if(!forgeCatalystAvailable(school,catalyst)){popup("Catalyseur scellé","Ce procédé doit d'abord être découvert par la maîtrise de l'école ou la chronique d'Ilmar.");return}
+ const costs=forgeCosts(power,catalyst);
+ if(!forgeCanPay(school,costs)){popup("Composants manquants","La recette exige : "+forgeMaterialsText(school,costs)+".");return}
+ const forge=state.forge,schoolUsed=Math.min(forge.essence[school]||0,costs.essence),freeUsed=costs.essence-schoolUsed;
+ forge.dust-=costs.dust;forge.essence[school]-=schoolUsed;forge.unbound-=freeUsed;forge.cores-=costs.cores;state.gold-=costs.gold;
+ const recipe=forgeRecipe(school,effect,power,mode,catalyst);
+ if(Math.random()*100<recipe.failure){
+  forge.failures++;forge.dust=Math.min(100000,forge.dust+1);
+  const burn=mode==="high"?Math.max(8,Math.round(power*2)):mode==="medium"?Math.max(4,power):Math.max(2,Math.ceil(power/2));
+  const hpLoss=Math.min(burn,Math.max(0,state.hp-1));state.hp=Math.max(1,state.hp-hpLoss);
+  const entry="Échec — "+name+" : la matrice s'est rompue. −"+hpLoss+" PV, composants consommés ; 1 poussière récupérée.";
+  forgeHistory(entry);log(entry);renderAll();popup("La matrice se brise",entry+" Le Codex n'a pas inscrit le sort.");return;
+ }
+ const id="custom_"+Date.now()+"_"+forge.nextId++;
+ const spell={id,name,school,rank:recipe.modeName==="Stable"?"Forgé":recipe.modeName==="Instable"?"Renforcé":"Surchargé",level:1,cost:power*10,damage:recipe.damage,cooldown:recipe.cooldown,risk:recipe.risk,healAmount:recipe.healAmount,manaGain:recipe.manaGain,shieldAmount:recipe.shieldAmount,goldGain:recipe.goldGain,selfCost:recipe.selfCost,description:"Formule d'Ilmar : "+recipe.traitDescription+" "+$("customEffect").selectedOptions[0].text+".",incantation:"Arcanum "+name+" — "+school+" !",condition:"Création personnelle · recette des Forges d'Ilmar.",effect,forgeQuality:recipe.quality,forgeCatalyst:catalyst,forgePower:power};
+ state.custom.push(spell);state.known.push(id);forge.crafted++;forge.mastery[school]=Math.min(100000,(forge.mastery[school]||0)+(mode==="high"?2:1));
+ const mastery=forge.mastery[school],unlockMessage=mastery===2?" Le Fil d'Écho est désormais accessible.":mastery===4?" L'Éclat de Fracture a été découvert.":"";
+ const entry="Réussite — "+name+" : "+recipe.quality+", "+recipe.trait+", risque d'incantation "+recipe.risk+" %. Maîtrise "+school+" : "+mastery+"/6."+unlockMessage;
+ forgeHistory(entry);log(entry);$("customName").value="";renderAll();popup("Sort forgé avec succès",name+" rejoint ton Codex. La recette a consommé "+costs.gold+" éclats."+unlockMessage);
+}
+function dismantleForgeSpell(id){
+ if(state.run?.active||state.battle&&!state.battle.over){popup("Démantèlement impossible","Tu ne peux pas démonter une formule pendant une expédition.");return}
+ const index=state.custom.findIndex(spell=>spell.id===id);if(index<0)return;
+ const spell=state.custom[index];if(!confirm("Démanteler « "+spell.name+" » ? Le sort sera retiré du Codex et une partie des composants sera récupérée."))return;
+ const power=boundedNumber(spell.forgePower,2,1,10);state.custom.splice(index,1);state.known=state.known.filter(knownId=>knownId!==id);delete state.cooldowns[id];
+ const dust=Math.max(1,Math.floor(power/3));state.forge.dust=Math.min(100000,state.forge.dust+dust);state.forge.essence[spell.school]=Math.min(100000,(state.forge.essence[spell.school]||0)+1);
+ const entry="Démantèlement — "+spell.name+" : +"+dust+" poussière et +1 essence "+spell.school+".";forgeHistory(entry);log(entry);renderAll();popup("Formule démantelée",entry);
+}
+$("createSpell").onclick=forgeSpell;
 let musicOn=false;
 function updateSoundButton(){
  $("soundBtn").textContent="♫ Effets : "+(soundOn?"ON":"OFF");
