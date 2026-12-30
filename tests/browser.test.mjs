@@ -2175,6 +2175,197 @@ test("un sort à risque applique réellement son contrecoup et son tribut person
   }
 });
 
+
+test("le calcul du contrecoup couvre les sorts de base, avancés et les deux signatures secrètes", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const spells = await page.evaluate(() => {
+      state.campaign.awakened = true;
+      state.campaign.dissonanceAwakened = false;
+      renderAll();
+      state.campaign.awakened = false;
+      state.campaign.dissonanceAwakened = true;
+      renderAll();
+      return allSpells().filter(spell => Number.isFinite(spell.risk) && spell.risk > 0)
+        .map(spell => ({ id: spell.id, school: spell.school, cost: spell.cost, risk: spell.risk }));
+    });
+    assert.ok(spells.length >= 30, "Tous les sorts à risque doivent être inclus dans l'audit.");
+    assert.ok(spells.some(spell => spell.school === "Axiomance"));
+    assert.ok(spells.some(spell => spell.school === "Dissonance"));
+    for (const spell of spells) {
+      const penalty = await page.evaluate(({ cost, risk }) => calculateSpellBacklash(cost, risk), spell);
+      assert.ok(penalty.hp >= 4, spell.id + " doit infliger une perte de PV en cas d'échec.");
+      assert.ok(penalty.mana >= 3, spell.id + " doit infliger une perte de mana en cas d'échec.");
+    }
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la forge très risquée applique un contrecoup proportionnel à son risque", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible de la forge", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100,
+      mana: 200,
+      maxMana: 200,
+      known: ["eclipse", "prison", "custom_risk"],
+      custom: [{
+        id: "custom_risk", name: "Fournaise instable", school: "Ombre", rank: "Test",
+        level: 1, cost: 100, damage: 60, cooldown: 5, risk: 90, effect: "damage",
+        description: "Une création de test à risque extrême.", incantation: "Ignis!"
+      }],
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
+    }, "battle-custom-extreme-risk");
+    await page.locator('[data-view="combat"]').click();
+    const risky = page.locator('[data-combat-spell="custom_risk"]');
+    await risky.waitFor();
+    assert.match(await risky.locator("xpath=..").innerText(), /Contrecoup 90 % · −72 PV \/ −45 mana sur échec/);
+    await page.evaluate(() => { Math.random = () => 0; });
+    await risky.click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "28 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "55 / 200");
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "60 / 120 PV");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les contrecoups de Décret du silence et Couronne de l’Unique sont réellement sévères", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 1200, maxHp: 1200, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible des sceaux", kind: "wolf", hp: 1200, maxHp: 1200, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100, mana: 500, maxMana: 500, level: 10,
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: []
+      }
+    }, "battle-dissonance-all-backlashes");
+    await page.locator('[data-view="combat"]').click();
+    await page.evaluate(() => { Math.random = () => 0; });
+
+    await page.locator('[data-combat-spell="dissonance-decree"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "1124 / 1200 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "58 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "455 / 500");
+    await page.locator("#modalOk").click();
+
+    await page.locator("#endTurn").click();
+    await page.locator('[data-combat-spell="dissonance-crown"]').click();
+    assert.equal(await page.locator("#blockValue").innerText(), "88");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "8 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "377 / 500");
+    const logText = await page.locator("#fullLog").innerText();
+    assert.match(logText, /CONTRECOUP/);
+    assert.match(logText, /12 PV de tribut personnel/);
+    assert.match(logText, /14 PV de tribut personnel/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la Dissonance conserve sa puissance quand le jet de risque est favorable", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du sort risqué", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100, mana: 500, maxMana: 500,
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        awakened: false, dissonanceAwakened: true,
+        eventHistory: [], eventChoices: {}, storyFlags: []
+      }
+    }, "battle-dissonance-risk-success");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-combat-spell="dissonance-fracture"]').click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "80 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "426 / 500");
+    assert.doesNotMatch(await page.locator("#fullLog").innerText(), /CONTRECOUP/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le sacrifice du rêve de paix neutralise les contrecoups et tributs de Dissonance", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 1200, maxHp: 1200, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible du Souverain", kind: "wolf", hp: 1200, maxHp: 1200, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    await reloadWithSeededSave(page, {
+      hp: 100, mana: 500, maxMana: 500, level: 10,
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 6,
+        awakened: false, dissonanceAwakened: true,
+        eventHistory: ["dissonance-name", "dissonance-heart"],
+        eventChoices: { "dissonance-name": "inscribe", "dissonance-heart": "bind" },
+        storyFlags: ["dissonance-name-inscribed", "dissonance-codex-bound", "dissonance-peace-sacrificed"]
+      }
+    }, "battle-dissonance-mastered");
+    await page.locator('[data-view="combat"]').click();
+    await page.evaluate(() => { Math.random = () => 0; });
+
+    const fracture = page.locator('[data-combat-spell="dissonance-fracture"]');
+    assert.match(await fracture.locator("xpath=..").innerText(), /Dissonance maîtrisée · aucun contrecoup propre/);
+    assert.match(await fracture.locator("xpath=..").innerText(), /Tribut personnel neutralisé/);
+    await fracture.click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "100 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "426 / 500");
+
+    await page.locator("#endTurn").click();
+    await page.locator('[data-combat-spell="dissonance-decree"]').click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "100 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "394 / 500");
+
+    await page.locator("#endTurn").click();
+    await page.locator('[data-combat-spell="dissonance-crown"]').click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "100 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "330 / 500");
+    assert.equal(await page.locator("#blockValue").innerText(), "88");
+    assert.doesNotMatch(await page.locator("#fullLog").innerText(), /CONTRECOUP|tribut personnel/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
 test("le Pacte de la Dette prélève réellement son mana après un sort de combat", async () => {
   const { page, pageErrors } = await openGame();
   try {
