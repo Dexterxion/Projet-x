@@ -57,6 +57,18 @@ Le parcours demeure rejouable. La campagne narrative s'ouvre à certains paliers
 
 Le joueur choisit une seule des cinq signatures. Ce choix est obligatoire avant d'ouvrir les autres sections du jeu. Il détermine les premiers sorts accessibles et la couleur magique qui accompagnera les incantations.
 
+### Les incantations d'initiation
+
+Chaque signature donne accès à une incantation simple dès le premier choix. Les deux premières sont déjà connues des anciens grimoires ; les trois autres sont des formulations retrouvées par le Sans-Trace dans le Codex :
+
+- **Ombre : Éclipse des âmes** — frappe directe qui matérialise le Voile des traces.
+- **Temps : Sceau de l'éternité** — frappe arcanique portée par une boucle temporelle.
+- **Âme : Fil des vivants** — frappe légère qui restitue une petite quantité de mana.
+- **Réalité : Axiome brisé** — fissure une règle locale pour imposer une contradiction à la cible.
+- **Création : Éclat façonné** — projette un fragment de matière runique nouvellement formée.
+
+Ces sorts sont des points de départ, pas des versions réduites de la puissance ultime de chaque école. Les sorts de rang supérieur restent conditionnés par le niveau, les incantations, les pactes et les autres prérequis propres au Codex.
+
 ### Seconde signature — après les premières victoires
 
 Après avoir atteint le **niveau 2** et remporté **trois combats**, le joueur peut éveiller une deuxième signature différente de la première. Elle ne remplace pas la signature initiale : elle ouvre une seconde famille de sorts et offre davantage de réponses tactiques.
