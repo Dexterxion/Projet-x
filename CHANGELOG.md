@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## En préparation — phase 4 : extension du grimoire et des pactes
+
+- Six nouveaux sorts sont ajoutés avec des écoles, coûts, risques, recharges et conditions de déverrouillage distincts.
+- Les sceaux de ces sorts vérifient désormais plusieurs critères de progression (niveau, incantations, éclats et pactes conclus), au lieu du seul niveau.
+- Trois nouveaux contrats occultes introduisent le remboursement partiel de mana, une amplification offensive avec prélèvement périodique et une amélioration des soins avec tribut vital.
+- Les coûts à la conclusion et les prélèvements après incantation sont affichés explicitement ; les pactes actifs et leurs charges restent restaurés depuis la sauvegarde.
+- Ajout de tests Chromium sur les sceaux, les effets des trois nouveaux pactes et leur persistance.
+
+
 ## En préparation — phase 3 : progression des expéditions et boss
 
 - La carte affiche le nom des dix étapes, le parcours déjà choisi et le bilan des gardiens vaincus ; le cinquième étage propose un boss intermédiaire optionnel et le dixième impose le boss final.
