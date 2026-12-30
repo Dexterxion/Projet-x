@@ -6,9 +6,12 @@
 <meta name="theme-color" content="#100b18">
 <title>Codex des Sorts Interdits — Grimoire vivant</title>
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="assets/icons/codex.svg">
   <meta name="description" content="Un RPG roguelike de magie interdite, de sorts personnalisés et de combats tactiques.">
 </head>
 <body>
+<a class="skip-link" href="#gameMain">Passer à l’application</a>
 <header>
  <div class="header-actions"><button class="small secondary" id="soundBtn">♫ Son : OFF</button><button class="small secondary" id="saveBtn">Sauvegarder</button></div>
  <h1>☠ CODEX DES SORTS INTERDITS ☠</h1>
@@ -36,7 +39,7 @@
   <div class="actions"><button id="restBtn">Se reposer</button><button id="meditateBtn" class="secondary">Méditer</button></div>
   <p class="muted" style="font-size:12px">Le repos restaure les ressources, mais fait avancer les temps de recharge.</p>
   <hr style="border-color:var(--line);margin:18px 0">
-  <nav class="nav">
+  <nav class="nav" aria-label="Navigation principale">
    <button class="active" data-view="library">📖 Bibliothèque</button>
    <button data-view="combat">⚔️ Arène de combat</button>
    <button data-view="progress">🔒 Progression & sceaux</button>
@@ -44,14 +47,14 @@
    <button data-view="pacts">🩸 Pactes occultes</button>
    <button data-view="journal">📜 Journal du mage</button>
   </nav>
-  <h3>Chroniques récentes</h3><div class="log" id="miniLog"><p>Le Codex s'éveille...</p></div>
+  <h3>Chroniques récentes</h3><div class="log" id="miniLog" aria-live="polite" aria-relevant="additions text"><p>Le Codex s'éveille...</p></div>
  </aside>
 
- <main class="panel">
+ <main class="panel" id="gameMain">
   <section class="view active" id="library">
    <h2>📖 Bibliothèque interdite</h2>
    <p class="muted">Sélectionne un sort pour consulter ses arcanes. Les sorts scellés affichent leurs conditions.</p>
-   <input id="search" placeholder="Rechercher un sort ou une catégorie…">
+   <input id="search" type="search" aria-label="Rechercher dans la bibliothèque" placeholder="Rechercher un sort ou une catégorie…">
    <div class="tabs" id="filters">
     <button class="small active" data-filter="Tous">Tous</button><button class="small secondary" data-filter="Ombre">Ombre</button><button class="small secondary" data-filter="Temps">Temps</button><button class="small secondary" data-filter="Âme">Âme</button><button class="small secondary" data-filter="Réalité">Réalité</button><button class="small secondary" data-filter="Création">Création</button>
    </div>
@@ -81,7 +84,7 @@
     <div class="actions"><button id="potion" class="secondary">🧪 Utiliser une potion</button><button id="escape" class="danger">Abandonner l'expédition</button></div>
    </div>
    <div id="rewardPanel" class="reward-panel hidden"></div>
-   <h3>Journal de bataille</h3><div class="combat-feed" id="combatFeed"><p>La Flèche attend son prochain porteur…</p></div>
+   <h3>Journal de bataille</h3><div class="combat-feed" id="combatFeed" aria-live="polite" aria-relevant="additions"><p>La Flèche attend son prochain porteur…</p></div>
 </section>
 
   <section class="view" id="progress">
@@ -119,13 +122,19 @@
    <h2>📜 Journal du mage</h2>
    <p class="muted">Historique des incantations, blessures, découvertes et pactes.</p>
    <div class="log" id="fullLog" style="max-height:500px"></div>
-   <div class="actions"><button class="secondary" id="exportBtn">Exporter la sauvegarde</button><button class="danger" id="resetBtn">Réinitialiser la partie</button></div>
+   <div class="actions">
+    <button class="secondary" id="exportBtn" type="button">Exporter la sauvegarde</button>
+    <button class="secondary" id="importBtn" type="button">Importer une sauvegarde</button>
+    <input class="visually-hidden" id="importFile" type="file" accept=".json,application/json" aria-label="Choisir un fichier de sauvegarde JSON">
+    <button class="danger" id="resetBtn" type="button">Réinitialiser la partie</button>
+   </div>
+   <p class="muted" id="saveHelp">Les fichiers JSON du Codex jusqu’à 1 Mo sont acceptés. L’import remplace la partie actuelle après confirmation.</p>
   </section>
  </main>
 </div>
 <footer>CODEX ANCIEN · ÉDITION RPG · Progression et sacrifices entièrement fictifs</footer>
 
-<div class="modal" id="modal"><div class="modal-box"><h2 id="modalTitle">Le Codex murmure…</h2><p id="modalText"></p><div class="actions"><button id="modalOk">Sceller le destin</button></div></div></div>
+<div class="modal" id="modal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText"><h2 id="modalTitle">Le Codex murmure…</h2><p id="modalText"></p><div class="actions"><button id="modalOk">Sceller le destin</button></div></div></div>
 
 <script src="src/game.js" defer></script>
 
