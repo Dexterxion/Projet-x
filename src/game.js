@@ -344,7 +344,7 @@ function advanceFloor(){
 }
 function restartExpedition(){
  state.run=null;state.deck=makeStarterDeck();state.relics=[];state.battle=null;state.hp=state.maxHp;state.mana=state.maxMana;
- $("rewardPanel").classList.add("hidden");startBattle();
+ $("rewardPanel").classList.add("hidden");startBattle();renderStats();autoSave();
 }
 function showRunComplete(){
  let p=$("rewardPanel"),bosses=state.run?.bossesDefeated||0;p.classList.remove("hidden");
