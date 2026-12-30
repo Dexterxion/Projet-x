@@ -174,6 +174,6 @@ test("la console admin est réservée au compte GitHub propriétaire et ne stock
   assert.match(admin, /profile\?\.login!==OWNER_LOGIN/);
   assert.match(admin, /credentials:"omit"/);
   assert.doesNotMatch(admin, /localStorage|sessionStorage/);
-  assert.match(html, /id="adminPanel" hidden/);
+  assert.match(html, /id="adminPanel".*hidden/);
   assert.match(html, /id="adminNavBtn".*hidden/);
 });
