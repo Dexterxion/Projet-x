@@ -5,16 +5,10 @@
  const META={
   Ombre:{glyph:"☾",title:"Voile des traces",tone:"Le secret, la mémoire enfouie et ce qui survit dans l'absence.",starter:"eclipse",desc:"Voir ce que le monde dissimule, protéger les souvenirs ou les consumer."},
   Temps:{glyph:"◷",title:"Fil des instants",tone:"Le rythme, les boucles et le prix de chaque seconde reprise.",starter:"prison",desc:"Ralentir, suspendre ou relier des instants qui ne devraient plus se toucher."},
-  Âme:{glyph:"✧",title:"Souffle des vivants",tone:"La vie, la mort et la dignité de ce qui possède un nom.",starter:"soul-thread",desc:"Écouter les êtres, réparer les liens et négocier avec la frontière de la mort."},
-  Réalité:{glyph:"◇",title:"Loi des possibles",tone:"La vérité, les règles du monde et les conséquences de leur rupture.",starter:"reality-axiom",desc:"Déformer les lois, révéler les contradictions et imposer une possibilité au réel."},
-  Création:{glyph:"✿",title:"Graine première",tone:"La forme, la matière et la naissance de ce qui n'existait pas.",starter:"creation-spark",desc:"Façonner, assembler et donner une forme durable à une idée."}
+  Âme:{glyph:"✧",title:"Souffle des vivants",tone:"La vie, la mort et la dignité de ce qui possède un nom.",starter:"soulmend",desc:"Écouter les êtres, réparer les liens et négocier avec la frontière de la mort."},
+  Réalité:{glyph:"◇",title:"Loi des possibles",tone:"La vérité, les règles du monde et les conséquences de leur rupture.",starter:"mirror",desc:"Déformer les lois, révéler les contradictions et imposer une possibilité au réel."},
+  Création:{glyph:"✿",title:"Graine première",tone:"La forme, la matière et la naissance de ce qui n'existait pas.",starter:"nova",desc:"Façonner, assembler et donner une forme durable à une idée."}
  };
- const campaignStarterSpells=[
-  {id:"soul-thread",name:"Fil des vivants",school:"Âme",rank:"C",level:1,cost:18,damage:20,manaGain:8,cooldown:2,risk:3,description:"Un fil de lumière relie le mage à sa cible. L'impact prélève une faible énergie et en restitue une part au lanceur.",incantation:"Anima, tene meum filum !",condition:"Choisir la signature Âme.",effect:"drain"},
-  {id:"reality-axiom",name:"Axiome brisé",school:"Réalité",rank:"C",level:1,cost:20,damage:26,cooldown:2,risk:5,description:"Le mage fissure une règle locale du monde pour imposer une brève contradiction à sa cible.",incantation:"Lex Mundi, frangere !",condition:"Choisir la signature Réalité.",effect:"damage"},
-  {id:"creation-spark",name:"Éclat façonné",school:"Création",rank:"C",level:1,cost:20,damage:23,cooldown:2,risk:4,description:"Une petite forme runique naît dans la paume du mage avant d'être projetée comme un éclat de matière vive.",incantation:"Forma Prima, surge !",condition:"Choisir la signature Création.",effect:"damage"}
- ];
- campaignStarterSpells.forEach(spell=>{if(!baseSpells.some(existing=>existing.id===spell.id))baseSpells.push(spell)});
  const NEW_CAMPAIGN=()=>({
   primary:null,secondary:null,stage:0,
   resonance:{Ombre:0,Temps:0,"Âme":0,"Réalité":0,"Création":0},
