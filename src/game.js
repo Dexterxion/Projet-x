@@ -293,8 +293,7 @@ function renderMap(){
  document.querySelectorAll("[data-node]").forEach(el=>el.onclick=()=>chooseNode(el.dataset.node));
 }
 function startBattle(){
- soundChord([330,440,550],.2);
- soundChord([330,440,550],.2);
+ soundChord([220,330,440],.24);
  if(state.run){
   if(state.run.active){
    popup("Expédition en cours","Poursuis ton chemin sur la carte avant d'en commencer une autre.");
@@ -331,6 +330,7 @@ function enemyForEncounter(type,floor){
  return choices[Math.floor(Math.random()*choices.length)]||enemies[0];
 }
 function chooseNode(type){
+ soundUi();
  const r=state.run;if(!r||!r.active||r.pending)return;
  const allowed=r.floor===9?["boss"]:r.floor===4?["combat","elite","boss"]:r.floor%4===3?["rest","treasure"]:["combat","elite","event"];
  if(!allowed.includes(type))return;
@@ -367,12 +367,11 @@ function chooseNode(type){
 function playerAction(){return !!(state.battle&&!state.battle.over&&state.battle.energy>=0)}
 function playCard(uid){
  soundUi();
- soundUi();
  let b=state.battle;if(!playerAction())return;let ix=b.hand.findIndex(c=>c.uid===uid);if(ix<0)return;
  let c=b.hand[ix];if(c.cost>b.energy){battleFeed("Pas assez d'énergie pour cette carte.");return}
  b.energy-=c.cost;b.hand.splice(ix,1);b.discard.push(c);
  let bonus=c.type==="attack"&&(c.damage||0)>0&&state.relics.some(x=>x.effect==="damage")?2:0,damage=(c.damage||0)+bonus;
- if(damage){b.enemy.hp-=damage;battleFeed(c.name+" : "+damage+" dégâts.");const foe=$("enemyFighter");foe.classList.remove("hit");void foe.offsetWidth;foe.classList.add("hit");battleFx(c.type==="attack"?"✦ IMPACT ✦":"✧ ARCANES ✧")}
+ if(damage){b.enemy.hp-=damage;battleFeed(c.name+" : "+damage+" dégâts.");soundHit();const foe=$("enemyFighter");foe.classList.remove("hit");void foe.offsetWidth;foe.classList.add("hit");battleFx(c.type==="attack"?"✦ IMPACT ✦":"✧ ARCANES ✧")}
  if(c.block){b.block+=c.block;battleFeed("Blocage +"+c.block+".")}
  if(c.heal){state.hp=Math.min(state.maxHp,state.hp+c.heal);battleFeed("Tu récupères "+c.heal+" PV.")}
  if(c.weak){b.weak=Math.max(b.weak||0,c.weak);battleFeed("L'ennemi est affaibli.")}
@@ -385,7 +384,6 @@ function playCard(uid){
 }
 function endTurn(){
  sound(260,.14);
- sound(260,.14);
  let b=state.battle;if(!b||b.over)return;
  b.discard.push(...b.hand);b.hand=[];
  const cycle=(b.turn-1)%3,raw=enemyAttackDamage(b),piercingBreath=b.enemy.boss===true&&b.enemy.kind==="dragon"&&cycle===2;
@@ -393,13 +391,14 @@ function endTurn(){
  battleFeed(b.enemy.name+" — "+currentIntent()+". Dégâts reçus : "+dmg+".");
  state.hp=Math.max(0,state.hp-dmg);
  if(b.enemy.boss===true&&b.enemy.kind==="guardian"&&cycle===2){const drained=Math.min(8,state.mana);state.mana=Math.max(0,state.mana-8);battleFeed("Le sceau consume "+drained+" mana.");}
- if(dmg>0){$("playerFighter").classList.remove("hit");void $("playerFighter").offsetWidth;$("playerFighter").classList.add("hit");battleFx("−"+dmg+" PV")}
+ if(dmg>0){soundHit();$("playerFighter").classList.remove("hit");void $("playerFighter").offsetWidth;$("playerFighter").classList.add("hit");battleFx("−"+dmg+" PV")}
  b.block=0;b.weak=Math.max(0,b.weak-1);
- if(state.hp<=0){b.over=true;b.won=false;state.hp=1;state.mana=Math.min(state.maxMana,state.mana+15);battleFeed("Tu es vaincu. Le Codex te ramène à 1 PV.");state.run.active=false;state.run.failed=true;state.run.pending=null;showRunDefeat("Expédition interrompue");renderCombat();renderStats();return}
+ if(state.hp<=0){sound(82,.42);b.over=true;b.won=false;state.hp=1;state.mana=Math.min(state.maxMana,state.mana+15);battleFeed("Tu es vaincu. Le Codex te ramène à 1 PV.");state.run.active=false;state.run.failed=true;state.run.pending=null;showRunDefeat("Expédition interrompue");renderCombat();renderStats();return}
  b.turn++;b.energy=b.maxEnergy;drawCards(5);renderCombat();renderStats();
 }
 function winBattle(){
- let b=state.battle;if(!b||b.over)return;
+ let b=state.battle;
+ soundVictory();if(!b||b.over)return;
  b.enemy.hp=0;b.over=true;b.won=true;state.wins++;
  let gold=b.enemy.gold*(state.relics.some(x=>x.effect==="gold")?1.5:1);
  state.gold+=Math.round(gold);
@@ -457,6 +456,7 @@ function offerRelic(){
 }
 function advanceFloor(){
  if(!state.run)return;
+ sound(520,.16);
  state.run.floor++;state.run.pending=null;state.run.rewardClaimed=false;state.run.relicRewardClaimed=false;state.battle=null;
  $("combatPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");$("rewardPanel").classList.add("hidden");
  if(state.run.floor>=10){state.run.active=false;state.run.completed=true;showRunComplete();return}
@@ -467,11 +467,13 @@ function restartExpedition(){
  $("rewardPanel").classList.add("hidden");startBattle();renderStats();autoSave();
 }
 function showRunComplete(){
+ soundVictory();
  let p=$("rewardPanel"),bosses=state.run?.bossesDefeated||0;p.classList.remove("hidden");
  p.innerHTML='<h3>🏆 La Flèche est conquise !</h3><p>Tu as traversé les dix étages et vaincu le Drake du dernier sceau.</p><p>Gardiens vaincus : <b>'+bosses+' / 2</b>. '+(bosses===2?"Tu as aussi brisé le sceau du Gardien intermédiaire.":"Le Gardien intermédiaire a été laissé derrière toi.")+'</p><p>Le Codex reconnaît ta victoire et conserve le bilan de ton expédition.</p><button id="newRun">Nouvelle expédition</button>';
  $("newRun").onclick=restartExpedition;
 }
 function showRunDefeat(title="Expédition terminée"){
+ sound(90,.38);
  let p=$("rewardPanel"),bosses=state.run?.bossesDefeated||0;p.classList.remove("hidden");
  p.innerHTML='<h3>☠ '+escapeHtml(title)+'</h3><p>La Flèche t’a repoussé à l’étage '+Math.min(10,(state.run?.floor||0)+1)+'. Gardiens vaincus : <b>'+bosses+' / 2</b>.</p><p>Rassemble tes forces et prépare une nouvelle expédition.</p><button id="newRun">Recommencer la Flèche</button>';
  $("newRun").onclick=restartExpedition;
