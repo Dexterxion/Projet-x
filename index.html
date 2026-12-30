@@ -40,7 +40,8 @@
   <p class="muted" style="font-size:12px">Le repos restaure les ressources, mais fait avancer les temps de recharge.</p>
   <hr style="border-color:var(--line);margin:18px 0">
   <nav class="nav" aria-label="Navigation principale">
-   <button class="active" data-view="library">📖 Bibliothèque</button>
+   <button class="active" data-view="campaign">📜 Campagne</button>
+   <button data-view="library">📖 Bibliothèque</button>
    <button data-view="combat">⚔️ Arène de combat</button>
    <button data-view="progress">🔒 Progression & sceaux</button>
    <button data-view="forge">⚗ Forge de sorts</button>
@@ -51,12 +52,18 @@
  </aside>
 
  <main class="panel" id="gameMain" tabindex="-1">
+  <section class="view active" id="campaign">
+   <h2>📜 Les Routes de la Première Aube</h2>
+   <p class="muted">Une campagne roguelike de Néréa : tes victoires, tes choix et tes signatures façonnent le récit.</p>
+   <div id="campaignContent" class="campaign-content"></div>
+   <div id="campaignProgress" class="campaign-progress"></div>
+  </section>
   <section class="view active" id="library">
    <h2>📖 Bibliothèque interdite</h2>
    <p class="muted">Sélectionne un sort pour consulter ses arcanes. Les sorts scellés affichent leurs conditions.</p>
    <input id="search" type="search" aria-label="Rechercher dans la bibliothèque" placeholder="Rechercher un sort ou une catégorie…">
    <div class="tabs" id="filters">
-    <button class="small active" data-filter="Tous">Tous</button><button class="small secondary" data-filter="Ombre">Ombre</button><button class="small secondary" data-filter="Temps">Temps</button><button class="small secondary" data-filter="Âme">Âme</button><button class="small secondary" data-filter="Réalité">Réalité</button><button class="small secondary" data-filter="Création">Création</button>
+    <button class="small active" data-filter="Tous">Tous</button><button class="small secondary" data-filter="Ombre">Ombre</button><button class="small secondary" data-filter="Temps">Temps</button><button class="small secondary" data-filter="Âme">Âme</button><button class="small secondary" data-filter="Réalité">Réalité</button><button class="small secondary" data-filter="Création">Création</button><button class="small secondary" data-filter="Axiomance">Axiomance</button>
    </div>
    <div class="spell-grid" id="spellList"></div>
    <div class="detail hidden" id="spellDetail"></div>
@@ -154,6 +161,7 @@
 <script src="src/game.js" defer></script>
 
 <script src="src/combat-extension.js" defer></script>
+<script src="src/campaign.js" defer></script>
 
 </body>
 </html>
