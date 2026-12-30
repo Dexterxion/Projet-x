@@ -445,7 +445,7 @@ test("une potion restaure 25 PV et ne peut pas être utilisée deux fois", async
 });
 
 
-async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak = 0, relics = [] } = {}) {
+async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak = 0, relics = [], run = { active: true, floor: 0, route: [], pending: "combat" }, gold = 0, battleOverride = undefined } = {}) {
   const starterCard = card === undefined ? {
     id: "strike",
     uid: "phase1_card",
@@ -474,7 +474,7 @@ async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak
     maxMana: 100,
     hp: 100,
     maxHp: 100,
-    gold: 0,
+    gold,
     casts: 0,
     pactsDone: 0,
     known: ["eclipse", "prison"],
@@ -483,10 +483,10 @@ async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak
     logs: [],
     potions: 2,
     wins: 0,
-    run: { active: true, floor: 0, route: [] },
+    run,
     deck: starterCard ? [starterCard] : [],
     relics,
-    battle: {
+    battle: battleOverride === undefined ? {
       enemy: battleEnemy,
       turn,
       over: false,
@@ -500,7 +500,7 @@ async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak
       hand: starterCard ? [starterCard] : [],
       draw: [],
       discard: []
-    },
+    } : battleOverride,
     saveVersion: 2
   };
   await page.addInitScript(data => {
@@ -623,6 +623,68 @@ test("une double activation de la récompense ne fait avancer qu'un seul étage"
       button.click();
     });
     assert.equal(await page.locator("#runMap .map-node.current small").innerText(), "Étage 2");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("la récompense d'une victoire est restaurée après rechargement sans rejouer le combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: {
+        id: "strike",
+        uid: "finish_before_reload",
+        name: "Frappe runique",
+        type: "attack",
+        cost: 1,
+        desc: "Inflige 6 dégâts.",
+        icon: "⚔️",
+        damage: 6
+      },
+      enemy: { hp: 1, maxHp: 48 }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="finish_before_reload"]').click();
+    const winsBeforeReload = await page.locator("#wins").innerText();
+    const goldBeforeReload = await page.locator("#gold").innerText();
+    assert.equal(await page.locator("#continueRun").isVisible(), true);
+
+    await page.reload({ waitUntil: "load" });
+    assert.equal(await page.locator("#continueRun").isVisible(), true);
+    assert.equal(await page.locator("#wins").innerText(), winsBeforeReload);
+    assert.equal(await page.locator("#gold").innerText(), goldBeforeReload);
+    await page.locator("#continueRun").click();
+    assert.equal(await page.locator("#runMap .map-node.current small").innerText(), "Étage 2");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une récompense de trésor en attente n'est pas créditée deux fois après rechargement", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      battleOverride: null,
+      gold: 37,
+      run: {
+        active: true,
+        floor: 3,
+        route: ["combat", "combat", "combat", "treasure"],
+        pending: "treasure",
+        rewardClaimed: false,
+        relicRewardClaimed: false
+      },
+      relics: [{ id: "fang" }, { id: "heart" }, { id: "battery" }, { id: "purse" }]
+    });
+    assert.equal(await page.locator("#continueRun").isVisible(), true);
+    await page.reload({ waitUntil: "load" });
+    assert.equal(await page.locator("#gold").innerText(), "57");
+    assert.equal(await page.locator("#runMap .map-node.current small").innerText(), "Étage 5");
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
