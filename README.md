@@ -14,7 +14,7 @@ Le dépôt contient un prototype solo en évolution. Les fonctionnalités décri
 
 - Bibliothèque de sorts, rangs, coûts en mana, risques et temps de recharge.
 - Déblocage de sorts par progression et conditions.
-- Campagne roguelike persistante « Les Routes de la Première Aube » avec choix narratifs et résonances.
+- Campagne roguelike persistante « Les Routes de la Première Aube » avec personnages récurrents, épreuves de signature, choix narratifs et résonances.
 - Forge de sorts personnalisés.
 - Pactes occultes avec bonus et contreparties fictives.
 - Progression du personnage : niveau, expérience, vitalité, mana et éclats.
