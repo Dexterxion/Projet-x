@@ -125,6 +125,9 @@ test("la campagne possède cinq signatures, une seconde école et une voie secr�
   for (const school of ["Ombre", "Temps", "Âme", "Réalité", "Création"]) {
     assert.match(campaign, new RegExp(school));
   }
+  assert.match(campaign, /soul-thread/);
+  assert.match(campaign, /reality-axiom/);
+  assert.match(campaign, /creation-spark/);
   assert.match(campaign, /function choosePrimary/);
   assert.match(campaign, /function chooseSecondary/);
   assert.match(campaign, /function fusionChecks/);
