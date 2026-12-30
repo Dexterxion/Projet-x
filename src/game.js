@@ -18,8 +18,29 @@ function createInitialState(){
 let state=createInitialState();
 let selected=null, soundOn=false,audioCtx=null;
 function log(msg){state.logs.unshift("Tour "+state.turn+" — "+msg);state.logs=state.logs.slice(0,80);renderLogs()}
-function popup(title,msg){$("modalTitle").textContent=title;$("modalText").textContent=msg;$("modal").classList.add("open")}
-$("modalOk").onclick=()=>$("modal").classList.remove("open");
+let modalReturnFocus=null;
+function closePopup(){
+ $("modal").classList.remove("open");
+ if(modalReturnFocus?.isConnected)modalReturnFocus.focus();
+ modalReturnFocus=null;
+}
+function popup(title,msg){
+ modalReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+ $("modalTitle").textContent=title;
+ $("modalText").textContent=msg;
+ $("modal").classList.add("open");
+ $("modalOk").focus();
+}
+$("modalOk").onclick=closePopup;
+$("modal").addEventListener("keydown",event=>{
+ if(event.key==="Escape"){event.preventDefault();closePopup();return}
+ if(event.key!=="Tab")return;
+ const controls=[...$("modal").querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length);
+ if(!controls.length)return;
+ const first=controls[0],last=controls[controls.length-1];
+ if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+ else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+});
 function allSpells(){return [...baseSpells,...state.custom]}
 function rankName(){return ["I — Novice","II — Initié","III — Arcaniste","IV — Maître","V — Archonte"][Math.min(state.level-1,4)]}
 function renderStats(){
