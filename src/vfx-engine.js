@@ -273,7 +273,8 @@
     "Temps":    { className: "school-time", glyph: "◷" },
     "Âme":      { className: "school-soul", glyph: "✧" },
     "Réalité":  { className: "school-reality", glyph: "◇" },
-    "Création": { className: "school-creation", glyph: "✿" }
+    "Création": { className: "school-creation", glyph: "✿" },
+    "Axiomance": { className: "school-axiomance", glyph: "✥" }
   };
 
   function spell(school, targetSelector = "#spellDetail") {
