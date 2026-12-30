@@ -2277,9 +2277,10 @@ test("les contrecoups de Décret du silence et Couronne de l’Unique sont réel
     assert.equal(await page.locator("#combatPlayerHpText").innerText(), "7 / 100 PV");
     assert.equal(await page.locator("#manaText").innerText(), "377 / 500");
     const logText = await page.locator("#fullLog").innerText();
+    const battleLogText = await page.locator("#combatFeed").innerText();
     assert.match(logText, /CONTRECOUP/);
-    assert.match(logText, /12 PV de tribut personnel/);
-    assert.match(logText, /14 PV de tribut personnel/);
+    assert.match(battleLogText, /12 PV de tribut personnel/);
+    assert.match(battleLogText, /14 PV de tribut personnel/);
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
