@@ -1281,3 +1281,111 @@ test("le Pacte de la Chair renforce les soins et prélève sa contrepartie", asy
     await page.close();
   }
 });
+
+
+test("l'expérience provient des victoires, pas des incantations ou de la méditation", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator('[data-spell="eclipse"]').click();
+    await page.locator("#castBtn").click();
+    assert.equal(await page.locator("#xpText").innerText(), "0 / 100");
+
+    await page.locator("#meditateBtn").click();
+    assert.equal(await page.locator("#manaText").innerText(), "100 / 100");
+    assert.equal(await page.locator("#xpText").innerText(), "0 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une victoire accorde l'expérience, fait évoluer le rang et donne un point d'ascension", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const finisher = { id: "finisher", uid: "level_up_finisher", name: "Finisseur de test", type: "attack", cost: 0, desc: "Vainc la cible.", icon: "⚖️", damage: 5 };
+    await installCombatSave(page, {
+      card: finisher,
+      enemy: { name: "Cible d'ascension", hp: 1, maxHp: 48, xp: 125, gold: 0 },
+      run: { active: true, floor: 0, route: [], pending: "combat" }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="level_up_finisher"]').click();
+    await page.locator("#modalOk").click();
+    assert.equal(await page.locator("#level").innerText(), "2");
+    assert.equal(await page.locator("#xpText").innerText(), "25 / 175");
+    await page.locator('[data-view="progress"]').click();
+    assert.equal(await page.locator("#ascensionPoints").innerText(), "1");
+    assert.match(await page.locator("#rankText").innerText(), /Novice/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("un point d'ascension améliore la vitalité et persiste dans la sauvegarde", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 2,
+      xp: 25,
+      hp: 80,
+      maxHp: 105,
+      ascensionPoints: 1,
+      attributes: { vitality: 0, mana: 0, arcane: 0 }
+    }, "ascension-vitalite");
+    await page.locator('[data-view="progress"]').click();
+    await page.locator("#upgradeVitality").click();
+    assert.equal(await page.locator("#hpText").innerText(), "92 / 117");
+    assert.equal(await page.locator("#ascensionPoints").innerText(), "0");
+    await page.reload({ waitUntil: "load" });
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.attributes.vitality, 1);
+    assert.equal(saved.ascensionPoints, 0);
+    assert.equal(await page.locator("#hpText").innerText(), "92 / 117");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la maîtrise arcanique augmente les dégâts des sorts sans créer d'expérience artificielle", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 2,
+      ascensionPoints: 1,
+      attributes: { vitality: 0, mana: 0, arcane: 0 }
+    }, "ascension-maitrise");
+    await page.locator('[data-view="progress"]').click();
+    await page.locator("#upgradeArcane").click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-spell="eclipse"]').click();
+    await page.locator("#castBtn").click();
+    assert.match(await page.locator("#fullLog").innerText(), /35 dégâts magiques/);
+    assert.equal(await page.locator("#xpText").innerText(), "0 / 175");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une ancienne sauvegarde reçoit rétroactivement ses points d'ascension", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 4,
+      xp: 80,
+      ascensionPoints: undefined,
+      attributes: undefined
+    }, "migration-ancien-leveling");
+    await page.locator('[data-view="progress"]').click();
+    assert.equal(await page.locator("#ascensionPoints").innerText(), "3");
+    assert.match(await page.locator("#levelProgressText").innerText(), /80 \/ 336 XP/);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.saveVersion, 3);
+    assert.equal(saved.ascensionPoints, 3);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
