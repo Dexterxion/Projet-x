@@ -276,7 +276,7 @@ function renderMap(){
  $("runMap").innerHTML=html;
  document.querySelectorAll("[data-node]").forEach(el=>el.onclick=()=>chooseNode(el.dataset.node));
 }
-function startBattle(){
+function startBattle(){\n soundChord([330,440,550],.2);
  if(state.run){
   if(state.run.active){
    popup("Expédition en cours","Poursuis ton chemin sur la carte avant d'en commencer une autre.");
@@ -347,7 +347,7 @@ function chooseNode(type){
  renderCombat();
 }
 function playerAction(){return !!(state.battle&&!state.battle.over&&state.battle.energy>=0)}
-function playCard(uid){
+function playCard(uid){\n soundUi();
  let b=state.battle;if(!playerAction())return;let ix=b.hand.findIndex(c=>c.uid===uid);if(ix<0)return;
  let c=b.hand[ix];if(c.cost>b.energy){battleFeed("Pas assez d'énergie pour cette carte.");return}
  b.energy-=c.cost;b.hand.splice(ix,1);b.discard.push(c);
@@ -363,7 +363,7 @@ function playCard(uid){
  if(b.enemy.hp<=0){winBattle();return}
  renderCombat();
 }
-function endTurn(){
+function endTurn(){\n sound(260,.14);
  let b=state.battle;if(!b||b.over)return;
  b.discard.push(...b.hand);b.hand=[];
  const cycle=(b.turn-1)%3,raw=enemyAttackDamage(b),piercingBreath=b.enemy.boss===true&&b.enemy.kind==="dragon"&&cycle===2;
@@ -484,9 +484,9 @@ function renderAll(){renderStats();renderLevelProgression();document.querySelect
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view))});
 document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll("#filters button").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});renderLibrary();autoSave()});
 $("search").oninput=renderLibrary;
-$("upgradeVitality").onclick=()=>allocateAttribute("vitality");
-$("upgradeMana").onclick=()=>allocateAttribute("mana");
-$("upgradeArcane").onclick=()=>allocateAttribute("arcane");
+$("upgradeVitality").onclick=()=>{soundUi();allocateAttribute("vitality")};
+$("upgradeMana").onclick=()=>{soundUi();allocateAttribute("mana")};
+$("upgradeArcane").onclick=()=>{soundUi();allocateAttribute("arcane")};
 $("mageName").onchange=()=>{state.name=$("mageName").value.trim()||"Mage sans nom";log("Le porteur du Codex se nomme désormais "+state.name+".")};
 $("restBtn").onclick=()=>{if(state.run?.active){popup("Repos indisponible","Pendant une expédition, utilise les sanctuaires de la carte pour récupérer ta vitalité.");return}state.turn++;state.hp=Math.min(state.maxHp,state.hp+35);state.mana=Math.min(state.maxMana,state.mana+45);tickCooldowns();log("Repos au Codex : +35 vitalité, +45 mana. Les recharges avancent d'un tour.");renderAll()};
 $("meditateBtn").onclick=()=>{if(state.run?.active){popup("Méditation indisponible","La méditation est réservée au refuge, hors expédition.");return}state.turn++;state.mana=Math.min(state.maxMana,state.mana+30);tickCooldowns();log("Méditation au Codex : +30 mana. Aucune expérience n'est accordée hors combat.");renderAll()};
