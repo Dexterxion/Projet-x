@@ -4,7 +4,7 @@
   "private": false,
   "description": "Prototype de RPG roguelike de navigateur autour d'un grimoire vivant.",
   "scripts": {
-    "check:js": "node --check src/vfx-engine.js && node --check src/audio-engine.js && node --check src/game.js && node --check src/combat-extension.js && node --check src/campaign.js",
+    "check:js": "node --check src/vfx-engine.js && node --check src/audio-engine.js && node --check src/game.js && node --check src/combat-extension.js && node --check src/campaign.js && node --check src/admin.js",
     "test": "npm run check:js && node --test"
   },
   "engines": {
