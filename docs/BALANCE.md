@@ -40,7 +40,7 @@ La forge est désormais une boucle persistante de récolte, fabrication, maîtri
 | Éclats | 4 par point de puissance. |
 | Mana d'incantation | 10 par point de puissance ; dépensé plus tard au lancement, pas pendant la fabrication. |
 
-Les chances de rupture de matrice sont de 5 % pour la soudure stable, 18 % pour la tension contrôlée et 32 % pour la surcharge, avant bonus de maîtrise et de catalyseur. L'échec consomme les composants, restitue 1 poussière et inflige respectivement au moins 2, 4 ou 8 PV selon la méthode. La formule n'est créée que si la fabrication réussit.
+Les chances de rupture de matrice sont de 5 % pour la soudure stable, 18 % pour la tension contrôlée et 32 % pour la surcharge, avant bonus de maîtrise et de catalyseur. Chaque fragment libre utilisé à la place d'une essence spécialisée ajoute 4 points au risque de rupture et 2 points au risque d'incantation : il permet de bricoler une recette, mais la rend moins précise. L'échec consomme les composants, restitue 1 poussière et inflige respectivement au moins 2, 4 ou 8 PV selon la méthode. La formule n'est créée que si la fabrication réussit.
 
 Chaque création réussie augmente la maîtrise de son école de 1 point (2 pour une surcharge). La maîtrise réduit le risque d'échec de fabrication de 2 points par niveau, jusqu'à 12 points. Au seuil 2, le Fil d'Écho réduit le risque d'incantation de 10 points et ajoute 1 tour de recharge ; au seuil 4, l'Éclat de Fracture augmente le rendement de 20 %, ajoute 12 points de risque d'incantation et un tribut vital, tout en augmentant le risque de rupture de 14 points. Le Noyau harmonique d'Ilmar est réservé au choix narratif de partage de la formule de Création.
 
