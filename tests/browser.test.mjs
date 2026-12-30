@@ -1589,22 +1589,34 @@ test("les cinq écoles déclenchent chacune une signature visuelle lors de l'inc
 });
 
 
-test("la campagne impose une première signature parmi les cinq écoles", async () => {
+test("les cinq signatures donnent chacune une incantation de départ et verrouillent les écoles non choisies", async () => {
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
-  await page.goto(baseUrl, { waitUntil: "load" });
+  const choices = [
+    ["Ombre", "eclipse"],
+    ["Temps", "prison"],
+    ["Âme", "soul-thread"],
+    ["Réalité", "reality-axiom"],
+    ["Création", "creation-spark"]
+  ];
   try {
-    await page.locator("#campaignContent [data-primary]").first().waitFor({ timeout: 8000 });
-    assert.equal(await page.locator("#campaignContent [data-primary]").count(), 5);
-    assert.equal(await page.locator("#campaign").evaluate(el => el.classList.contains("active")), true);
-    await page.locator('#campaignContent [data-primary="Âme"]').click();
-    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
-    assert.equal(save.campaign.primary, "Âme");
-    assert.ok(save.known.includes("soul-thread"));
-    await page.locator('#spellList [data-spell="soul-thread"]').waitFor();
-    assert.equal(await page.locator('#spellList [data-spell="soul-thread"]').evaluate(el => el.classList.contains("locked")), false);
+    for (let index = 0; index < choices.length; index++) {
+      await page.goto(baseUrl, { waitUntil: "load" });
+      await page.locator("#campaignContent [data-primary]").first().waitFor({ timeout: 8000 });
+      assert.equal(await page.locator("#campaignContent [data-primary]").count(), 5);
+      assert.equal(await page.locator("#campaign").evaluate(el => el.classList.contains("active")), true);
+      const [school, starter] = choices[index];
+      await page.locator('#campaignContent [data-primary="' + school + '"]').click();
+      const result = await page.evaluate(id => {
+        const save = JSON.parse(localStorage.getItem("forbiddenCodexSave"));
+        const card = document.querySelector('#spellList [data-spell="' + id + '"]');
+        return { primary: save.campaign.primary, known: save.known.includes(id), unlocked: !!card && !card.classList.contains("locked") };
+      }, starter);
+      assert.deepEqual(result, { primary: school, known: true, unlocked: true }, school);
+      if (index < choices.length - 1) await page.evaluate(() => localStorage.removeItem("forbiddenCodexSave"));
+    }
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
