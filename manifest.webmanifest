@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Codex des Sorts Interdits",
+  "short_name": "Codex Interdit",
+  "description": "Un RPG roguelike de magie interdite, de sorts personnalisés et de combats tactiques.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#100b18",
+  "theme_color": "#100b18",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "assets/icons/codex.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
