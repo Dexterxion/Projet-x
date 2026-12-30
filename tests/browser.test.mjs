@@ -443,3 +443,188 @@ test("une potion restaure 25 PV et ne peut pas être utilisée deux fois", async
     await page.close();
   }
 });
+
+
+async function installCombatSave(page, { card = null, enemy = {}, turn = 1, weak = 0, relics = [] } = {}) {
+  const starterCard = card ?? {
+    id: "strike",
+    uid: "phase1_card",
+    name: "Frappe runique",
+    type: "attack",
+    cost: 1,
+    desc: "Inflige 6 dégâts.",
+    icon: "⚔️",
+    damage: 6
+  };
+  const battleEnemy = {
+    name: "Cible de l'audit",
+    kind: "wolf",
+    hp: 48,
+    maxHp: 48,
+    atk: 8,
+    xp: 0,
+    gold: 0,
+    ...enemy
+  };
+  const save = {
+    name: "Mage audit",
+    level: 1,
+    xp: 0,
+    mana: 100,
+    maxMana: 100,
+    hp: 100,
+    maxHp: 100,
+    gold: 0,
+    casts: 0,
+    pactsDone: 0,
+    known: ["eclipse", "prison"],
+    custom: [],
+    cooldowns: {},
+    logs: [],
+    potions: 2,
+    wins: 0,
+    run: { active: true, floor: 0, route: [] },
+    deck: starterCard ? [starterCard] : [],
+    relics,
+    battle: {
+      enemy: battleEnemy,
+      turn,
+      over: false,
+      won: false,
+      block: 0,
+      energy: 3,
+      maxEnergy: 3,
+      weak,
+      poison: 0,
+      burn: 0,
+      hand: starterCard ? [starterCard] : [],
+      draw: [],
+      discard: []
+    },
+    saveVersion: 2
+  };
+  await page.addInitScript(data => {
+    localStorage.setItem("forbiddenCodexSave", JSON.stringify(data));
+  }, save);
+  await page.reload({ waitUntil: "load" });
+  await page.locator("#combatPanel").waitFor({ state: "attached" });
+}
+
+test("la relique offensive n'ajoute pas de dégâts aux cartes défensives", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: {
+        id: "defend",
+        uid: "defend_with_fang",
+        name: "Garde gravée",
+        type: "skill",
+        cost: 1,
+        desc: "Gagne 5 blocage.",
+        icon: "🛡️",
+        block: 5
+      },
+      relics: [{ id: "fang" }]
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="defend_with_fang"]').click();
+    assert.equal(await page.locator("#blockValue").innerText(), "5");
+    assert.match(await page.locator("#combatEnemyHpText").innerText(), /^48 \/ 48/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la relique offensive augmente bien les dégâts des attaques", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: {
+        id: "strike",
+        uid: "strike_with_fang",
+        name: "Frappe runique",
+        type: "attack",
+        cost: 1,
+        desc: "Inflige 6 dégâts.",
+        icon: "⚔️",
+        damage: 6
+      },
+      relics: [{ id: "fang" }]
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="strike_with_fang"]').click();
+    assert.match(await page.locator("#combatEnemyHpText").innerText(), /^40 \/ 48/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("un type d'ennemi importé ne peut pas injecter d'attribut HTML", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { kind: 'wolf" onmouseover="window.__phase1Xss=true' }
+    });
+    await page.locator('[data-view="combat"]').click();
+    const sprite = page.locator("#enemySprite [data-creature]");
+    assert.equal(await sprite.getAttribute("data-creature"), "skull");
+    assert.equal(await sprite.getAttribute("onmouseover"), null);
+    assert.equal(await page.evaluate(() => window.__phase1Xss === true), false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'intention affichée correspond aux dégâts réels d'une attaque renforcée", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { kind: "dragon", atk: 10 },
+      turn: 2,
+      weak: 1
+    });
+    await page.locator('[data-view="combat"]').click();
+    assert.equal(await page.locator("#enemyIntent").innerText(), "Attaque renforcée : 13 dégâts");
+    await page.locator("#endTurn").click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "87 / 100 PV");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une double activation de la récompense ne fait avancer qu'un seul étage", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: {
+        id: "strike",
+        uid: "finish_target",
+        name: "Frappe runique",
+        type: "attack",
+        cost: 1,
+        desc: "Inflige 6 dégâts.",
+        icon: "⚔️",
+        damage: 6
+      },
+      enemy: { hp: 1, maxHp: 48 }
+    });
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('#combatDeck [data-card="finish_target"]').click();
+    assert.equal(await page.locator("#continueRun").isVisible(), true);
+    await page.evaluate(() => {
+      const button = document.querySelector("#continueRun");
+      button.click();
+      button.click();
+    });
+    assert.equal(await page.locator("#runMap .map-node.current small").innerText(), "Étage 2");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
