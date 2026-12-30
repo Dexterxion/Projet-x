@@ -9,6 +9,7 @@ const routes = new Map([
   ["/", "index.html"],
   ["/index.html", "index.html"],
   ["/assets/css/style.css", "assets/css/style.css"],
+  ["/src/audio-engine.js", "src/audio-engine.js"],
   ["/src/game.js", "src/game.js"],
   ["/src/combat-extension.js", "src/combat-extension.js"],
   ["/manifest.webmanifest", "manifest.webmanifest"],
@@ -1450,7 +1451,7 @@ test("le moteur sonore produit un retour après activation volontaire", async ()
       }
       createGain() {
         return {
-          gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+          gain: { value: 1, setValueAtTime() {}, setTargetAtTime() {}, exponentialRampToValueAtTime() {} },
           connect() {}
         };
       }
@@ -1473,6 +1474,28 @@ test("le moteur sonore produit un retour après activation volontaire", async ()
     const startsAfterCast = await page.evaluate(() => window.__codexAudioStarts);
     assert.ok(startsAfterCast > startsAfterEnable);
     assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("les effets audio et la musique roguelite sont indépendants et activables", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator("#soundBtn").click();
+    assert.equal(await page.locator("#soundBtn").getAttribute("aria-pressed"), "true");
+    await page.locator("#musicBtn").click();
+    assert.equal(await page.locator("#musicBtn").getAttribute("aria-pressed"), "true");
+    assert.deepEqual(pageErrors, []);
+    const audioState = await page.evaluate(() => ({
+      sfx: localStorage.getItem("codexSoundEnabled"),
+      music: localStorage.getItem("codexMusicEnabled"),
+      engine: typeof window.CodexAudio?.play
+    }));
+    assert.deepEqual(audioState, { sfx: "true", music: "true", engine: "function" });
+    await page.locator("#musicBtn").click();
+    assert.equal(await page.locator("#musicBtn").getAttribute("aria-pressed"), "false");
   } finally {
     await page.close();
   }
