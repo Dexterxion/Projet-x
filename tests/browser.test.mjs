@@ -78,7 +78,17 @@ async function openGame() {
     Math.random = () => 0.99;
   });
   await page.goto(baseUrl, { waitUntil: "load" });
-  await page.locator('#campaignContent [data-primary="Ombre"]').waitFor();
+  try {
+    await page.locator('#campaignContent [data-primary="Ombre"]').waitFor({ timeout: 8000 });
+  } catch (error) {
+    const debug = await page.evaluate(() => ({
+      campaignPanel: !!document.querySelector("#campaignContent"),
+      campaignText: document.querySelector("#campaignContent")?.innerText?.slice(0, 400),
+      scripts: [...document.scripts].map(script => script.src).filter(Boolean),
+      campaignResource: performance.getEntriesByType("resource").filter(entry => entry.name.includes("campaign.js")).map(entry => entry.name)
+    }));
+    throw new Error("Initialisation de la campagne impossible. " + JSON.stringify({ debug, pageErrors }), { cause: error });
+  }
   await page.locator('#campaignContent [data-primary="Ombre"]').click();
   await page.locator("#spellList [data-spell]").first().waitFor();
   await page.locator('[data-view="library"]').click();
@@ -1584,7 +1594,7 @@ test("la campagne impose une première signature parmi les cinq écoles", async 
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto(baseUrl, { waitUntil: "load" });
   try {
-    await page.locator("#campaignContent [data-primary]").first().waitFor();
+    await page.locator("#campaignContent [data-primary]").first().waitFor({ timeout: 8000 });
     assert.equal(await page.locator("#campaignContent [data-primary]").count(), 5);
     assert.equal(await page.locator("#campaign").evaluate(el => el.classList.contains("active")), true);
     await page.locator('#campaignContent [data-primary="Âme"]').click();
