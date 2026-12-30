@@ -150,7 +150,7 @@ $("startBattle").onclick=startBattle;$("endTurn").onclick=endTurn;$("potion").on
 
 function renderAll(){renderStats();document.querySelectorAll("#filters button").forEach(b=>{const active=b.dataset.filter===state.filter;b.classList.toggle("active",active);b.classList.toggle("secondary",!active)});renderLibrary();renderUnlocks();renderForge();renderPacts();renderLogs();renderCombat();autoSave()}
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view))});
-document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll("#filters button").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});renderLibrary()});
+document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll("#filters button").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});renderLibrary();autoSave()});
 $("search").oninput=renderLibrary;
 $("mageName").onchange=()=>{state.name=$("mageName").value.trim()||"Mage sans nom";log("Le porteur du Codex se nomme désormais "+state.name+".")};
 $("restBtn").onclick=()=>{state.turn++;state.hp=Math.min(state.maxHp,state.hp+35);state.mana=Math.min(state.maxMana,state.mana+45);tickCooldowns();log("Repos : +35 vitalité, +45 mana. Les recharges avancent d'un tour.");renderAll()};
