@@ -540,3 +540,33 @@ main.panel{overflow:hidden}
 .school-dissonance .codex-spell-glyph{text-shadow:0 0 14px #fff,0 0 34px #ed5f92,0 0 48px #74163f}
 @keyframes dissonancePulse{0%,100%{transform:scale(.97) rotate(-1deg);filter:brightness(.8)}50%{transform:scale(1.05) rotate(2deg);filter:brightness(1.35)}}
 @media(prefers-reduced-motion:reduce){.campaign-dissonance-glyph{animation:none!important;text-shadow:none}}
+
+
+/* ===== CONSOLE ADMINISTRATEUR DU PROPRIÉTAIRE ===== */
+#adminAccessBtn{width:100%;margin:2px 0 16px;border-style:dashed;color:#c9b7d8}
+#adminNavBtn:not([hidden]){border-color:#d7ad68;color:#f0d49a}
+.admin-panel{padding:18px;border:1px solid #705574;border-radius:10px;background:linear-gradient(145deg,#22172d,#100c18);box-shadow:0 12px 30px #0007;margin:14px 0}
+.admin-panel[hidden]{display:none!important}
+.admin-panel h3{margin-bottom:10px}
+.admin-panel p{line-height:1.55;color:#c7b9cd}
+.admin-panel label{display:block;margin:12px 0 5px;color:#dbc9df;font-size:13px}
+.admin-panel input{width:100%;max-width:520px;background:#0c0811;color:#f5eaf7;border:1px solid #725c79;border-radius:6px;padding:10px}
+.admin-panel .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.admin-panel a{color:#d9b4f0;font-size:13px}
+.admin-status{min-height:1.4em;font-size:13px;color:#c4b3c9}
+.admin-status.success{color:#9cddb8}
+.admin-status.error{color:#f0a1ae}
+.admin-session-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid #5d4967}
+.admin-session-line p{display:grid;gap:3px;margin:0}
+.admin-session-line span{color:#9cddb8;font-size:13px}
+.admin-tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:15px}
+.admin-tools-grid .detail{margin:0;display:flex;flex-direction:column;gap:8px;background:#15101d;border:1px solid #5d4967}
+.admin-tools-grid .detail button{width:100%;margin-top:5px}
+.admin-tools-grid .detail input{margin-bottom:3px}
+.admin-secret-tools{border-color:#9e5b76!important;background:linear-gradient(145deg,#2a1423,#120b16)!important}
+.admin-secret-tools h3{color:#e59ab5}
+@media(max-width:650px){
+ .admin-panel{padding:13px}
+ .admin-session-line{align-items:flex-start}
+ .admin-tools-grid{grid-template-columns:1fr}
+}
