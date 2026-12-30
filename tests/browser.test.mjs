@@ -13,6 +13,8 @@ const routes = new Map([
   ["/src/audio-engine.js", "src/audio-engine.js"],
   ["/src/game.js", "src/game.js"],
   ["/src/combat-extension.js", "src/combat-extension.js"],
+  ["/src/campaign.js", "src/campaign.js"],
+  ["/src/admin.js", "src/admin.js"],
   ["/manifest.webmanifest", "manifest.webmanifest"],
   ["/assets/icons/codex.svg", "assets/icons/codex.svg"],
   ["/service-worker.js", "service-worker.js"],
@@ -70,6 +72,7 @@ after(async () => {
 
 async function openGame() {
   const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   page.addInitScript(() => {
@@ -77,7 +80,20 @@ async function openGame() {
     Math.random = () => 0.99;
   });
   await page.goto(baseUrl, { waitUntil: "load" });
-  await page.locator("#spellList [data-spell]").first().waitFor();
+  try {
+    await page.locator('#campaignContent [data-primary="Ombre"]').waitFor({ timeout: 8000 });
+  } catch (error) {
+    const debug = await page.evaluate(() => ({
+      campaignPanel: !!document.querySelector("#campaignContent"),
+      campaignText: document.querySelector("#campaignContent")?.innerText?.slice(0, 400),
+      scripts: [...document.scripts].map(script => script.src).filter(Boolean),
+      campaignResource: performance.getEntriesByType("resource").filter(entry => entry.name.includes("campaign.js")).map(entry => entry.name)
+    }));
+    throw new Error("Initialisation de la campagne impossible. " + JSON.stringify({ debug, pageErrors }), { cause: error });
+  }
+  await page.locator('#campaignContent [data-primary="Ombre"]').click();
+  await page.locator('[data-view="library"]').click();
+  await page.locator("#library.active #spellList [data-spell]").first().waitFor();
   return { page, pageErrors };
 }
 
@@ -86,6 +102,15 @@ async function openGame() {
 async function reloadWithSeededSave(page, changes, seedName) {
   const currentSave = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
   const seededSave = { ...currentSave, ...changes };
+  if (changes.campaign) {
+    seededSave.campaign = {
+      ...currentSave.campaign,
+      ...changes.campaign,
+      resonance: { ...currentSave.campaign?.resonance, ...changes.campaign.resonance },
+      progress: { ...currentSave.campaign?.progress, ...changes.campaign.progress },
+      choices: { ...currentSave.campaign?.choices, ...changes.campaign.choices }
+    };
+  }
   await page.addInitScript(data => {
     const seedKey = "__codexPhase4_" + data.seedName;
     if (sessionStorage.getItem(seedKey) !== "1") {
@@ -94,7 +119,8 @@ async function reloadWithSeededSave(page, changes, seedName) {
     }
   }, { save: seededSave, seedName });
   await page.reload({ waitUntil: "load" });
-  await page.locator("#spellList [data-spell]").first().waitFor();
+  await page.locator('[data-view="library"]').click();
+  await page.locator("#library.active #spellList [data-spell]").first().waitFor();
 }
 
 test("le jeu démarre et affiche sa bibliothèque de sorts", async () => {
@@ -784,7 +810,8 @@ test("les soins des sorts dépendent de leur coût et de leur rang", async () =>
       localStorage.setItem("forbiddenCodexSave", JSON.stringify({
         name: "Mage de test", level: 3, xp: 0, mana: 200, maxMana: 200, hp: 10, maxHp: 100,
         gold: 0, known: ["eclipse", "prison", "soulmend", "worldseed", "rebirth"], custom: [],
-        cooldowns: {}, logs: [], deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 2
+        campaign: { primary: "Âme", secondary: "Création", stage: 2, resonance: { Ombre: 0, Temps: 0, "Âme": 60, Réalité: 0, Création: 60 }, progress: {}, choices: {}, echoes: [], awakened: false },
+        cooldowns: {}, logs: [], deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 3
       }));
     });
     await page.reload({ waitUntil: "load" });
@@ -810,8 +837,9 @@ test("un sort chaotique inflige ses dégâts et le pacte de Braise les renforce"
     await page.addInitScript(() => {
       localStorage.setItem("forbiddenCodexSave", JSON.stringify({
         name: "Mage de test", level: 4, xp: 0, mana: 100, maxMana: 100, hp: 90, maxHp: 100,
-        gold: 0, known: ["eclipse", "prison", "rewrite"], custom: [], cooldowns: {}, logs: [],
-        activePact: { id: "ember", uses: 3 }, deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 2
+        gold: 0, known: ["eclipse", "prison", "rewrite"], custom: [],
+        campaign: { primary: "Ombre", secondary: "Réalité", stage: 2, resonance: { Ombre: 60, Temps: 0, "Âme": 0, Réalité: 60, Création: 0 }, progress: {}, choices: {}, echoes: [], awakened: false },
+        cooldowns: {}, logs: [], activePact: { id: "ember", uses: 3 }, deck: [], relics: [], potions: 2, wins: 0, run: null, battle: null, saveVersion: 3
       }));
     });
     await page.reload({ waitUntil: "load" });
@@ -983,6 +1011,7 @@ test("une ancienne création de soin conserve son effet après restauration", as
       localStorage.setItem("forbiddenCodexSave", JSON.stringify({
         name: "Mage ancien", level: 2, xp: 0, mana: 100, maxMana: 100, hp: 50, maxHp: 100,
         gold: 0, known: ["eclipse", "prison", "custom_oldheal"],
+        campaign: { primary: "Âme", secondary: "Ombre", stage: 2, resonance: { Ombre: 60, Temps: 0, "Âme": 60, Réalité: 0, Création: 0 }, progress: {}, choices: {}, echoes: [], awakened: false },
         custom: [{
           id: "custom_oldheal", name: "Ancienne couture", school: "Âme", rank: "Personnalisé",
           level: 1, cost: 10, damage: 0, cooldown: 1, risk: 0, effect: "heal",
@@ -1010,7 +1039,7 @@ test("le cinquième étage propose un Gardien optionnel et le dixième impose le
       card: null, battleOverride: null, run: { active: true, floor: 4, route: [] }
     });
     await mid.page.locator('[data-view="combat"]').click();
-    assert.match(await mid.page.locator("#runMap").innerText(), /Sceau du Gardien/);
+    assert.match(await mid.page.locator("#runMap").innerText(), /Sanctuaire du Gardien/);
     assert.match(await mid.page.locator("#runMap").innerText(), /Boss vaincus : 0 \/ 2/);
     await mid.page.locator('[data-node="boss"]').click();
     assert.equal(await mid.page.locator("#enemyName").innerText(), "BOSS — Gardien du sceau");
@@ -1152,7 +1181,7 @@ test("la victoire contre le Gardien enregistre le jalon et permet de poursuivre"
     await page.locator("#continueRun").click();
     const progress = await page.locator("#runMap .expedition-progress").innerText();
     assert.match(progress, /Étage 6 \/ 10/);
-    assert.match(progress, /Escalier des cendres/);
+    assert.match(progress, /Atelier des Premières Formes/);
     assert.match(progress, /Boss vaincus : 1 \/ 2/);
     await page.locator("#saveBtn").click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
@@ -1200,7 +1229,8 @@ test("les six nouveaux sorts ont des sceaux distincts et des conditions vérifi�
       level: 5,
       casts: 30,
       gold: 250,
-      pactsDone: 2
+      pactsDone: 2,
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
     }, "grimoire-unlocks");
     await page.locator('[data-view="progress"]').click();
     const ids = ["sigilfracture", "soultempest", "worldbloom", "truthaegis", "paradoxheart", "lastdawn"];
@@ -1244,6 +1274,10 @@ test("le Pacte du Miroir rembourse une part du mana et restaure ses charges", as
 test("le Pacte de la Dette renforce les dégâts mais prélève du mana après le sort", async () => {
   const { page, pageErrors } = await openGame();
   try {
+    await reloadWithSeededSave(page, {
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 },
+      known: ["eclipse", "prison"]
+    }, "pacte-dette");
     await page.locator('[data-view="pacts"]').click();
     await page.locator('[data-pact="ledger"]').click();
     await page.locator("#modalOk").click();
@@ -1267,7 +1301,8 @@ test("le Pacte de la Chair renforce les soins et prélève sa contrepartie", asy
   try {
     await reloadWithSeededSave(page, {
       hp: 50,
-      known: ["eclipse", "prison", "soulmend"]
+      known: ["eclipse", "prison", "soulmend"],
+      campaign: { primary: "Ombre", secondary: "Âme" }
     }, "pacte-chair");
     await page.locator('[data-view="pacts"]').click();
     await page.locator('[data-pact="sanguine"]').click();
@@ -1384,7 +1419,7 @@ test("une ancienne sauvegarde reçoit rétroactivement ses points d'ascension", 
     assert.equal(await page.locator("#ascensionPoints").innerText(), "3");
     assert.match(await page.locator("#levelProgressText").innerText(), /80 \/ 416 XP/);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
-    assert.equal(saved.saveVersion, 3);
+    assert.equal(saved.saveVersion, 5);
     assert.equal(saved.ascensionPoints, 3);
     assert.deepEqual(pageErrors, []);
   } finally {
@@ -1397,6 +1432,7 @@ test("la mise en page s'adapte au mobile et au grand écran sans débordement ho
   const { page, pageErrors } = await openGame();
   try {
     await page.setViewportSize({ width: 375, height: 812 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     const mobile = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
@@ -1413,6 +1449,7 @@ test("la mise en page s'adapte au mobile et au grand écran sans débordement ho
     assert.ok(mobile.mainTop >= mobile.asideBottom - 1);
 
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     const desktop = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
@@ -1464,7 +1501,9 @@ test("le moteur sonore produit un retour après activation volontaire", async ()
   });
   try {
     await page.goto(baseUrl, { waitUntil: "load" });
-    await page.locator("#spellList [data-spell]").first().waitFor();
+    await page.locator('#campaignContent [data-primary="Ombre"]').click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator("#library.active #spellList [data-spell]").first().waitFor();
     await page.locator("#soundBtn").click();
     assert.equal(await page.locator("#soundBtn").getAttribute("aria-pressed"), "true");
     const startsAfterEnable = await page.evaluate(() => window.__codexAudioStarts);
@@ -1543,7 +1582,8 @@ test("les cinq écoles déclenchent chacune une signature visuelle lors de l'inc
       ["Temps", "school-time"],
       ["Âme", "school-soul"],
       ["Réalité", "school-reality"],
-      ["Création", "school-creation"]
+      ["Création", "school-creation"],
+      ["Axiomance", "school-axiomance"]
     ];
     for (const [school, className] of schools) {
       const active = await page.evaluate(([name, expectedClass]) => {
@@ -1558,3 +1598,364 @@ test("les cinq écoles déclenchent chacune une signature visuelle lors de l'inc
     await page.close();
   }
 });
+
+
+test("les cinq signatures donnent chacune une incantation de départ et verrouillent les écoles non choisies", async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  const choices = [
+    ["Ombre", "eclipse"],
+    ["Temps", "prison"],
+    ["Âme", "soulmend"],
+    ["Réalité", "mirror"],
+    ["Création", "nova"]
+  ];
+  try {
+    for (let index = 0; index < choices.length; index++) {
+      await page.goto(baseUrl, { waitUntil: "load" });
+      await page.locator("#campaignContent [data-primary]").first().waitFor({ timeout: 8000 });
+      assert.equal(await page.locator("#campaignContent [data-primary]").count(), 5);
+      assert.equal(await page.locator("#campaign").evaluate(el => el.classList.contains("active")), true);
+      const [school, starter] = choices[index];
+      await page.locator('#campaignContent [data-primary="' + school + '"]').click();
+      const result = await page.evaluate(id => {
+        const save = JSON.parse(localStorage.getItem("forbiddenCodexSave"));
+        const card = document.querySelector('#spellList [data-spell="' + id + '"]');
+        return { primary: save.campaign.primary, known: save.known.includes(id), unlocked: !!card && !card.classList.contains("locked") };
+      }, starter);
+      assert.deepEqual(result, { primary: school, known: true, unlocked: true }, school);
+      if (index < choices.length - 1) await page.addInitScript(() => localStorage.removeItem("forbiddenCodexSave"));
+    }
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la seconde signature se débloque au niveau 2 après trois victoires", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 2,
+      wins: 3,
+      campaign: { primary: "Ombre", secondary: null, stage: 1 }
+    }, "campaign-secondary");
+    await page.locator('[data-view="campaign"]').click();
+    assert.equal(await page.locator('[data-secondary]').count(), 4);
+    await page.locator('[data-secondary="Temps"]').click();
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.campaign.secondary, "Temps");
+    assert.ok(save.known.includes("prison"));
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'Axiomance exige les cinq résonances, les catégories d'expérience et les choix narratifs", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 6,
+      wins: 10,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 5,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "protect", time: "continue", sharing: "share", balance: null },
+        echoes: ["Âme", "Réalité", "Création"],
+        storyFlags: ["trial-ombre", "trial-temps", "trial-ame", "trial-realite", "trial-creation"],
+        eventHistory: ["trial-ombre", "trial-temps", "trial-ame", "trial-realite", "trial-creation"],
+        awakened: false
+      }
+    }, "campaign-axiomance");
+    await page.locator('[data-view="campaign"]').click();
+    await page.locator('[data-choice-key="balance"][data-choice="renounce"]').click();
+    await page.locator('[data-awaken="true"]').click();
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.campaign.awakened, true);
+    assert.ok(save.known.includes("axiomance-origin"));
+    // L'éveil affiche un message de confirmation : le fermer avant de naviguer.
+    await page.locator("#modalOk").click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator('#spellList [data-spell="axiomance-origin"]').waitFor();
+    assert.equal(await page.locator('#spellList [data-spell="axiomance-origin"]').evaluate(el => el.classList.contains("locked")), false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+
+test("une épreuve de signature propose un choix, survit au rechargement et modifie la chronique", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      run: { active: true, floor: 0, route: [], bossesDefeated: 0, completed: false, failed: false, pending: null, rewardClaimed: false, relicRewardClaimed: false },
+      battle: null,
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
+    }, "campaign-trial-ombre");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="trial-ombre"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Maelis/);
+    assert.match(await page.locator("#rewardPanel").innerText(), /La cloche qui se souvient/);
+    await page.reload({ waitUntil: "load" });
+    await page.locator('#rewardPanel [data-story-event="trial-ombre"]').waitFor();
+    await page.locator('[data-campaign-event-choice="preserve"]').click();
+    let save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("trial-ombre"));
+    assert.equal(save.campaign.eventChoices["trial-ombre"], "preserve");
+    assert.ok(save.campaign.resonance.Ombre >= 80);
+    await page.locator("#continueCampaignEvent").click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.run.floor, 1);
+    assert.equal(save.run.pending, null);
+    assert.ok(save.campaign.eventHistory.includes("trial-ombre"));
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'Axiomance reste verrouillée tant que les cinq épreuves de signature ne sont pas accomplies", async () => {
+  const { page } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 6,
+      wins: 10,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 5,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "protect", time: "continue", sharing: "share", balance: "renounce" },
+        storyFlags: ["trial-ombre", "trial-temps", "trial-ame", "trial-realite"],
+        echoes: ["Âme", "Réalité", "Création"],
+        awakened: false
+      }
+    }, "campaign-axiomance-missing-trial");
+    await page.locator('[data-view="campaign"]').click();
+    assert.equal(await page.locator('[data-awaken="true"]').count(), 0);
+    assert.match(await page.locator("#campaignContent").innerText(), /Épreuve de la Création/);
+    assert.match(await page.locator("#campaignContent").innerText(), /Rencontre à découvrir/);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'épilogue de l'Axiomance révèle l'identité du Sans-Trace au fil de deux rencontres", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 10,
+      wins: 20,
+      run: { active: true, floor: 7, route: Array(7).fill("combat"), bossesDefeated: 1, completed: false, failed: false, pending: null, rewardClaimed: false, relicRewardClaimed: false },
+      battle: null,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 6,
+        awakened: true,
+        eventHistory: [],
+        eventChoices: {},
+        storyFlags: []
+      }
+    }, "campaign-axiomance-epilogue");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="event"]').waitFor();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="axiomance-name"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Nyx/);
+    assert.match(await page.locator("#rewardPanel").innerText(), /Le nom sous les cinq sceaux/);
+    await page.locator('[data-campaign-event-choice="remember"]').click();
+    let save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("axiomance-name-heard"));
+    assert.equal(save.campaign.eventChoices["axiomance-name"], "remember");
+    await page.locator("#continueCampaignEvent").click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.run.floor, 8);
+
+    await page.locator('[data-node="event"]').waitFor();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="axiomance-heart"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Aveline/);
+    assert.match(await page.locator("#rewardPanel").innerText(), /Le cœur sous la Fracture/);
+    await page.locator('[data-campaign-event-choice="open"]').click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("axiomance-codex-shared"));
+    assert.equal(save.campaign.eventChoices["axiomance-heart"], "open");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la Dissonance ne s'éveille qu'avec les choix et les cinq épreuves de domination", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 6,
+      wins: 10,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 5,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+        progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+        choices: { memory: "erase", time: "rewrite", sharing: "hoard", balance: null },
+        echoes: ["Âme", "Réalité", "Création"],
+        storyFlags: ["trial-ombre-fractured", "trial-temps-bound", "trial-ame-absorbed", "trial-realite-shattered", "trial-creation-hoarded"],
+        eventHistory: ["trial-ombre", "trial-temps", "trial-ame", "trial-realite", "trial-creation"],
+        eventChoices: { "trial-ombre": "silence", "trial-temps": "keep", "trial-ame": "take", "trial-realite": "shatter", "trial-creation": "hoard" },
+        awakened: false,
+        dissonanceAwakened: false
+      }
+    }, "campaign-dissonance");
+    await page.locator('[data-view="campaign"]').click();
+    await page.locator('[data-choice-key="balance"][data-choice="claim"]').click();
+    await page.locator('[data-awaken-dissonance="true"]').waitFor();
+    await page.locator('[data-awaken-dissonance="true"]').click();
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.campaign.dissonanceAwakened, true);
+    assert.equal(save.campaign.awakened, false);
+    for (const id of ["dissonance-fracture", "dissonance-decree", "dissonance-crown"]) assert.ok(save.known.includes(id));
+    await page.locator("#modalOk").click();
+    await page.locator('[data-view="library"]').click();
+    await page.locator('[data-filter="Dissonance"]').click();
+    await page.locator('#spellList [data-spell="dissonance-fracture"]').waitFor();
+    assert.equal(await page.locator('#spellList [data-spell="dissonance-fracture"]').evaluate(el => el.classList.contains("locked")), false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("un choix de domination conserve une épreuve inversée dans la chronique", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      run: { active: true, floor: 0, route: [], bossesDefeated: 0, completed: false, failed: false, pending: null, rewardClaimed: false, relicRewardClaimed: false },
+      battle: null,
+      campaign: { primary: "Ombre", secondary: "Temps", stage: 2 }
+    }, "campaign-trial-ombre-dark");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="trial-ombre"]').waitFor();
+    await page.locator('[data-campaign-event-choice="silence"]').click();
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("trial-ombre-fractured"));
+    assert.equal(save.campaign.eventChoices["trial-ombre"], "silence");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("l'épilogue de la Dissonance suit une voie narrative distincte", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await reloadWithSeededSave(page, {
+      level: 10,
+      wins: 20,
+      run: { active: true, floor: 7, route: Array(7).fill("combat"), bossesDefeated: 1, completed: false, failed: false, pending: null, rewardClaimed: false, relicRewardClaimed: false },
+      battle: null,
+      campaign: {
+        primary: "Ombre",
+        secondary: "Temps",
+        stage: 6,
+        awakened: false,
+        dissonanceAwakened: true,
+        eventHistory: [],
+        eventChoices: {},
+        storyFlags: []
+      }
+    }, "campaign-dissonance-epilogue");
+    await page.locator('[data-view="combat"]').click();
+    await page.locator('[data-node="event"]').waitFor();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="dissonance-name"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Nyx/);
+    await page.locator('[data-campaign-event-choice="inscribe"]').click();
+    let save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("dissonance-name-inscribed"));
+    await page.locator("#continueCampaignEvent").click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(save.run.floor, 8);
+    await page.locator('[data-node="event"]').waitFor();
+    await page.locator('[data-node="event"]').click();
+    await page.locator('#rewardPanel [data-story-event="dissonance-heart"]').waitFor();
+    assert.match(await page.locator("#rewardPanel").innerText(), /Aveline/);
+    await page.locator('[data-campaign-event-choice="bind"]').click();
+    save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.ok(save.campaign.storyFlags.includes("dissonance-codex-bound"));
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la console admin refuse les autres comptes et réserve ses commandes au propriétaire GitHub", async () => {
+  const { page, pageErrors } = await openGame();
+  let githubLogin = "un-autre-compte";
+  const testToken = "github_pat_ADMIN_TEST_TOKEN_NEVER_REAL";
+  try {
+    await page.route("https://api.github.com/user", route => {
+      if (route.request().method() === "OPTIONS") {
+        return route.fulfill({
+          status: 204,
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-allow-methods": "GET, OPTIONS",
+            "access-control-allow-headers": "authorization, accept, x-github-api-version"
+          }
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/json",
+        body: JSON.stringify({ login: githubLogin })
+      });
+    });
+    await page.locator("#adminAccessBtn").click();
+    assert.equal(await page.locator("#adminPanel").isVisible(), false);
+    await page.locator("#adminToken").fill(testToken);
+    await page.locator("#adminLoginBtn").click();
+    await page.locator("#adminLoginStatus.error").waitFor();
+    assert.match(await page.locator("#adminLoginStatus").innerText(), /Accès refusé/);
+    assert.equal(await page.locator("#adminToken").inputValue(), "");
+    assert.equal(await page.locator("#adminNavBtn").isVisible(), false);
+
+    githubLogin = "Dexterxion";
+    await page.locator("#adminToken").fill(testToken);
+    await page.locator("#adminLoginBtn").click();
+    await page.locator("#adminPanel:not([hidden])").waitFor();
+    assert.equal(await page.locator("#adminNavBtn").isVisible(), true);
+    assert.equal(await page.locator("#adminToken").inputValue(), "");
+
+    const saveBefore = await page.evaluate(() => localStorage.getItem("forbiddenCodexSave"));
+    assert.equal(saveBefore.includes(testToken), false);
+    await page.locator("#adminGoldAmount").fill("125");
+    await page.locator("#adminGrantGold").click();
+    assert.equal(await page.locator("#gold").innerText(), "125");
+    await page.locator("#adminAwakenDissonance").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.campaign.dissonanceAwakened, true);
+    assert.equal(saved.campaign.awakened, false);
+    assert.ok(saved.known.includes("dissonance-fracture"));
+
+    await page.locator("#adminLogoutBtn").click();
+    assert.equal(await page.locator("#adminPanel").isVisible(), false);
+    assert.equal(await page.locator("#adminNavBtn").isVisible(), false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+

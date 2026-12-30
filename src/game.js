@@ -22,7 +22,7 @@ function xpRequiredForLevel(level){
  return Math.round(100+step*100+3*Math.pow(step,1.5));
 }
 function createInitialState(){
- return {name:"Aspirant occultiste",level:1,xp:0,ascensionPoints:0,attributes:{vitality:0,mana:0,arcane:0},mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Deux sorts élémentaires sont accessibles."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],saveVersion:3};
+ return {name:"Aspirant occultiste",level:1,xp:0,ascensionPoints:0,attributes:{vitality:0,mana:0,arcane:0},mana:100,maxMana:100,hp:100,maxHp:100,gold:0,casts:0,pactsDone:0,known:["eclipse","prison"],custom:[],cooldowns:{},activePact:null,logs:["Le Codex s'éveille. Choisis la première signature qui guidera ton voyage."],turn:0,filter:"Tous",battle:null,potions:2,wins:0,run:null,deck:[],relics:[],campaign:{primary:null,secondary:null,stage:0,resonance:{Ombre:0,Temps:0,"Âme":0,"Réalité":0,"Création":0},progress:{combat:0,exploration:0,lore:0,craft:0,pact:0},choices:{memory:null,time:null,sharing:null,balance:null},echoes:[],awakened:false,dissonanceAwakened:false},saveVersion:5};
 }
 let state=createInitialState();
 let selected=null, soundOn=false,audioCtx=null;
@@ -240,7 +240,7 @@ const relicLibrary=[
 ];
 function battleFx(label){let arena=$("arena");if(!arena)return;let fx=document.createElement("div");fx.className="battle-fx";fx.textContent=label;arena.appendChild(fx);setTimeout(()=>fx.remove(),850)}
 function battleFeed(msg){let el=$("combatFeed");if(!el)return;let p=document.createElement("p");p.textContent="› "+msg;el.prepend(p);while(el.children.length>22)el.lastChild.remove()}
-function mageSprite(){return `<svg class="character-svg mage-svg" viewBox="0 0 220 250" role="img" aria-label="Dex, mage des ombres"><defs><linearGradient id="cloak" x2="1" y2="1"><stop stop-color="#171323"/><stop offset=".55" stop-color="#59233f"/><stop offset="1" stop-color="#100d1c"/></linearGradient><linearGradient id="violet" x2="0" y2="1"><stop stop-color="#f0caff"/><stop offset=".45" stop-color="#a34dff"/><stop offset="1" stop-color="#34105f"/></linearGradient></defs><ellipse cx="110" cy="235" rx="72" ry="10" fill="#07040d" opacity=".7"/><path d="M75 82 Q35 110 18 218 L78 205 111 236 145 205 202 220 Q183 119 139 82Z" fill="url(#cloak)" stroke="#9e4c89" stroke-width="3"/><path d="M72 112 Q104 145 143 108 L163 199 111 228 57 194Z" fill="#21172e" stroke="#6e3c6f" stroke-width="2"/><path d="M83 81 Q52 48 78 20 Q111 -4 143 24 Q164 51 137 89Z" fill="#10101d" stroke="#6e4d91" stroke-width="3"/><path d="M73 48 Q50 6 94 13 Q117 -9 144 24 L133 53 111 39 89 63Z" fill="#171525"/><path d="M83 53 Q109 42 137 57 L132 85 Q108 105 86 81Z" fill="#e7c5bd"/><path d="M82 59 L103 64 91 71Z M116 64 L137 57 126 72Z" fill="#9d55ff"/><path d="M92 85 Q111 99 131 83 L145 111 109 137 76 109Z" fill="#301b3b"/><path d="M73 111 Q35 134 20 182 L57 176 91 131Z" fill="#21182c" stroke="#9b537e" stroke-width="3"/><path d="M145 110 Q184 129 192 174 L157 178 128 132Z" fill="#21182c" stroke="#9b537e" stroke-width="3"/><path d="M25 179 Q44 154 65 160 L81 178 55 199 18 199Z" fill="#d7b0a8"/><circle cx="43" cy="177" r="23" fill="url(#violet)" opacity=".9"/><circle cx="43" cy="177" r="11" fill="#fff0ff"/><path d="M39 145 Q4 126 10 166 M53 145 Q90 124 78 165" fill="none" stroke="#c58aff" stroke-width="5" stroke-linecap="round"/><path d="M65 152 Q40 188 17 202 M57 165 Q24 178 8 190" stroke="#a85bff" stroke-width="3" fill="none"/><path d="M93 122 l17 13 17-13" fill="none" stroke="#cf9b64" stroke-width="5"/><path d="M90 185 l20 12 20-12" stroke="#d7ad68" stroke-width="4" fill="none"/><g fill="#e8b5ff"><circle cx="14" cy="111" r="3"/><circle cx="190" cy="95" r="4"/><circle cx="175" cy="205" r="3"/></g></svg>`}
+function mageSprite(){return `<svg class="character-svg mage-svg" viewBox="0 0 220 250" role="img" aria-label="Porteur du Codex"><defs><linearGradient id="cloak" x2="1" y2="1"><stop stop-color="#171323"/><stop offset=".55" stop-color="#59233f"/><stop offset="1" stop-color="#100d1c"/></linearGradient><linearGradient id="violet" x2="0" y2="1"><stop stop-color="#f0caff"/><stop offset=".45" stop-color="#a34dff"/><stop offset="1" stop-color="#34105f"/></linearGradient></defs><ellipse cx="110" cy="235" rx="72" ry="10" fill="#07040d" opacity=".7"/><path d="M75 82 Q35 110 18 218 L78 205 111 236 145 205 202 220 Q183 119 139 82Z" fill="url(#cloak)" stroke="#9e4c89" stroke-width="3"/><path d="M72 112 Q104 145 143 108 L163 199 111 228 57 194Z" fill="#21172e" stroke="#6e3c6f" stroke-width="2"/><path d="M83 81 Q52 48 78 20 Q111 -4 143 24 Q164 51 137 89Z" fill="#10101d" stroke="#6e4d91" stroke-width="3"/><path d="M73 48 Q50 6 94 13 Q117 -9 144 24 L133 53 111 39 89 63Z" fill="#171525"/><path d="M83 53 Q109 42 137 57 L132 85 Q108 105 86 81Z" fill="#e7c5bd"/><path d="M82 59 L103 64 91 71Z M116 64 L137 57 126 72Z" fill="#9d55ff"/><path d="M92 85 Q111 99 131 83 L145 111 109 137 76 109Z" fill="#301b3b"/><path d="M73 111 Q35 134 20 182 L57 176 91 131Z" fill="#21182c" stroke="#9b537e" stroke-width="3"/><path d="M145 110 Q184 129 192 174 L157 178 128 132Z" fill="#21182c" stroke="#9b537e" stroke-width="3"/><path d="M25 179 Q44 154 65 160 L81 178 55 199 18 199Z" fill="#d7b0a8"/><circle cx="43" cy="177" r="23" fill="url(#violet)" opacity=".9"/><circle cx="43" cy="177" r="11" fill="#fff0ff"/><path d="M39 145 Q4 126 10 166 M53 145 Q90 124 78 165" fill="none" stroke="#c58aff" stroke-width="5" stroke-linecap="round"/><path d="M65 152 Q40 188 17 202 M57 165 Q24 178 8 190" stroke="#a85bff" stroke-width="3" fill="none"/><path d="M93 122 l17 13 17-13" fill="none" stroke="#cf9b64" stroke-width="5"/><path d="M90 185 l20 12 20-12" stroke="#d7ad68" stroke-width="4" fill="none"/><g fill="#e8b5ff"><circle cx="14" cy="111" r="3"/><circle cx="190" cy="95" r="4"/><circle cx="175" cy="205" r="3"/></g></svg>`}
 function enemySprite(kind){let art={wolf:`<path d="M48 96 31 35 77 60 105 42 142 60 185 30 174 103 155 160 111 191 66 160Z" fill="#d9d4e8" stroke="#8e6dba" stroke-width="5"/><path d="M73 105 91 111 77 119Z M132 111 151 103 142 120Z" fill="#ff456e"/><path d="M92 145 Q111 158 132 143" fill="none" stroke="#6c314c" stroke-width="5"/>`,skull:`<path d="M47 77 Q50 20 112 19 Q174 22 177 79 L158 143 140 170 84 170 64 143Z" fill="#171326" stroke="#a66ce0" stroke-width="5"/><path d="M70 87 98 96 78 110Z M125 96 154 85 143 111Z" fill="#d8a6ff"/><path d="M94 137 111 124 129 137 121 161 101 161Z" fill="#0a0710"/><path d="M47 80 15 170 61 148 M177 80 207 170 159 148" stroke="#8b55bd" stroke-width="9" fill="none"/>`,knight:`<path d="M55 53 111 17 169 54 157 143 112 185 65 144Z" fill="#24202e" stroke="#c05b6f" stroke-width="6"/><path d="M72 67 111 39 151 67 139 120 111 143 82 120Z" fill="#10101b"/><path d="M82 88 108 98 139 85" stroke="#ff4f79" stroke-width="7"/><path d="M57 124 18 201 81 174 110 207 148 174 201 203 164 124" fill="#301d36" stroke="#8b536c" stroke-width="5"/><path d="M171 56 206 8" stroke="#c9d3e8" stroke-width="8"/>`,demon:`<path d="M51 74 25 12 89 44 111 18 139 44 198 10 169 90 159 164 111 194 61 164Z" fill="#6f233f" stroke="#e46a76" stroke-width="5"/><path d="M75 95 103 107 81 117Z M133 107 160 95 147 119Z" fill="#ffdb7b"/><path d="M90 151 Q112 175 139 148" fill="none" stroke="#ffd4c4" stroke-width="7"/><path d="M73 40 55 4 M147 39 170 2" stroke="#e2b0a2" stroke-width="11"/>`,guardian:`<path d="M111 12 173 55 163 154 111 207 59 154 49 55Z" fill="#49315d" stroke="#d9b56e" stroke-width="6"/><path d="M80 69 111 49 143 69 133 126 111 147 89 126Z" fill="#130e20"/><circle cx="91" cy="96" r="9" fill="#b989ff"/><circle cx="132" cy="96" r="9" fill="#b989ff"/><path d="M111 149 V186 M73 155 40 205 M149 155 183 205" stroke="#d9b56e" stroke-width="8"/>`};let shapes=art[kind]||art.skull;return `<svg class="character-svg enemy-svg" viewBox="0 0 220 230" role="img" aria-label="Créature ennemie"><ellipse cx="110" cy="215" rx="72" ry="9" fill="#05030a" opacity=".7"/>${shapes}<g fill="#e5bdff"><circle cx="24" cy="82" r="3"/><circle cx="192" cy="60" r="4"/><circle cx="181" cy="184" r="3"/></g></svg>`}
 function makeStarterDeck(){return ["strike","strike","strike","strike","strike2","defend","defend","defend","defend2","bash"].map((id,i)=>({...cardLibrary.find(c=>c.id===id),uid:id+"_"+i}))}
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -264,7 +264,7 @@ function currentIntent(){
 function renderMap(){
  const r=state.run;
  if(!r){$("runMap").innerHTML='<span class="muted">Aucune expédition en cours.</span>';return}
- const stages=["Vestibule oublié","Couloir des murmures","Archives brisées","Sanctuaire noyé","Sceau du Gardien","Escalier des cendres","Galerie des ombres","Chambre des serments","Antichambre du Drake","Trône du Dernier Sceau"];
+ const stages=["Pont des Cendres","Faubourg des Sans-noms","Forêt des Horloges","Cité de Veyra","Sanctuaire du Gardien","Atelier des Premières Formes","Mer des Reflets","Palais des Serments","Antichambre du Drake","Trône du Dernier Sceau"];
  const labels={combat:"Combat",elite:"Élite",event:"Événement",rest:"Repos",treasure:"Trésor",boss:"Boss"};
  const stageIndex=Math.min(9,Math.max(0,r.floor));
  let html='<div class="expedition-progress"><div><strong>Étage '+Math.min(10,r.floor+1)+' / 10</strong><small>'+stages[stageIndex]+'</small></div><b>Boss vaincus : '+(r.bossesDefeated||0)+' / 2</b></div>';
@@ -277,7 +277,9 @@ function renderMap(){
   let choices;
   if(r.floor===9)choices=[{type:"boss",label:"☠ Drake du dernier sceau"}];
   else if(r.floor===4)choices=[{type:"combat",label:"⚔ Combat"},{type:"elite",label:"♛ Élite"},{type:"boss",label:"☠ Gardien du sceau"}];
-  else if(r.floor%4===3)choices=[{type:"rest",label:"🔥 Sanctuaire"},{type:"treasure",label:"💎 Trésor"}];
+  else if(r.floor%4===3)choices=r.floor===7&&(state.campaign?.awakened||state.campaign?.dissonanceAwakened)
+   ?[{type:"rest",label:"🔥 Sanctuaire"},{type:"treasure",label:"💎 Trésor"},{type:"event",label:"✥ Révélation"}]
+   :[{type:"rest",label:"🔥 Sanctuaire"},{type:"treasure",label:"💎 Trésor"}];
   else choices=[{type:"combat",label:"⚔ Combat"},{type:"elite",label:"♛ Élite"},{type:"event",label:"❖ Événement"}];
   html+=choices.map(n=>'<div class="map-node current '+(n.type==="boss"?"boss":"")+'"><button data-node="'+n.type+'">'+n.label+'</button><small>Étage '+(r.floor+1)+'</small></div>').join("");
  }else if(r.completed)html+='<b>🏆 Expédition conquise</b>';
@@ -547,9 +549,44 @@ $("musicBtn").onclick=()=>{
  try{localStorage.setItem("codexMusicEnabled",String(musicOn))}catch(error){}
  updateSoundButton();if(soundOn&&musicOn)playAudioCue("ui");
 };
-const SAVE_VERSION=3;
+const SAVE_VERSION=5;
 function isRecord(value){return !!value&&typeof value==="object"&&!Array.isArray(value)}
 function boundedNumber(value,fallback,min,max){return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback}
+function sanitizeCampaignData(raw,fallback){
+ const schools=["Ombre","Temps","Âme","Réalité","Création"];
+ const defaults=isRecord(fallback)?fallback:{};
+ const source=isRecord(raw)?raw:{};
+ const rawResonance=isRecord(source.resonance)?source.resonance:{};
+ const rawProgress=isRecord(source.progress)?source.progress:{};
+ const rawChoices=isRecord(source.choices)?source.choices:{};
+ const primary=schools.includes(source.primary)?source.primary:null;
+ const secondary=schools.includes(source.secondary)&&source.secondary!==primary?source.secondary:null;
+ return {
+  primary,secondary,
+  stage:boundedNumber(source.stage,defaults.stage||0,0,6),
+  resonance:Object.fromEntries(schools.map(school=>[school,boundedNumber(rawResonance[school],defaults.resonance?.[school]||0,0,99999)])),
+  progress:{
+   combat:boundedNumber(rawProgress.combat,defaults.progress?.combat||0,0,1000000),
+   exploration:boundedNumber(rawProgress.exploration,defaults.progress?.exploration||0,0,1000000),
+   lore:boundedNumber(rawProgress.lore,defaults.progress?.lore||0,0,1000000),
+   craft:boundedNumber(rawProgress.craft,defaults.progress?.craft||0,0,1000000),
+   pact:boundedNumber(rawProgress.pact,defaults.progress?.pact||0,0,1000000)
+  },
+  choices:{
+   memory:["protect","erase"].includes(rawChoices.memory)?rawChoices.memory:null,
+   time:["continue","rewrite"].includes(rawChoices.time)?rawChoices.time:null,
+   sharing:["share","hoard"].includes(rawChoices.sharing)?rawChoices.sharing:null,
+   balance:["renounce","claim"].includes(rawChoices.balance)?rawChoices.balance:null
+  },
+  echoes:Array.isArray(source.echoes)?source.echoes.filter(school=>schools.includes(school)).slice(0,3):[],
+  awakened:source.awakened===true&&!!primary&&!!secondary,
+  dissonanceAwakened:source.dissonanceAwakened===true&&source.awakened!==true&&!!primary&&!!secondary,
+  eventHistory:Array.isArray(source.eventHistory)?[...new Set(source.eventHistory.filter(id=>typeof id==="string"&&/^[a-z0-9-]{1,60}$/.test(id)))].slice(-60):[],
+  eventChoices:isRecord(source.eventChoices)?Object.fromEntries(Object.entries(source.eventChoices).filter(([id,choice])=>/^[a-z0-9-]{1,60}$/.test(id)&&typeof choice==="string"&&/^[a-z0-9-]{1,40}$/.test(choice)).slice(0,60)): {},
+  storyFlags:Array.isArray(source.storyFlags)?[...new Set(source.storyFlags.filter(flag=>typeof flag==="string"&&/^[a-z0-9-]{1,60}$/.test(flag)))].slice(0,60):[],
+  activeEvent:typeof source.activeEvent==="string"&&/^[a-z0-9-]{1,60}$/.test(source.activeEvent)?source.activeEvent:null
+ };
+}
 function sanitizeCard(card){
  if(!isRecord(card)||typeof card.id!=="string"||typeof card.name!=="string"||!["attack","skill","power"].includes(card.type))return null;
  const clean={id:card.id.slice(0,80),name:card.name.slice(0,80),type:card.type,cost:boundedNumber(card.cost,0,0,20),desc:typeof card.desc==="string"?card.desc.slice(0,240):"",icon:typeof card.icon==="string"?card.icon.slice(0,12):"✦"};
@@ -596,6 +633,10 @@ function sanitizeSave(parsed,defaults=state){
  if(Array.isArray(parsed.known))next.known=[...new Set(parsed.known.filter(x=>typeof x==="string"&&x.length<=100))].slice(0,200);
  if(Array.isArray(parsed.custom))next.custom=parsed.custom.slice(0,100).filter(s=>isRecord(s)&&typeof s.id==="string"&&s.id.startsWith("custom_")&&typeof s.name==="string"&&s.name.length<=80&&typeof s.school==="string"&&["damage","drain","heal","shield","chaos"].includes(s.effect)).map(s=>({...s,id:s.id.slice(0,100),name:s.name.slice(0,80),school:["Ombre","Temps","Âme","Réalité","Création"].includes(s.school)?s.school:"Ombre",rank:typeof s.rank==="string"?s.rank.slice(0,20):"Personnalisé",description:typeof s.description==="string"?s.description.slice(0,300):"",incantation:typeof s.incantation==="string"?s.incantation.slice(0,120):"",condition:typeof s.condition==="string"?s.condition.slice(0,160):"Création personnelle.",cost:boundedNumber(s.cost,10,1,10000),damage:boundedNumber(s.damage,0,0,100000),cooldown:boundedNumber(s.cooldown,1,1,100),risk:boundedNumber(s.risk,0,0,100),healAmount:boundedNumber(s.healAmount,s.effect==="heal"?35:0,0,1000),manaGain:boundedNumber(s.manaGain,s.effect==="drain"?18:0,0,1000),shieldAmount:boundedNumber(s.shieldAmount,s.effect==="shield"?15:0,0,1000),goldGain:boundedNumber(s.goldGain,s.effect==="chaos"?15:0,0,100000),selfCost:boundedNumber(s.selfCost,s.effect==="chaos"?8:0,0,1000),level:boundedNumber(s.level,1,1,100)}));
  if(Array.isArray(parsed.logs))next.logs=parsed.logs.filter(x=>typeof x==="string").slice(0,80).map(x=>x.slice(0,500));
+  const legacyCampaign = !isRecord(parsed.campaign) && Array.isArray(parsed.known)
+   ? {primary:"Ombre",secondary:"Temps",stage:2,resonance:{Ombre:60,Temps:60,"Âme":0,"Réalité":0,"Création":0}}
+   : parsed.campaign;
+  next.campaign=sanitizeCampaignData(legacyCampaign,next.campaign);
  if(isRecord(parsed.cooldowns))next.cooldowns=Object.fromEntries(Object.entries(parsed.cooldowns).filter(([k,v])=>k.length<=100&&Number.isFinite(v)&&v>0).slice(0,200).map(([k,v])=>[k,Math.min(1000,Math.floor(v))]));
  if(isRecord(parsed.activePact)&&pacts.some(p=>p.id===parsed.activePact.id)){
   const pact=pacts.find(p=>p.id===parsed.activePact.id);next.activePact={...pact,uses:boundedNumber(parsed.activePact.uses,pact.uses,1,100)};
@@ -608,7 +649,7 @@ function sanitizeSave(parsed,defaults=state){
   next.run={active:parsed.run.active,floor:boundedNumber(parsed.run.floor,0,0,10),route,bossesDefeated:boundedNumber(parsed.run.bossesDefeated,0,0,2),completed:parsed.run.completed===true,failed:parsed.run.failed===true,pending:["combat","elite","event","rest","treasure","boss"].includes(parsed.run.pending)?parsed.run.pending:null,rewardClaimed:parsed.run.rewardClaimed===true,relicRewardClaimed:parsed.run.relicRewardClaimed===true};
  }else next.run=null;
  if(next.battle&&next.run?.pending==="boss"&&next.battle.enemy.boss!==true){next.battle.enemy.boss=true;next.battle.enemy.bossId=next.battle.enemy.kind==="dragon"?"final-drake":"seal-guardian";}
- if(["Tous","Ombre","Temps","Âme","Réalité","Création"].includes(parsed.filter))next.filter=parsed.filter;
+ if(["Tous","Ombre","Temps","Âme","Réalité","Création","Axiomance","Dissonance"].includes(parsed.filter))next.filter=parsed.filter;
  next.saveVersion=SAVE_VERSION;
  return next;
 }

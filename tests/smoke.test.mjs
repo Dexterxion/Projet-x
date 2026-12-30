@@ -8,6 +8,8 @@ const game = readFileSync(new URL("../src/game.js", import.meta.url), "utf8");
 const extension = readFileSync(new URL("../src/combat-extension.js", import.meta.url), "utf8");
 const audio = readFileSync(new URL("../src/audio-engine.js", import.meta.url), "utf8");
 const vfx = readFileSync(new URL("../src/vfx-engine.js", import.meta.url), "utf8");
+const campaign = readFileSync(new URL("../src/campaign.js", import.meta.url), "utf8");
+const admin = readFileSync(new URL("../src/admin.js", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 const icon = readFileSync(new URL("../assets/icons/codex.svg", import.meta.url), "utf8");
@@ -18,7 +20,11 @@ test("le document charge les ressources locales du jeu", () => {
   assert.match(html, /src\/audio-engine\.js/);
   assert.match(html, /src\/game\.js/);
   assert.match(html, /src\/combat-extension\.js/);
-  assert.match(serviceWorker, /codex-shell-v4/);
+  assert.match(html, /src\/campaign\.js/);
+  assert.match(html, /src\/admin\.js/);
+  assert.match(serviceWorker, /codex-shell-v8/);
+  assert.match(serviceWorker, /src\/admin\.js/);
+  assert.match(serviceWorker, /src\/campaign\.js/);
   assert.match(serviceWorker, /src\/vfx-engine\.js/);
   assert.match(serviceWorker, /src\/audio-engine\.js/);
   assert.doesNotMatch(html, /(?:src|href)=["']https?:\/\//i);
@@ -41,12 +47,14 @@ test("les styles et les deux scripts ne sont pas vides", () => {
   assert.ok(extension.length > 1000);
   assert.ok(audio.length > 1000);
   assert.ok(vfx.length > 5000);
+  assert.ok(campaign.length > 10000);
 });
 
 test("les corrections de déblocage et de sauvegarde sont présentes", () => {
   assert.match(game, /let condition=state\.level>=s\.level/);
   assert.match(game, /\$\("saveBtn"\)\.onclick=save/);
-  assert.match(game, /const SAVE_VERSION=3/);
+  assert.match(game, /const SAVE_VERSION=5/);
+  assert.match(game, /sanitizeCampaignData\(legacyCampaign/);
   assert.match(game, /function sanitizeSave\(parsed/);
   assert.match(game, /function sanitizeBattle\(battle\)/);
   assert.match(game, /escapeHtml\(c\.name\)/);
@@ -106,10 +114,66 @@ test("le moteur VFX est procédural, plafonné et sensible à la réduction des 
   assert.match(vfx, /prefers-reduced-motion/);
   assert.match(vfx, /CodexVFX/);
   assert.match(vfx, /SCHOOL_STYLES/);
+  assert.match(vfx, /Axiomance/);
+  assert.match(vfx, /Dissonance/);
+  assert.match(css, /school-dissonance/);
   assert.match(vfx, /function spell\(/);
   for (const effect of ["cast", "impact", "critical", "heal", "shield", "poison", "burn", "boss", "victory", "death"]) {
     assert.match(vfx, new RegExp(effect));
   }
   assert.match(extension, /CodexVFX/);
   assert.match(game, /CodexVFX\?\.spell\(s\.school/);
+});
+
+
+test("la campagne possède cinq signatures, une seconde école et une voie secrète conditionnelle", () => {
+  for (const school of ["Ombre", "Temps", "Âme", "Réalité", "Création"]) {
+    assert.match(campaign, new RegExp(school));
+  }
+  assert.match(campaign, /soulmend/);
+  assert.match(campaign, /mirror/);
+  assert.match(campaign, /nova/);
+  assert.match(campaign, /function choosePrimary/);
+  assert.match(campaign, /function chooseSecondary/);
+  assert.match(campaign, /function fusionChecks/);
+  assert.match(campaign, /function awakenAxiomance/);
+  assert.match(campaign, /Axiomance/);
+  assert.match(campaign, /500/);
+  assert.match(campaign, /exploration.*100/s);
+  assert.match(campaign, /choices\.balance==="renounce"/);
+  assert.match(campaign, /function dissonanceChecks/);
+  assert.match(campaign, /choices\.balance==="claim"/);
+  for (const id of ["dissonance-fracture", "dissonance-decree", "dissonance-crown"]) assert.ok(campaign.includes(id));
+  assert.match(campaign, /dissonanceAwakened/);
+  assert.match(game, /dissonanceAwakened/);
+  assert.match(game, /Dissonance"\]\.includes\(parsed\.filter\)/);
+  assert.match(html, /data-filter="Dissonance"/);
+  assert.match(game, /campaign:\{primary:null/);
+});
+
+
+test("les rencontres de campagne sont persistantes et les cinq épreuves conditionnent la fusion", () => {
+  for (const id of ["trial-ombre", "trial-temps", "trial-ame", "trial-realite", "trial-creation"]) {
+    assert.ok(campaign.includes(id), "Épreuve manquante : " + id);
+  }
+  assert.match(campaign, /function chooseCampaignEvent/);
+  assert.match(campaign, /function restoreCampaignEvent/);
+  assert.match(campaign, /function pickCampaignEvent/);
+  assert.match(game, /eventHistory:/);
+  assert.match(game, /storyFlags:/);
+  assert.match(campaign, /axiomance-name/);
+  assert.match(campaign, /axiomance-heart/);
+  assert.match(campaign, /\(data\.awakened\|\|data\.dissonanceAwakened\)&&epilogueId/);
+  assert.match(game, /r\.floor===7&&\(state\.campaign\?\.awakened\|\|state\.campaign\?\.dissonanceAwakened\)/);
+});
+
+
+test("la console admin est réservée au compte GitHub propriétaire et ne stocke pas le jeton", () => {
+  assert.match(admin, /OWNER_LOGIN="Dexterxion"/);
+  assert.match(admin, /https:\/\/api\.github\.com\/user/);
+  assert.match(admin, /profile\?\.login!==OWNER_LOGIN/);
+  assert.match(admin, /credentials:"omit"/);
+  assert.doesNotMatch(admin, /localStorage|sessionStorage/);
+  assert.match(html, /id="adminPanel".*hidden/);
+  assert.match(html, /id="adminNavBtn".*hidden/);
 });

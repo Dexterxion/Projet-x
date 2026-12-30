@@ -14,13 +14,19 @@ Le dépôt contient un prototype solo en évolution. Les fonctionnalités décri
 
 - Bibliothèque de sorts, rangs, coûts en mana, risques et temps de recharge.
 - Déblocage de sorts par progression et conditions.
+- Campagne roguelike persistante « Les Routes de la Première Aube » avec personnages récurrents, épreuves de signature, choix narratifs et résonances.
 - Forge de sorts personnalisés.
 - Pactes occultes avec bonus et contreparties fictives.
 - Progression du personnage : niveau, expérience, vitalité, mana et éclats.
 - Expédition roguelike avec rencontres, repos, trésors et événements.
+- Choix d’une signature magique initiale, éveil d’une seconde école et voie secrète Axiomance.
 - Combat tactique par cartes : attaque, défense, énergie, effets et récompenses.
 - Reliques, potions, export et import de sauvegarde JSON locale.
 - Interface responsive, animations CSS et illustrations SVG intégrées.
+
+## Campagne et signatures magiques
+
+La campagne persistante **Les Routes de la Première Aube** se déroule dans le monde de Néréa après la Fracture. Le joueur, appelé le Sans-Trace, choisit une première signature parmi Ombre, Temps, Âme, Réalité et Création. Après le niveau 2 et trois victoires, une seconde signature peut être éveillée. Les choix narratifs, les expériences de combat, d’exploration, de création et de pacte nourrissent les cinq résonances. Une voie secrète, **Axiomance — la Signature de l’Unisson**, peut être révélée en remplissant toutes ses conditions. Le lore complet et les conditions sont détaillés dans [`docs/CAMPAIGN_LORE.md`](docs/CAMPAIGN_LORE.md).
 
 ## Lancer le jeu
 
@@ -50,8 +56,12 @@ Projet-x/
 │   └── icons/codex.svg
 ├── src/
 │   ├── game.js
-│   └── combat-extension.js
+│   ├── combat-extension.js
+│   ├── audio-engine.js
+│   ├── vfx-engine.js
+│   └── campaign.js
 ├── docs/
+│   ├── CAMPAIGN_LORE.md
 │   ├── ARCHITECTURE.md
 │   └── ASSET_PROVENANCE.md
 ├── tests/
@@ -114,3 +124,11 @@ Les rapports de bugs et propositions d'amélioration sont les bienvenus. Consult
 ## Licence
 
 Le code original de ce projet est distribué sous licence Apache-2.0. Consulte le fichier [LICENSE](LICENSE) pour les conditions complètes. Les ressources tierces éventuelles peuvent être soumises à des licences distinctes ; leurs crédits et conditions devront être indiqués séparément.
+
+La campagne secrète comprend deux signatures incompatibles : l'Axiomance (Unisson) et la Dissonance (Rupture). Leurs conditions d'éveil, sorts et épilogues sont détaillés dans [docs/CAMPAIGN_LORE.md](docs/CAMPAIGN_LORE.md).
+
+## Console administrateur propriétaire
+
+La console administrateur est réservée au compte GitHub `Dexterxion`. L'accès est vérifié en direct via `GET https://api.github.com/user` avec un jeton personnel GitHub à granularité fine, sans permission supplémentaire sur les dépôts, l'organisation ou le compte. GitHub maintient toutefois l'accès en lecture seule aux dépôts publics prévu pour les jetons à granularité fine. Le jeton est effacé immédiatement après la vérification et n'est jamais stocké par le jeu. Une nouvelle vérification est nécessaire après rechargement.
+
+Les commandes agissent uniquement sur la sauvegarde locale ouverte : XP, éclats, victoires, restauration des ressources, déblocage des sorts des signatures choisies et éveil de l'Axiomance ou de la Dissonance. Il ne s'agit pas d'une console serveur ni d'un contrôle des sauvegardes des autres joueurs : le jeu est hébergé comme application statique GitHub Pages.
