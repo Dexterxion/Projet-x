@@ -11,11 +11,16 @@ const routes = new Map([
   ["/assets/css/style.css", "assets/css/style.css"],
   ["/src/game.js", "src/game.js"],
   ["/src/combat-extension.js", "src/combat-extension.js"],
+  ["/manifest.webmanifest", "manifest.webmanifest"],
+  ["/assets/icons/codex.svg", "assets/icons/codex.svg"],
+  ["/service-worker.js", "service-worker.js"],
 ]);
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".svg": "image/svg+xml",
 };
 
 let server;
@@ -191,6 +196,101 @@ test("une sauvegarde hostile est bornée et son contenu textuel ne devient pas d
     assert.equal(await page.locator("#combatDeck svg").count(), 0);
     assert.ok((await page.locator("#combatDeck").innerText()).includes("<img src=x"));
     assert.equal(await page.evaluate(() => window.__xss === true), false);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le manifeste PWA définit une application installable", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    const response = await page.request.get(baseUrl + "/manifest.webmanifest");
+    assert.equal(response.ok(), true);
+    const manifest = await response.json();
+    assert.equal(manifest.name, "Codex des Sorts Interdits");
+    assert.equal(manifest.start_url, "./");
+    assert.ok(manifest.icons.some(icon => icon.src === "assets/icons/codex.svg"));
+    assert.ok(await page.locator('link[rel="manifest"]').count());
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("une sauvegarde JSON valide peut remplacer la partie après confirmation", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    page.on("dialog", dialog => dialog.accept());
+    const backup = {
+      saveVersion: 2,
+      name: "Mage importé",
+      level: 4,
+      xp: 23,
+      mana: 80,
+      maxMana: 145,
+      hp: 101,
+      maxHp: 130,
+      gold: 450,
+      casts: 12,
+      pactsDone: 1,
+      known: ["eclipse", "prison", "not-a-spell"],
+      custom: [],
+      cooldowns: {},
+      logs: ["Sauvegarde importée."],
+      battle: null,
+      run: null,
+      deck: [],
+      relics: []
+    };
+
+    await page.locator("#importFile").setInputFiles({
+      name: "codex-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup))
+    });
+
+    assert.equal(await page.locator("#mageName").inputValue(), "Mage importé");
+    assert.equal(await page.locator("#level").innerText(), "4");
+    assert.equal(await page.locator("#gold").innerText(), "450");
+    assert.equal(await page.locator("#manaText").innerText(), "80 / 145");
+    assert.equal(await page.locator("#hpText").innerText(), "101 / 130");
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.deepEqual(stored.known, ["eclipse", "prison"]);
+    assert.equal(stored.name, "Mage importé");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("un JSON invalide est refusé sans remplacer la progression courante", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator("#mageName").fill("Partie à conserver");
+    await page.locator("#mageName").press("Tab");
+    const before = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    await page.locator("#importFile").setInputFiles({
+      name: "not-a-save.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ hello: "world" }))
+    });
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(after.name, before.name);
+    assert.equal(await page.locator("#modalTitle").innerText(), "Import impossible");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("la préférence sonore survit au rechargement", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.locator("#soundBtn").click();
+    assert.equal(await page.locator("#soundBtn").getAttribute("aria-pressed"), "true");
+    await page.reload({ waitUntil: "load" });
+    assert.equal(await page.locator("#soundBtn").getAttribute("aria-pressed"), "true");
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
