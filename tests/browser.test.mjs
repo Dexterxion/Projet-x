@@ -368,6 +368,14 @@ test("une carte de garde réduit correctement les dégâts ennemis", async () =>
     });
     await page.reload({ waitUntil: "load" });
     await page.locator('[data-view="combat"]').click();
+    const guardDebug = await page.evaluate(() => ({
+      combatPanel: document.querySelector("#combatPanel")?.className,
+      combatView: document.querySelector("#combat")?.className,
+      cards: [...document.querySelectorAll("#combatDeck [data-card]")].map(el => el.dataset.card),
+      save: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle
+    }));
+    assert.equal(await page.locator("#combatPanel").isVisible(), true, JSON.stringify(guardDebug));
+    assert.equal(await page.locator('#combatDeck [data-card="defend_test"]').count(), 1, JSON.stringify(guardDebug));
     await page.locator('#combatDeck [data-card="defend_test"]').click();
     assert.equal(await page.locator("#blockValue").innerText(), "5");
     await page.locator("#endTurn").click();
@@ -418,6 +426,14 @@ test("une potion restaure 25 PV et ne peut pas être utilisée deux fois", async
     });
     await page.reload({ waitUntil: "load" });
     await page.locator('[data-view="combat"]').click();
+    const potionDebug = await page.evaluate(() => ({
+      combatPanel: document.querySelector("#combatPanel")?.className,
+      combatView: document.querySelector("#combat")?.className,
+      hp: document.querySelector("#combatPlayerHpText")?.textContent,
+      potions: document.querySelector("#potions")?.textContent,
+      save: JSON.parse(localStorage.getItem("forbiddenCodexSave"))?.battle
+    }));
+    assert.equal(await page.locator("#combatPanel").isVisible(), true, JSON.stringify(potionDebug));
     await page.locator("#potion").click();
     assert.equal(await page.locator("#combatPlayerHpText").innerText(), "65 / 100 PV");
     assert.equal(await page.locator("#potions").innerText(), "0");
