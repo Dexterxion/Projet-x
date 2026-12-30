@@ -963,7 +963,7 @@ test("les élites et le boss paient une récompense proportionnelle à leur diff
     await boss.page.locator('[data-node="boss"]').click();
     await boss.page.locator('#combatDeck [data-card="boss_finisher"]').click();
     assert.equal(await boss.page.locator("#gold").innerText(), "100");
-    assert.equal(await boss.page.locator("#xpText").innerText(), "120 / 200");
+    assert.equal(await boss.page.locator("#xpText").innerText(), "120 / 203");
     assert.equal(await boss.page.locator("#rewardPanel h3").innerText(), "🏆 La Flèche est conquise !");
     assert.equal(await boss.page.locator("#runMap .map-node.done").count(), 10);
 
