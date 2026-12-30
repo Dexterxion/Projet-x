@@ -51,6 +51,24 @@ $("modal").addEventListener("keydown",event=>{
  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
 });
 function allSpells(){return [...baseSpells,...state.custom]}
+function hasDissonanceMastery(){
+ const campaign=state.campaign;
+ return campaign?.dissonanceAwakened===true
+  &&campaign?.eventChoices?.["dissonance-name"]==="inscribe"
+  &&campaign?.eventChoices?.["dissonance-heart"]==="bind"
+  &&Array.isArray(campaign?.storyFlags)
+  &&campaign.storyFlags.includes("dissonance-peace-sacrificed");
+}
+function calculateSpellBacklash(cost,risk){
+ const chance=Math.max(0,Math.min(100,Number.isFinite(risk)?risk:0));
+ if(chance<=0)return {hp:0,mana:0};
+ const hpMaximum=Number.isFinite(state.maxHp)&&state.maxHp>0?state.maxHp:100;
+ const manaCost=Number.isFinite(cost)&&cost>0?cost:0;
+ return {
+  hp:Math.max(4,Math.round(hpMaximum*chance/125)),
+  mana:Math.max(3,Math.round(manaCost*chance/200))
+ };
+}
 function rankName(){
  const ranks=[
   [1,"I — Novice"],[3,"II — Initié"],[6,"III — Arcaniste"],[10,"IV — Maître"],
@@ -140,9 +158,13 @@ function cast(id){
  const battle=state.battle&&!state.battle.over?state.battle:null;
  if(battle?.spellUsed){popup("Sort déjà lancé","Tu peux lancer un seul sort par tour de combat. Tes cartes restent utilisables normalement.");return}
  if((state.cooldowns[id]||0)>0){popup("Sort en recharge","Attends encore "+state.cooldowns[id]+" tour(s).");return}
- let cost=s.cost,risk=s.risk;
+ let cost=s.cost,risk=Number.isFinite(s.risk)?s.risk:0;
  if(state.activePact?.bonus==="cost")cost=Math.ceil(cost*state.activePact.amount);
  if(state.activePact?.bonus==="risk")risk=Math.ceil(risk*state.activePact.amount);
+ const dissonanceMastered=s.school==="Dissonance"&&hasDissonanceMastery();
+ const personalTribute=dissonanceMastered?0:(Number.isFinite(s.selfCost)?Math.max(0,s.selfCost):(s.effect==="chaos"?8:0));
+ if(dissonanceMastered)risk=0;
+ risk=Math.max(0,Math.min(100,risk));
  if(state.mana<cost){popup("Mana insuffisant","Il te faut "+cost+" mana pour lancer ce sort.");return}
  state.mana-=cost;state.casts++;state.turn++;
  if(battle)battle.spellUsed=true;
@@ -161,18 +183,30 @@ function cast(id){
   if(s.effect==="heal"){const heal=Number.isFinite(s.healAmount)?s.healAmount:35;state.hp=Math.min(state.maxHp,state.hp+heal);battleFeed(s.name+" restaure "+heal+" PV.")}
   if(s.effect==="drain"){const manaGain=Number.isFinite(s.manaGain)?s.manaGain:18;state.mana=Math.min(state.maxMana,state.mana+manaGain);battleFeed(s.name+" absorbe "+manaGain+" mana.")}
   if(s.effect==="shield"){const shield=Number.isFinite(s.shieldAmount)?s.shieldAmount:15;battle.block+=shield;battleFeed(s.name+" accorde "+shield+" points de blocage.")}
-  if(s.effect==="chaos"){const selfCost=Number.isFinite(s.selfCost)?s.selfCost:8,goldGain=Number.isFinite(s.goldGain)?s.goldGain:15;state.hp=Math.max(1,state.hp-selfCost);state.gold+=goldGain;battleFeed(s.name+" prélève "+selfCost+" PV et apporte "+goldGain+" éclats.")}
+  if(s.effect==="chaos"){const goldGain=Number.isFinite(s.goldGain)?s.goldGain:15;state.gold+=goldGain;battleFeed(s.name+" apporte "+goldGain+" éclats.")}
  }else{
   if(s.effect==="damage"){let reward=Math.max(2,Math.floor(s.damage/12));log(s.name+" frappe la cible pour "+s.damage+" dégâts magiques et rapporte "+reward+" éclats.");state.gold+=reward}
   if(s.effect==="heal"){let heal=Number.isFinite(s.healAmount)?s.healAmount:35;state.hp=Math.min(state.maxHp,state.hp+heal);log(s.name+" restaure "+heal+" points de vie.");}
   if(s.effect==="drain"){let manaGain=Number.isFinite(s.manaGain)?s.manaGain:18;state.mana=Math.min(state.maxMana,state.mana+manaGain);log(s.name+" absorbe "+manaGain+" mana et frappe pour "+s.damage+" dégâts.");}
   if(s.effect==="shield"){let shield=Number.isFinite(s.shieldAmount)?s.shieldAmount:15;state.hp=Math.min(state.maxHp,state.hp+shield);log(s.name+" restaure "+shield+" points de vitalité grâce à sa protection.");}
-  if(s.effect==="chaos"){let selfCost=Number.isFinite(s.selfCost)?s.selfCost:8;let goldGain=Number.isFinite(s.goldGain)?s.goldGain:15;state.hp=Math.max(1,state.hp-selfCost);state.gold+=goldGain;log(s.name+" frappe la cible pour "+(s.damage||0)+" dégâts, accorde +"+goldGain+" éclats et coûte "+selfCost+" vitalité.");}
+  if(s.effect==="chaos"){let goldGain=Number.isFinite(s.goldGain)?s.goldGain:15;state.gold+=goldGain;log(s.name+" frappe la cible pour "+(s.damage||0)+" dégâts et accorde +"+goldGain+" éclats.");}
+ }
+ if(personalTribute>0){
+  state.hp=Math.max(1,state.hp-personalTribute);
+  const tributeMessage=s.name+" prélève "+personalTribute+" PV de tribut personnel.";
+  if(battle)battleFeed(tributeMessage);else log(tributeMessage);
  }
  if(pact?.bonus==="refund"){const refund=Math.floor(cost*pact.amount);state.mana=Math.min(state.maxMana,state.mana+refund);if(refund)log("Le Pacte du Miroir restitue "+refund+" mana.");}
  let roll=Math.random()*100;
- if(roll<risk){let loss=Math.max(4,Math.round(s.risk/2));state.hp=Math.max(1,state.hp-loss);state.mana=Math.max(0,state.mana-5);log("CONTRECOUP ! Le sort blesse le mage : -"+loss+" vitalité et -5 mana.");sound(95,.5);popup("Contrecoup arcanique !","L'instabilité s'est retournée contre toi. Tu perds "+loss+" points de vie et 5 mana.");}
- else{log("Incantation réussie : "+s.incantation);playAudioCue("cast")}
+ if(roll<risk){
+  const backlash=calculateSpellBacklash(cost,risk);
+  const hpLoss=Math.min(backlash.hp,Math.max(0,state.hp-1));
+  const manaLoss=Math.min(backlash.mana,state.mana);
+  state.hp=Math.max(1,state.hp-hpLoss);state.mana=Math.max(0,state.mana-manaLoss);
+  log("CONTRECOUP ! L'instabilité frappe le mage : -"+hpLoss+" PV et -"+manaLoss+" mana.");
+  sound(95,.5);
+  popup("Contrecoup arcanique !","L'instabilité s'est retournée contre toi. Tu perds "+hpLoss+" points de vie et "+manaLoss+" mana.");
+ }else{log("Incantation réussie : "+s.incantation);playAudioCue("cast")}
  if(pact?.afterCastManaCost){const paid=Math.min(state.mana,pact.afterCastManaCost);state.mana=Math.max(0,state.mana-pact.afterCastManaCost);log("La dette du pacte prélève "+paid+" mana après l'incantation.");}
  if(pact?.afterCastHpCost){state.hp=Math.max(1,state.hp-pact.afterCastHpCost);log("Le pacte prélève "+pact.afterCastHpCost+" PV après l'incantation.");}
  if(pact){pact.uses--;if(pact.uses<=0){log("Le pacte "+pact.name+" est arrivé à son terme.");state.activePact=null}}
@@ -511,8 +545,18 @@ function renderCombatSpells(b){
   const status=b.spellUsed?"Déjà utilisé ce tour":cooldown>0?"Recharge : "+cooldown+" tour(s)":state.mana<cost?"Mana insuffisant":"Prêt à incanter";
   const effect=spell.effect==="heal"?"Soin":spell.effect==="shield"?"Protection":spell.effect==="drain"?"Drain":spell.effect==="chaos"?"Altération":"Dégâts";
   const hazards=[];
-  if(Number.isFinite(spell.risk)&&spell.risk>0)hazards.push("Contrecoup "+spell.risk+" %");
-  if(Number.isFinite(spell.selfCost)&&spell.selfCost>0)hazards.push("Tribut personnel : "+spell.selfCost+" PV");
+  const masteredDissonance=spell.school==="Dissonance"&&hasDissonanceMastery();
+  let effectiveRisk=Number.isFinite(spell.risk)?Math.max(0,spell.risk):0;
+  if(state.activePact?.bonus==="risk")effectiveRisk=Math.ceil(effectiveRisk*state.activePact.amount);
+  if(masteredDissonance)effectiveRisk=0;
+  const nativeTribute=masteredDissonance?0:(Number.isFinite(spell.selfCost)?Math.max(0,spell.selfCost):(spell.effect==="chaos"?8:0));
+  if(masteredDissonance)hazards.push("Dissonance maîtrisée · aucun contrecoup propre");
+  else if(effectiveRisk>0){
+   const backlash=calculateSpellBacklash(cost,effectiveRisk);
+   hazards.push("Contrecoup "+effectiveRisk+" % · −"+backlash.hp+" PV / −"+backlash.mana+" mana sur échec");
+  }
+  if(masteredDissonance&&((spell.selfCost||0)>0||spell.effect==="chaos"))hazards.push("Tribut personnel neutralisé");
+  else if(nativeTribute>0)hazards.push("Tribut personnel : −"+nativeTribute+" PV");
   if(Number(state.activePact?.afterCastManaCost)>0)hazards.push("Pacte : −"+state.activePact.afterCastManaCost+" mana après");
   if(Number(state.activePact?.afterCastHpCost)>0)hazards.push("Pacte : −"+state.activePact.afterCastHpCost+" PV après");
   const hazardMarkup=hazards.length?'<div class="combat-spell-hazards" aria-label="Risques et contreparties">'+hazards.map(item=>'<span>'+escapeHtml(item)+'</span>').join("")+'</div>':"";
