@@ -1959,3 +1959,155 @@ test("la console admin refuse les autres comptes et réserve ses commandes au pr
   }
 });
 
+
+
+test("les sorts narratifs et les signatures secrètes sont utilisables directement dans l'arène", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible des signatures", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    save.level = 10;
+    save.mana = 100;
+    save.maxMana = 100;
+    save.hp = 100;
+    save.maxHp = 100;
+    save.known = ["eclipse", "prison", "frost", "voidstep", "chronobreak", "sigilfracture"];
+    save.campaign = {
+      primary: "Ombre", secondary: "Temps", stage: 6,
+      resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+      progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+      choices: { memory: "protect", time: "continue", sharing: "share", balance: "renounce" },
+      echoes: ["Âme", "Réalité", "Création"], awakened: true, dissonanceAwakened: false,
+      eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
+    };
+    await page.evaluate(data => localStorage.setItem("forbiddenCodexSave", JSON.stringify(data)), save);
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+
+    for (const id of ["eclipse", "prison", "frost", "voidstep", "chronobreak", "sigilfracture", "axiomance-origin", "axiomance-heart", "axiomance-sanctuary"]) {
+      await page.locator('#combatSpellList [data-combat-spell="' + id + '"]').waitFor();
+    }
+    await page.locator('[data-combat-spell="eclipse"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "86 / 120 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "75 / 100");
+    assert.equal(await page.locator('[data-combat-spell="prison"]').isDisabled(), true);
+
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.battle.spellUsed, true);
+    assert.equal(saved.cooldowns.eclipse, 4);
+
+    await page.locator("#endTurn").click();
+    assert.match(await page.locator("#turnLabel").innerText(), /Tour 2/);
+    await page.locator('[data-combat-spell="prison"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "68 / 120 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "55 / 100");
+
+    await page.locator("#endTurn").click();
+    await page.locator('[data-combat-spell="axiomance-origin"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "10 / 120 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "7 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les sorts personnalisés appliquent leurs soins, protections, drains et effets chaotiques en combat", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      hp: 40,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible des effets", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    const custom = [
+      { id: "custom_heal", name: "Soin de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 0, cooldown: 1, risk: 0, healAmount: 20, description: "Restaure 20 PV.", incantation: "Vita!", condition: "Test.", effect: "heal" },
+      { id: "custom_shield", name: "Égide de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 0, cooldown: 1, risk: 0, shieldAmount: 15, description: "Accorde 15 blocage.", incantation: "Aegis!", condition: "Test.", effect: "shield" },
+      { id: "custom_drain", name: "Drain de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 12, cooldown: 1, risk: 0, manaGain: 20, description: "Frappe et rend 20 mana.", incantation: "Draco!", condition: "Test.", effect: "drain" },
+      { id: "custom_chaos", name: "Chaos de test", school: "Ombre", rank: "Test", level: 1, cost: 10, damage: 15, cooldown: 1, risk: 0, selfCost: 5, goldGain: 8, description: "Frappe au prix de 5 PV.", incantation: "Chaos!", condition: "Test.", effect: "chaos" }
+    ];
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    save.mana = 100;
+    save.maxMana = 100;
+    save.custom = custom;
+    save.known = ["eclipse", "prison", ...custom.map(spell => spell.id)];
+    await page.evaluate(data => localStorage.setItem("forbiddenCodexSave", JSON.stringify(data)), save);
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+
+    await page.locator('[data-combat-spell="custom_heal"]').click();
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "60 / 100 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "90 / 100");
+    await page.locator("#endTurn").click();
+
+    await page.locator('[data-combat-spell="custom_shield"]').click();
+    assert.equal(await page.locator("#blockValue").innerText(), "15");
+    await page.locator("#endTurn").click();
+
+    await page.locator('[data-combat-spell="custom_drain"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "108 / 120 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "90 / 100");
+    await page.locator("#endTurn").click();
+
+    await page.locator('[data-combat-spell="custom_chaos"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "93 / 120 PV");
+    assert.equal(await page.locator("#combatPlayerHpText").innerText(), "55 / 100 PV");
+    assert.equal(await page.locator("#gold").innerText(), "8");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("les sorts de Dissonance deviennent des actions de combat après leur éveil narratif", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, {
+      card: null,
+      enemy: { hp: 120, maxHp: 120, atk: 0 },
+      battleOverride: {
+        enemy: { name: "Cible de la Rupture", kind: "wolf", hp: 120, maxHp: 120, atk: 0, xp: 0, gold: 0 },
+        turn: 1, over: false, won: false, block: 0, energy: 3, maxEnergy: 3,
+        weak: 0, poison: 0, burn: 0, hand: [], draw: [], discard: [], spellUsed: false
+      }
+    });
+    const save = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    save.level = 10;
+    save.mana = 100;
+    save.known = ["eclipse", "prison"];
+    save.campaign = {
+      primary: "Ombre", secondary: "Temps", stage: 6,
+      resonance: { Ombre: 60, Temps: 60, "Âme": 60, Réalité: 60, Création: 60 },
+      progress: { combat: 500, exploration: 100, lore: 90, craft: 30, pact: 30 },
+      choices: { memory: "erase", time: "rewrite", sharing: "hoard", balance: "claim" },
+      echoes: ["Âme", "Réalité", "Création"], awakened: false, dissonanceAwakened: true,
+      eventHistory: [], eventChoices: {}, storyFlags: [], activeEvent: null
+    };
+    await page.evaluate(data => localStorage.setItem("forbiddenCodexSave", JSON.stringify(data)), save);
+    await page.reload({ waitUntil: "load" });
+    await page.locator('[data-view="combat"]').click();
+
+    for (const id of ["dissonance-fracture", "dissonance-decree", "dissonance-crown"]) {
+      await page.locator('#combatSpellList [data-combat-spell="' + id + '"]').waitFor();
+    }
+    await page.locator('[data-combat-spell="dissonance-decree"]').click();
+    assert.equal(await page.locator("#combatEnemyHpText").innerText(), "50 / 120 PV");
+    assert.equal(await page.locator("#manaText").innerText(), "76 / 100");
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
