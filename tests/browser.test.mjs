@@ -934,6 +934,79 @@ test("la forge fabrique un sort avec matériaux, affinité d'école et maîtrise
   }
 });
 
+
+test("la maîtrise 2 débloque le Fil d'Écho et réduit le risque du sort forgé", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 2 });
+    await reloadWithSeededSave(page, {
+      gold: 100, known: ["eclipse", "prison"], custom: [],
+      forge: {
+        dust: 20, cores: 3, unbound: 5,
+        essence: { Ombre: 3, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        mastery: { Ombre: 2, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        crafted: 2, failures: 0, nextId: 3, history: []
+      }
+    }, "forge-echo-catalyst");
+    await page.locator('[data-view="forge"]').click();
+    const echo = page.locator('#customCatalyst option[value="echo"]');
+    assert.equal(await echo.isDisabled(), false);
+    await page.locator("#customCatalyst").selectOption("echo");
+    await page.locator("#customName").fill("Seconde cousue");
+    await page.locator("#createSpell").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 1);
+    assert.equal(saved.custom[0].forgeCatalyst, "echo");
+    assert.equal(saved.custom[0].risk, 0);
+    assert.equal(saved.custom[0].cooldown, 2);
+    assert.equal(saved.forge.cores, 2);
+    assert.equal(saved.forge.mastery.Ombre, 3);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le partage du savoir d'Ilmar révèle le Noyau harmonique", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await installCombatSave(page, { card: null, run: null, battleOverride: null, level: 2 });
+    await reloadWithSeededSave(page, {
+      gold: 100, known: ["eclipse", "prison"], custom: [],
+      campaign: {
+        primary: "Ombre", secondary: "Temps", stage: 3,
+        resonance: { Ombre: 60, Temps: 60, "Âme": 0, Réalité: 0, Création: 60 },
+        progress: { combat: 0, exploration: 0, lore: 0, craft: 0, pact: 0 },
+        choices: { memory: null, time: null, sharing: "share", balance: null },
+        echoes: [], awakened: false, dissonanceAwakened: false,
+        eventHistory: ["trial-creation"], eventChoices: { "trial-creation": "share" },
+        storyFlags: ["trial-creation"]
+      },
+      forge: {
+        dust: 20, cores: 3, unbound: 5,
+        essence: { Ombre: 3, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        mastery: { Ombre: 0, Temps: 0, "Âme": 0, Réalité: 0, Création: 0 },
+        crafted: 0, failures: 0, nextId: 1, history: []
+      }
+    }, "forge-ilmar-secret-catalyst");
+    await page.locator('[data-view="forge"]').click();
+    const ilmar = page.locator('#customCatalyst option[value="ilmar"]');
+    assert.equal(await ilmar.isDisabled(), false);
+    await page.locator("#customCatalyst").selectOption("ilmar");
+    await page.locator("#customName").fill("Harmonie du premier pont");
+    await page.locator("#createSpell").click();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("forbiddenCodexSave")));
+    assert.equal(saved.custom.length, 1);
+    assert.equal(saved.custom[0].forgeCatalyst, "ilmar");
+    assert.equal(saved.custom[0].risk, 3);
+    assert.equal(saved.forge.cores, 2);
+    assert.equal(saved.forge.essence.Ombre, 1);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
 test("une surcharge ratée consomme ses composants, blesse le forgeron et ne crée pas de sort", async () => {
   const { page, pageErrors } = await openGame();
   try {
