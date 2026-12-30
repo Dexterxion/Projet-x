@@ -257,3 +257,99 @@ button:focus-visible,.nav button:focus-visible,input:focus-visible,select:focus-
 .ascension-card p{font-size:13px;line-height:1.45;color:var(--muted);flex:1}
 .ascension-card button{width:100%;font-size:13px;padding:9px 8px}
 .ascension-card:after{pointer-events:none}
+
+
+/* Phase 5 — confort desktop, mobile et accessibilité */
+html{scroll-behavior:smooth;scroll-padding-top:14px}
+button,input,select{min-height:42px}
+button{touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(1px) scale(.985)}
+.panel{min-width:0}
+main.panel{overflow:hidden}
+.spell-grid,.deck,.reward-options{min-width:0}
+.card,.deck-card,.reward-card{overflow-wrap:anywhere}
+#search{max-width:560px}
+.nav button{min-height:44px}
+.header-actions{z-index:3}
+#soundBtn[aria-pressed="true"]{border-color:#78c9a5;color:#b7f4d4;box-shadow:0 0 14px #4bca8a33}
+#soundBtn[aria-pressed="false"]{color:#c7b99f}
+@media(min-width:1200px){
+ .wrap{padding:22px 24px}
+ .grid{grid-template-columns:270px minmax(0,1fr);gap:20px}
+ main.panel{padding:24px 28px}
+ .spell-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+}
+@media(max-width:900px){
+ aside.panel{position:static;max-height:none}
+ .nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nav button{font-size:13px}
+ main.panel{min-height:0}
+}
+@media(max-width:600px){
+ body{font-size:15px;background-attachment:scroll}
+ header{padding:12px 10px 8px}
+ header h1{font-size:clamp(18px,5.4vw,25px);line-height:1.25;letter-spacing:1px;padding:0 4px}
+ header p{font-size:12px;line-height:1.45}
+ .hero-stage{height:48px;gap:8px}
+ .hero-stage .sprite3d{scale:.82}
+ .wrap{padding:7px;max-width:100%}
+ .grid{gap:9px}
+ .panel,main.panel{padding:11px;border-radius:5px}
+ h2{font-size:19px;line-height:1.3}
+ h3{font-size:15px}
+ .nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .nav button{padding:9px 7px;min-height:46px;font-size:12px;line-height:1.25;text-align:center}
+ .stats{gap:6px}
+ .stat{padding:8px 4px}
+ .stat strong{font-size:19px}
+ .stat span{font-size:10px}
+ .resource-line{font-size:12px;gap:8px}
+ .tabs{gap:5px}
+ .tabs button{flex:1 1 auto}
+ .spell-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .spell-grid .card{padding:9px;min-width:0}
+ .card .card-sprite{height:62px}
+ .card h3{font-size:13px;line-height:1.25}
+ .card p,.card small{font-size:11px;line-height:1.4}
+ .combat-hud{gap:6px}
+ .hud-chip{padding:7px 4px;font-size:10px}
+ .hud-chip b{font-size:15px}
+ .arena{min-height:260px;padding:8px}
+ .arena .arena-top{min-height:210px;gap:4px}
+ .fighter{width:43%}
+ .fighter .portrait{height:145px}
+ .character-art{height:140px}
+ .fighter-name{font-size:13px;line-height:1.2}
+ .fighter small{font-size:10px}
+ .fighter .intent{font-size:10px;padding:4px 5px}
+ .vs{flex-basis:26px;width:26px;height:26px}
+ .vs:before{font-size:20px}.vs:after{inset:3px}
+ .deck{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+ .deck-card{min-height:150px;padding:8px;border-radius:5px}
+ .deck-card .card-art{height:42px;font-size:26px}
+ .deck-card strong{font-size:12px}
+ .deck-card small{font-size:10px;line-height:1.35}
+ .turn-strip{gap:7px;padding:8px}
+ .turn-strip button{flex:1 1 100%}
+ .run-map{gap:5px;padding:8px}
+ .map-node{min-width:calc(50% - 5px);padding:8px 4px}
+ .actions button{flex:1 1 135px}
+ .ascension-grid{grid-template-columns:1fr}
+ .ascension-card button{min-height:44px}
+ .modal{padding:8px}
+ .modal-box{padding:16px;max-height:90dvh;overflow:auto}
+ input,select{font-size:16px}
+}
+@media(max-width:360px){
+ .spell-grid{grid-template-columns:1fr}
+ .nav{grid-template-columns:1fr 1fr}
+ .fighter .portrait{height:125px}
+ .character-art{height:120px}
+}
+@media(hover:none){
+ button:hover,.card:hover,.deck-card:hover{transform:none;filter:none;box-shadow:none}
+ .deck-card:not(:disabled):active{transform:scale(.98)}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+}

@@ -1389,3 +1389,91 @@ test("une ancienne sauvegarde reçoit rétroactivement ses points d'ascension", 
     await page.close();
   }
 });
+
+
+test("la mise en page s'adapte au mobile et au grand écran sans débordement horizontal", async () => {
+  const { page, pageErrors } = await openGame();
+  try {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const mobile = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      columns: getComputedStyle(document.querySelector(".grid")).gridTemplateColumns.split(" ").length,
+      navColumns: getComputedStyle(document.querySelector(".nav")).gridTemplateColumns.split(" ").length,
+      navButtonHeight: document.querySelector(".nav button").getBoundingClientRect().height,
+      mainTop: document.querySelector("main.panel").getBoundingClientRect().top,
+      asideBottom: document.querySelector("aside.panel").getBoundingClientRect().bottom
+    }));
+    assert.ok(mobile.document <= mobile.viewport + 1, JSON.stringify(mobile));
+    assert.equal(mobile.columns, 1);
+    assert.equal(mobile.navColumns, 2);
+    assert.ok(mobile.navButtonHeight >= 44);
+    assert.ok(mobile.mainTop >= mobile.asideBottom - 1);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const desktop = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      columns: getComputedStyle(document.querySelector(".grid")).gridTemplateColumns.split(" ").length,
+      mainTop: document.querySelector("main.panel").getBoundingClientRect().top,
+      asideTop: document.querySelector("aside.panel").getBoundingClientRect().top
+    }));
+    assert.ok(desktop.document <= desktop.viewport + 1, JSON.stringify(desktop));
+    assert.equal(desktop.columns, 2);
+    assert.ok(Math.abs(desktop.mainTop - desktop.asideTop) < 20);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("le moteur sonore produit un retour après activation volontaire", async () => {
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    window.__codexAudioStarts = 0;
+    class MockAudioContext {
+      constructor() {
+        this.currentTime = 0;
+        this.state = "running";
+        this.destination = {};
+      }
+      createOscillator() {
+        return {
+          type: "sine",
+          frequency: { value: 0, setValueAtTime() {} },
+          connect() {},
+          start() { window.__codexAudioStarts += 1; },
+          stop() {}
+        };
+      }
+      createGain() {
+        return {
+          gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+          connect() {}
+        };
+      }
+      resume() { this.state = "running"; return Promise.resolve(); }
+    }
+    window.AudioContext = MockAudioContext;
+    window.webkitAudioContext = MockAudioContext;
+    Math.random = () => 0.99;
+  });
+  try {
+    await page.goto(baseUrl, { waitUntil: "load" });
+    await page.locator("#spellList [data-spell]").first().waitFor();
+    await page.locator("#soundBtn").click();
+    assert.equal(await page.locator("#soundBtn").getAttribute("aria-pressed"), "true");
+    const startsAfterEnable = await page.evaluate(() => window.__codexAudioStarts);
+    assert.ok(startsAfterEnable >= 1);
+
+    await page.locator('[data-spell="eclipse"]').click();
+    await page.locator("#castBtn").click();
+    const startsAfterCast = await page.evaluate(() => window.__codexAudioStarts);
+    assert.ok(startsAfterCast > startsAfterEnable);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    await page.close();
+  }
+});

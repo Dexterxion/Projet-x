@@ -126,8 +126,24 @@ function showSpell(id){
 function tickCooldowns(){Object.keys(state.cooldowns).forEach(k=>{state.cooldowns[k]=Math.max(0,state.cooldowns[k]-1);if(!state.cooldowns[k])delete state.cooldowns[k]})}
 function sound(freq=330,duration=.18){
  if(!soundOn)return;
- try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.value=freq;g.gain.setValueAtTime(.08,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
+ try{
+  audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=freq<180?"triangle":"sine";
+  o.frequency.setValueAtTime(freq,audioCtx.currentTime);
+  g.gain.setValueAtTime(.055,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);
+  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration);
+ }catch(e){}
 }
+function soundChord(notes=[440,554,659],duration=.24){
+ if(!soundOn)return;
+ notes.forEach((freq,index)=>setTimeout(()=>sound(freq,duration),index*55));
+}
+function soundVictory(){soundChord([392,494,587,784],.32)}
+function soundHit(){sound(125,.12)}
+function soundUi(){sound(680,.09)}
 function cast(id){
  let s=allSpells().find(x=>x.id===id);if(!s||!unlocked(s))return;
  if((state.cooldowns[id]||0)>0){popup("Sort en recharge","Attends encore "+state.cooldowns[id]+" tour(s).");return}
@@ -277,6 +293,7 @@ function renderMap(){
  document.querySelectorAll("[data-node]").forEach(el=>el.onclick=()=>chooseNode(el.dataset.node));
 }
 function startBattle(){
+ soundChord([220,330,440],.24);
  if(state.run){
   if(state.run.active){
    popup("Expédition en cours","Poursuis ton chemin sur la carte avant d'en commencer une autre.");
@@ -313,6 +330,7 @@ function enemyForEncounter(type,floor){
  return choices[Math.floor(Math.random()*choices.length)]||enemies[0];
 }
 function chooseNode(type){
+ soundUi();
  const r=state.run;if(!r||!r.active||r.pending)return;
  const allowed=r.floor===9?["boss"]:r.floor===4?["combat","elite","boss"]:r.floor%4===3?["rest","treasure"]:["combat","elite","event"];
  if(!allowed.includes(type))return;
@@ -348,11 +366,12 @@ function chooseNode(type){
 }
 function playerAction(){return !!(state.battle&&!state.battle.over&&state.battle.energy>=0)}
 function playCard(uid){
+ soundUi();
  let b=state.battle;if(!playerAction())return;let ix=b.hand.findIndex(c=>c.uid===uid);if(ix<0)return;
  let c=b.hand[ix];if(c.cost>b.energy){battleFeed("Pas assez d'énergie pour cette carte.");return}
  b.energy-=c.cost;b.hand.splice(ix,1);b.discard.push(c);
  let bonus=c.type==="attack"&&(c.damage||0)>0&&state.relics.some(x=>x.effect==="damage")?2:0,damage=(c.damage||0)+bonus;
- if(damage){b.enemy.hp-=damage;battleFeed(c.name+" : "+damage+" dégâts.");const foe=$("enemyFighter");foe.classList.remove("hit");void foe.offsetWidth;foe.classList.add("hit");battleFx(c.type==="attack"?"✦ IMPACT ✦":"✧ ARCANES ✧")}
+ if(damage){b.enemy.hp-=damage;battleFeed(c.name+" : "+damage+" dégâts.");soundHit();const foe=$("enemyFighter");foe.classList.remove("hit");void foe.offsetWidth;foe.classList.add("hit");battleFx(c.type==="attack"?"✦ IMPACT ✦":"✧ ARCANES ✧")}
  if(c.block){b.block+=c.block;battleFeed("Blocage +"+c.block+".")}
  if(c.heal){state.hp=Math.min(state.maxHp,state.hp+c.heal);battleFeed("Tu récupères "+c.heal+" PV.")}
  if(c.weak){b.weak=Math.max(b.weak||0,c.weak);battleFeed("L'ennemi est affaibli.")}
@@ -364,6 +383,7 @@ function playCard(uid){
  renderCombat();
 }
 function endTurn(){
+ sound(260,.14);
  let b=state.battle;if(!b||b.over)return;
  b.discard.push(...b.hand);b.hand=[];
  const cycle=(b.turn-1)%3,raw=enemyAttackDamage(b),piercingBreath=b.enemy.boss===true&&b.enemy.kind==="dragon"&&cycle===2;
@@ -371,13 +391,14 @@ function endTurn(){
  battleFeed(b.enemy.name+" — "+currentIntent()+". Dégâts reçus : "+dmg+".");
  state.hp=Math.max(0,state.hp-dmg);
  if(b.enemy.boss===true&&b.enemy.kind==="guardian"&&cycle===2){const drained=Math.min(8,state.mana);state.mana=Math.max(0,state.mana-8);battleFeed("Le sceau consume "+drained+" mana.");}
- if(dmg>0){$("playerFighter").classList.remove("hit");void $("playerFighter").offsetWidth;$("playerFighter").classList.add("hit");battleFx("−"+dmg+" PV")}
+ if(dmg>0){soundHit();$("playerFighter").classList.remove("hit");void $("playerFighter").offsetWidth;$("playerFighter").classList.add("hit");battleFx("−"+dmg+" PV")}
  b.block=0;b.weak=Math.max(0,b.weak-1);
- if(state.hp<=0){b.over=true;b.won=false;state.hp=1;state.mana=Math.min(state.maxMana,state.mana+15);battleFeed("Tu es vaincu. Le Codex te ramène à 1 PV.");state.run.active=false;state.run.failed=true;state.run.pending=null;showRunDefeat("Expédition interrompue");renderCombat();renderStats();return}
+ if(state.hp<=0){sound(82,.42);b.over=true;b.won=false;state.hp=1;state.mana=Math.min(state.maxMana,state.mana+15);battleFeed("Tu es vaincu. Le Codex te ramène à 1 PV.");state.run.active=false;state.run.failed=true;state.run.pending=null;showRunDefeat("Expédition interrompue");renderCombat();renderStats();return}
  b.turn++;b.energy=b.maxEnergy;drawCards(5);renderCombat();renderStats();
 }
 function winBattle(){
- let b=state.battle;if(!b||b.over)return;
+ let b=state.battle;
+ soundVictory();if(!b||b.over)return;
  b.enemy.hp=0;b.over=true;b.won=true;state.wins++;
  let gold=b.enemy.gold*(state.relics.some(x=>x.effect==="gold")?1.5:1);
  state.gold+=Math.round(gold);
@@ -435,6 +456,7 @@ function offerRelic(){
 }
 function advanceFloor(){
  if(!state.run)return;
+ sound(520,.16);
  state.run.floor++;state.run.pending=null;state.run.rewardClaimed=false;state.run.relicRewardClaimed=false;state.battle=null;
  $("combatPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");$("rewardPanel").classList.add("hidden");
  if(state.run.floor>=10){state.run.active=false;state.run.completed=true;showRunComplete();return}
@@ -450,6 +472,7 @@ function showRunComplete(){
  $("newRun").onclick=restartExpedition;
 }
 function showRunDefeat(title="Expédition terminée"){
+ sound(90,.38);
  let p=$("rewardPanel"),bosses=state.run?.bossesDefeated||0;p.classList.remove("hidden");
  p.innerHTML='<h3>☠ '+escapeHtml(title)+'</h3><p>La Flèche t’a repoussé à l’étage '+Math.min(10,(state.run?.floor||0)+1)+'. Gardiens vaincus : <b>'+bosses+' / 2</b>.</p><p>Rassemble tes forces et prépare une nouvelle expédition.</p><button id="newRun">Recommencer la Flèche</button>';
  $("newRun").onclick=restartExpedition;
@@ -484,9 +507,9 @@ function renderAll(){renderStats();renderLevelProgression();document.querySelect
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view))});
 document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;document.querySelectorAll("#filters button").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});renderLibrary();autoSave()});
 $("search").oninput=renderLibrary;
-$("upgradeVitality").onclick=()=>allocateAttribute("vitality");
-$("upgradeMana").onclick=()=>allocateAttribute("mana");
-$("upgradeArcane").onclick=()=>allocateAttribute("arcane");
+$("upgradeVitality").onclick=()=>{soundUi();allocateAttribute("vitality")};
+$("upgradeMana").onclick=()=>{soundUi();allocateAttribute("mana")};
+$("upgradeArcane").onclick=()=>{soundUi();allocateAttribute("arcane")};
 $("mageName").onchange=()=>{state.name=$("mageName").value.trim()||"Mage sans nom";log("Le porteur du Codex se nomme désormais "+state.name+".")};
 $("restBtn").onclick=()=>{if(state.run?.active){popup("Repos indisponible","Pendant une expédition, utilise les sanctuaires de la carte pour récupérer ta vitalité.");return}state.turn++;state.hp=Math.min(state.maxHp,state.hp+35);state.mana=Math.min(state.maxMana,state.mana+45);tickCooldowns();log("Repos au Codex : +35 vitalité, +45 mana. Les recharges avancent d'un tour.");renderAll()};
 $("meditateBtn").onclick=()=>{if(state.run?.active){popup("Méditation indisponible","La méditation est réservée au refuge, hors expédition.");return}state.turn++;state.mana=Math.min(state.maxMana,state.mana+30);tickCooldowns();log("Méditation au Codex : +30 mana. Aucune expérience n'est accordée hors combat.");renderAll()};
