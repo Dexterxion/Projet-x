@@ -668,7 +668,7 @@ test("la récompense d'une victoire est restaurée après rechargement sans rejo
     assert.equal(await page.locator("#wins").innerText(), winsBeforeReload);
     assert.equal(await page.locator("#gold").innerText(), goldBeforeReload);
     await page.locator("#continueRun").click();
-    assert.equal(await page.locator("#runMap .map-node.current small").innerText(), "Étage 2");
+    assert.equal(await page.locator("#runMap .map-node.current small").first().innerText(), "Étage 2");
     assert.deepEqual(pageErrors, []);
   } finally {
     await page.close();
